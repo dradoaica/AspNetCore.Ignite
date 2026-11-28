@@ -274,9 +274,9 @@ jobs:
         env:
           KEEP: 1
 
-  # the documented upgrade from chart 2.18.2 (REST probes, one "persistence" volume with the WAL in it): data written
-  # before it is read after it. The published 2.17.0 and 2.18.0 images do not start (their -server JVM option), so the
-  # old chart runs this image too; on demand
+  # the documented upgrade from chart 2.18.2 (image 2.18.0, REST probes, one "persistence" volume with the WAL in it):
+  # data written before it is read after it; on demand, as it needs the published 2.18.0 image (the one republished on
+  # 2026-11-29, as the first one did not start)
   chart-upgrade:
     if: ${{ inputs.upgrade-test }}
     needs: image
@@ -332,20 +332,21 @@ jobs:
       - name: Import Images
         run: |
           docker load -i "${RUNNER_TEMP}/image.tar"
-          kind load docker-image "$IMAGE:e2e" --name upgrade
+          docker pull "$IMAGE:2.18.0"
+          kind load docker-image "$IMAGE:e2e" "$IMAGE:2.18.0" --name upgrade
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - name: Install Chart 2.18.2
         run: >-
           helm install "$RELEASE" helm-charts-old/charts/aspnetcore-ignite-server
-          --set image.tag=e2e --set image.pullPolicy=Never --set persistence.size=1Gi
-          --set env.REST_ENABLED=true --set env.DEFAULT_ON_HEAP_MEMORY=512 --set env.DEFAULT_OFF_HEAP_MEMORY=256
+          --set image.tag=2.18.0 --set image.pullPolicy=Never --set persistence.size=1Gi
+          --set env.DEFAULT_ON_HEAP_MEMORY=512 --set env.DEFAULT_OFF_HEAP_MEMORY=256
           --set resources.requests.cpu=500m --set resources.limits.cpu=1
           --set resources.requests.memory=3Gi --set resources.limits.memory=3Gi
           --wait --timeout 10m
 
-      - name: Write Data (REST)
+      - name: Write Data (REST of the 2.18.0 image)
         run: |
           set -euo pipefail
           kubectl run rest --image=curlimages/curl:8.17.0 --restart=Never --command -- sleep 3600
