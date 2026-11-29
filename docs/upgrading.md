@@ -4,9 +4,9 @@
 Apache Ignite 2.19.0 and is built on Apache Ignite 2.18.0 until 2.19.0 is released (`IgniteVersion` in
 `Directory.Packages.props`); the data format, the client protocol and the cluster are those of Ignite 2.18.0.
 
-The images 2.17.0 and 2.18.0 on GHCR (2.17.0 also tagged `2.17`; 2.18.0 also `2.18`, `2` and `latest`) were
-republished on 2026-11-29. The images first published under these tags did not start: their JVM options included
-`-server`, which the JVM embedded in the server rejects (`Unrecognized option: -server`, `JNI_CreateJavaVM failed`).
+The image 2.18.0 on GHCR (also tagged `2.18`, `2` and `latest`) was republished on 2026-11-29. The image first
+published under these tags did not start: its JVM options included `-server`, which the JVM embedded in the server
+rejects (`Unrecognized option: -server`, `JNI_CreateJavaVM failed`).
 A copy pulled before that date still fails that way; pulling the tag again gets the fixed image.
 
 ## Server
