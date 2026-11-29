@@ -21,6 +21,8 @@ repository = re.search(r"<JavaLibsMavenRepositoryUrl>([^<]+)</JavaLibsMavenRepos
 IGNITE = "org.apache.ignite"
 PACKAGED_MODULES = ["ignite-core", "ignite-spring", "ignite-indexing"]
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
+# seconds without an answer from Maven Central before a download fails (rather than hangs)
+TIMEOUT = 60
 
 
 def url(group, artifact, version, extension):
@@ -29,7 +31,7 @@ def url(group, artifact, version, extension):
 
 def dependencies(module):
     """The compile and runtime dependencies (group, artifact, version) of an Ignite module."""
-    with urllib.request.urlopen(url(IGNITE, module, ignite_version, "pom")) as response:
+    with urllib.request.urlopen(url(IGNITE, module, ignite_version, "pom"), timeout=TIMEOUT) as response:
         pom = ET.fromstring(response.read())
     for dependency in pom.findall("m:dependencies/m:dependency", NS):
         def text(name):
@@ -86,7 +88,7 @@ for (group, artifact), (version, reason) in list(overrides.items()):
         libs[(group, artifact)] = version
 
 for (group, artifact), version in sorted(libs.items(), key=lambda item: (item[0][1], item[0][0])):
-    with urllib.request.urlopen(url(group, artifact, version, "jar")) as response:
+    with urllib.request.urlopen(url(group, artifact, version, "jar"), timeout=TIMEOUT) as response:
         sha256 = hashlib.sha256(response.read()).hexdigest()
     old_version, old_sha256 = previous.get((group, artifact), (None, None))
     old_version = old_version and old_version.replace("$(IgniteVersion)", ignite_version)
