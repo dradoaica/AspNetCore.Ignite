@@ -5,8 +5,17 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # the Apache.Ignite package id also has the client of Ignite 3 (3.x), another product than Ignite 2
+      # Apache Ignite 2.x only: the Apache.Ignite package id also has the client of Ignite 3 (3.x), another product than
+      # Ignite 2 (the Ignite Upgrade workflow follows this bump for the Java modules)
       - dependency-name: Apache.Ignite*
+        update-types: [ "version-update:semver-major" ]
+      # .NET 10.x only (net10.0, the SDK of global.json): the packages versioned with .NET, and the Serilog packages
+      # whose major version follows Microsoft.Extensions.*, get the latest 10.x but not the next major
+      - dependency-name: Microsoft.Extensions.*
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: Serilog.Extensions.Hosting
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: Serilog.Settings.Configuration
         update-types: [ "version-update:semver-major" ]
     groups:
       # released together: the Ignite packages and the Java modules of JavaLibs.props move as one (the Ignite Upgrade
@@ -29,6 +38,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # .NET 10.x only: the SDK and ASP.NET Core images stay on their 10.0 tags (whose digests are still updated)
+      - dependency-name: "*dotnet/*"
+        update-types: [ "version-update:semver-major" ]
     groups:
       base-images:
         patterns:
