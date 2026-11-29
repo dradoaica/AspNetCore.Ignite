@@ -8,6 +8,7 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -19,6 +20,9 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
     internal const string DefaultUserName = "ignite";
     private const string DefaultPassword = "ignite";
     private const int DefaultThinClientPort = 10800;
+
+    // The node attribute with the port the thin client connector bound (Ignite's ClientListenerProcessor).
+    private const string ClientListenerPortAttribute = "clientListenerPort";
     private const string DdlCacheName = "alterUserSqlDdlCommand";
 
     // The cache is temporary: it needs no backups and must not join the cache group of the user's string caches.
@@ -104,11 +108,35 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
         return $"ALTER USER \"{quotedName}\" WITH PASSWORD '{quotedPassword}';";
     }
 
-    /// <summary>The loopback endpoint of the node's thin client connector (as configured, e.g., by -ConfigFile).</summary>
+    /// <summary>
+    ///     The endpoint of this node's own thin client connector: the address it listens on, and the port it bound (the
+    ///     first free one of its port range, which the node publishes for thin clients as an attribute).
+    /// </summary>
     private static string GetThinClientEndpoint(IIgnite node)
     {
-        var port = node.GetConfiguration().ClientConnectorConfiguration?.Port ?? DefaultThinClientPort;
-        return $"127.0.0.1:{port}";
+        var configuration = node.GetConfiguration();
+        var connector = configuration.ClientConnectorConfiguration;
+        var port = node.GetCluster().GetLocalNode().TryGetAttribute<int>(ClientListenerPortAttribute, out var bound)
+            ? bound : connector?.Port ?? DefaultThinClientPort;
+        return GetThinClientEndpoint(connector?.Host, configuration.Localhost, port);
+    }
+
+    /// <summary>
+    ///     As Ignite binds the connector: to its host, else (when that is null) to the node's Localhost, as a -ConfigFile
+    ///     may set them. Without either, or with a wildcard address, it listens on all interfaces, loopback included.
+    /// </summary>
+    internal static string GetThinClientEndpoint(string? connectorHost, string? localhost, int port)
+    {
+        var host = (connectorHost ?? localhost)?.Trim();
+        if (string.IsNullOrEmpty(host) ||
+            (IPAddress.TryParse(host, out var address) &&
+             (address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any))))
+        {
+            host = IPAddress.Loopback.ToString();
+        }
+
+        // Ignite.NET splits an endpoint at its last colon, so an IPv6 address needs no brackets.
+        return $"{host}:{port}";
     }
 
     private bool CanAuthenticate(string endpoint, string password)
@@ -189,7 +217,8 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
                 UseSsl = settings.UseClientSsl,
                 SslCertificatePath = settings.SslClientCertificatePath,
                 SslCertificatePassword = settings.SslClientCertificatePassword,
-                // The connection goes to this node over loopback, and its certificate is not issued for 127.0.0.1.
+                // The connection goes to this node's own connector (usually over loopback), for whose address its
+                // certificate is not issued.
                 SslSkipServerCertificateValidation = true,
                 EnableClusterDiscovery = false,
             }

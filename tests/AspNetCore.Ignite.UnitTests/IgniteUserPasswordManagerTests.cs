@@ -59,6 +59,24 @@ public sealed class IgniteUserPasswordManagerTests
         Assert.Equal("client.pfx", Assert.IsType<SslStreamFactory>(cfg.SslStreamFactory).CertificatePath);
     }
 
+    [Theory]
+    // all interfaces (no host, or a wildcard address): over loopback
+    [InlineData(null, null, "127.0.0.1:10800")]
+    [InlineData("", "10.0.0.5", "127.0.0.1:10800")]
+    [InlineData("0.0.0.0", null, "127.0.0.1:10800")]
+    [InlineData("::", null, "127.0.0.1:10800")]
+    // the connector's host, else the node's Localhost (Ignite falls back to it only when the host is null)
+    [InlineData("10.0.0.7", "10.0.0.5", "10.0.0.7:10800")]
+    [InlineData(null, " 10.0.0.5 ", "10.0.0.5:10800")]
+    [InlineData(null, "ignite-0.ignite", "ignite-0.ignite:10800")]
+    [InlineData("fd00::7", null, "fd00::7:10800")]
+    public void ThinClientEndpoint_IsWhereTheConnectorListens(
+        string? connectorHost,
+        string? localhost,
+        string expected
+    ) =>
+        Assert.Equal(expected, IgniteUserPasswordManager.GetThinClientEndpoint(connectorHost, localhost, 10800));
+
     [Fact]
     public void DdlCacheName_IsStablePerNode()
     {

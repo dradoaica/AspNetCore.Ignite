@@ -56,7 +56,7 @@ flowchart TB
     runner --> listeners
     runner --> activator
     activator --> password
-    password -->|"thin client over loopback"| node
+    password -->|"thin client, to its own connector"| node
     node -.->|"events"| listeners
     state --> runner
     health --> state
@@ -236,8 +236,9 @@ the first cause: a failure stops the server, and that stop is then not graceful 
   activation, so it waits for `ACTIVATION_MIN_SERVER_NODES`. The baseline then follows the topology after
   `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS` (5 minutes with persistence, so that a restarted node returns with its data;
   30 seconds without).
-* **Password** (`IgniteUserPasswordManager`): the node connects to itself as a thin client over loopback (never to other
-  nodes, which would receive the password too) and runs `ALTER USER` through a temporary cache of its own. It tries the
+* **Password** (`IgniteUserPasswordManager`): the node connects as a thin client to its own connector, at the address
+  and port it bound (loopback, unless a `-ConfigFile` binds the connector to one address), never to other nodes, which
+  would receive the password too. It runs `ALTER USER` through a temporary cache of its own. It tries the
   most likely current password first (the default one on a new cluster, `IGNITE_USER_PREVIOUS_PASSWORD` otherwise), and
   a password another node applied first counts as applied.
 * **Lost partitions** (`LostPartitionsListener`): every node logs and remembers the caches that lost partitions; the
