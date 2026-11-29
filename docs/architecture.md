@@ -149,7 +149,9 @@ stateDiagram-v2
 
 The states are the values of `IgniteServerRunner.Phase`. `IgniteServerRunner.Transition` refuses any change that the
 diagram does not show, so the diagram and the code cannot drift apart unnoticed. The one exception is a `Run` that
-throws (e.g., a failed start), which ends in `Stopped` from the phase it is in. Each start of the node is a `NodeRun`:
+throws (e.g., a failed start), which ends in `Stopped` from the phase it is in. When it throws after the node started
+(e.g., its activation failed), that node is still up: the hosted service fails the server, and its `Stop` stops the
+node through the last `NodeRun`. Each start of the node is a `NodeRun`:
 its node, the signals of its start and stop, and its one stop. The states inside `Activating` and
 `Running` are those of `ClusterActivator` and `RebalanceTracker`.
 

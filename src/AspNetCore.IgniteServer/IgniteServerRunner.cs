@@ -73,7 +73,11 @@ internal sealed class IgniteServerRunner : IDisposable
         /// </summary>
         Stopping,
 
-        /// <summary>Run has returned (or thrown). Final.</summary>
+        /// <summary>
+        ///     Run has returned (or thrown); no phase follows. A Run that threw after the node started (e.g., its
+        ///     activation failed) may leave that node running: <see cref="Stop" /> and <see cref="Dispose" /> still stop
+        ///     it, through the last <see cref="NodeRun" />.
+        /// </summary>
         Stopped,
     }
 
@@ -160,7 +164,10 @@ internal sealed class IgniteServerRunner : IDisposable
         }
     }
 
-    /// <summary>The running node (Activating or Running), or null while it is (re)starting, stopping or stopped.</summary>
+    /// <summary>
+    ///     The running node (Activating or Running), or null while it is (re)starting, stopping or stopped. Also null in
+    ///     Stopped for a node that is still up because Run threw after starting it: the server is failing then.
+    /// </summary>
     public IIgnite? Node
     {
         get
@@ -469,8 +476,9 @@ internal sealed class IgniteServerRunner : IDisposable
         return false;
     }
 
-    // A stop always wins over a restart, and ends the activation in progress. Once Run has returned, there is nothing
-    // left to stop.
+    // A stop always wins over a restart, and ends the activation in progress. Once Run has returned the phase stays
+    // Stopped, but the last run is still signalled: a Run that threw after the start (e.g., a failed activation) leaves
+    // its node up, and the caller then stops it through that run.
     private void RequestStopUnderGate()
     {
         if (phase != Phase.Stopped)
