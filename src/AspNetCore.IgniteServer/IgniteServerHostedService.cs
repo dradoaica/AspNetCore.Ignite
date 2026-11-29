@@ -15,14 +15,12 @@ namespace AspNetCore.IgniteServer;
 ///     its SSL files change (<see cref="SslFileRestarter" />), stops it with the host, and sets the exit code.
 ///     <para>
 ///         The constructor renders the Spring configuration to a file and creates the runner, so that the runner always
-///         exists: a stop that comes before the node starts is handled by the runner itself
-///         (<see cref="IgniteServerRunner.Run" /> then starts no node). An invalid configuration fails the construction,
-///         and so the host's start, with exit code 1. The rendered file may contain keystore passwords: it is deleted
-///         when the run ends (<see cref="RunAsync" />), when the construction fails, and in <see cref="Dispose" />.
+///         exists: a stop that comes before the node starts is handled by the runner itself (
+///         <see cref="IgniteServerRunner.Run" /> then starts no node). An invalid configuration fails the construction,
+///         and so the host's start, with exit code 1. The rendered file may contain keystore passwords: it is deleted when
+///         the run ends (<see cref="RunAsync" />), when the construction fails, and in <see cref="Dispose" />.
 ///     </para>
-///     <para>
-///         Whether a stop was requested is the runner's to know: <see cref="IgniteServerRunner.Run" /> returns it.
-///     </para>
+///     <para>Whether a stop was requested is the runner's to know: <see cref="IgniteServerRunner.Run" /> returns it.</para>
 /// </summary>
 internal sealed class IgniteServerHostedService : BackgroundService
 {

@@ -12,9 +12,9 @@ using System.Threading.Tasks;
 namespace AspNetCore.IgniteServer;
 
 /// <summary>
-///     Changes the state of the cluster of a started node, for <see cref="IgniteServerRunner" />: activates it
-///     (<see cref="ActivateAsync" />), and deactivates it before the node stops when the node is its last server node
-///     (<see cref="DeactivateIfLastServerNode" />). It also reads the baseline topology.
+///     Changes the state of the cluster of a started node, for <see cref="IgniteServerRunner" />: activates it (
+///     <see cref="ActivateAsync" />), and deactivates it before the node stops when the node is its last server node (
+///     <see cref="DeactivateIfLastServerNode" />). It also reads the baseline topology.
 ///     <para>
 ///         The activation and the deactivation take turns (<c>stateLock</c>), and no activation begins once the node is
 ///         being stopped. So either the stop comes first and the cluster is not activated, or the stop waits for the
@@ -112,8 +112,8 @@ internal sealed class ClusterActivator(
     ///     Deactivates the cluster before the node stops, when the node is the cluster's last server node: no other node
     ///     can take over its partitions, which the GRACEFUL stop would wait for in vain. An inactive cluster lets the node
     ///     stop at once (a persistent one checkpoints its data), and the next start activates it again. An activation in
-    ///     progress is waited for, within <paramref name="timeout" /> like the deactivation. Returns true when it
-    ///     deactivated the cluster.
+    ///     progress is waited for, within <paramref name="timeout" /> like the deactivation. Returns true when it deactivated
+    ///     the cluster.
     /// </summary>
     public bool DeactivateIfLastServerNode(IIgnite node, TimeSpan timeout)
     {
@@ -123,7 +123,10 @@ internal sealed class ClusterActivator(
             logger.Information("The node stops while its cluster is activated: waiting for the activation to end.");
             if (!stateLock.TryEnter(timeout))
             {
-                logger.Warning("The cluster was not deactivated: its activation did not end within {Timeout}.", timeout);
+                logger.Warning(
+                    "The cluster was not deactivated: its activation did not end within {Timeout}.",
+                    timeout
+                );
                 return false;
             }
         }
@@ -179,11 +182,14 @@ internal sealed class ClusterActivator(
     /// <summary>
     ///     The baseline topology, or null when none was set yet.
     ///     <para>
-    ///         Ignite.NET documents null there, but its Java side reads the missing baseline's size and fails. Verified
-    ///         on Ignite.NET 2.18.0, on a persistent node that was never activated: <c>IgniteException: Java exception
-    ///         occurred [class=java.lang.NullPointerException, message=Cannot invoke "java.util.Collection.size()"
-    ///         because "blt" is null]</c>. No upstream issue was found. On an Ignite upgrade, call
-    ///         <c>ICluster.GetBaselineTopology</c> on such a node: once it returns null, this catch can go.
+    ///         Ignite.NET documents null there, but its Java side reads the missing baseline's size and fails. Verified on
+    ///         Ignite.NET 2.18.0, on a persistent node that was never activated, with this error:
+    ///         <code>
+    ///             IgniteException: Java exception occurred [class=java.lang.NullPointerException, message=Cannot invoke
+    ///             "java.util.Collection.size()" because "blt" is null]
+    ///         </code>
+    ///         No upstream issue was found. On an Ignite upgrade, call <c>ICluster.GetBaselineTopology</c> on such a node:
+    ///         once it returns null, this catch can go.
     ///     </para>
     /// </summary>
     internal static ICollection<IBaselineNode>? GetBaselineTopology(ICluster cluster)

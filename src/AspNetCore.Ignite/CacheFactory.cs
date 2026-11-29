@@ -12,8 +12,8 @@ namespace AspNetCore.Ignite;
 
 /// <summary>
 ///     Creates caches (partitioned, with the defaults of this library) through thin clients, thick clients and server
-///     nodes. Its client configuration and connection methods moved to <see cref="IgniteClientFactory" />: the ones
-///     here are obsolete and forward to it.
+///     nodes. Its client configuration and connection methods moved to <see cref="IgniteClientFactory" />: the ones here
+///     are obsolete and forward to it.
 /// </summary>
 public static class CacheFactory
 {

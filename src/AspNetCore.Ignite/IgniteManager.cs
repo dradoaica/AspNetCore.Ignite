@@ -20,6 +20,9 @@ namespace AspNetCore.Ignite;
 /// <summary>The thin client connection (connected on first use, with retries) and its caches.</summary>
 public class IgniteManager : IIgniteManager, IDisposable
 {
+    /// <summary>The longest wait between two retries.</summary>
+    internal static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
+
     private readonly AsyncRetryPolicy asyncOperationRetryPolicy;
     private readonly RetryPolicy connectRetryPolicy;
     private readonly IgniteClientConfiguration igniteClientConfiguration;
@@ -200,9 +203,6 @@ public class IgniteManager : IIgniteManager, IDisposable
 
     private static RetryPolicy CreateRetryPolicy(int retryCount) => Policy.Handle<Exception>(IsTransient)
         .WaitAndRetry(Math.Max(0, retryCount), RetryDelay);
-
-    /// <summary>The longest wait between two retries.</summary>
-    internal static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
 
     // Exponential backoff (2, 4, 8, 16 seconds), then every 30 seconds: a larger retry count does not mean waits of
     // minutes between attempts.

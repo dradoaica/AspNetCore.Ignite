@@ -63,7 +63,8 @@ public sealed class IgniteServerLifecycleTests
         [
             .. runner.Configuration.LifecycleHandlers,
             new LifecycleProbe(() => seen = (runner.CurrentPhase, runner.Node != null, runner.CheckReady(),
-                runner.Restart(Timeout))),
+                runner.Restart(Timeout))
+            ),
         ];
         var run = runner.Run();
 
@@ -312,9 +313,7 @@ public sealed class IgniteServerLifecycleTests
         var stop = Task.Run(() => runner.Stop(Timeout));
         Assert.True(stopping.Wait(Timeout));
         releaseActivation.Set();
-        await FakeNodeLauncher.Eventually(() =>
-            logs.Logged(ActivationSkipped) || launcher.ActivatedNodes.Count > 0
-        );
+        await FakeNodeLauncher.Eventually(() => logs.Logged(ActivationSkipped) || launcher.ActivatedNodes.Count > 0);
         releaseStop.Set();
 
         Assert.True(await stop.WaitAsync(Timeout));
@@ -371,8 +370,8 @@ public sealed class IgniteServerLifecycleTests
 
     /// <summary>
     ///     Found by the TLA+ spec (docs/tlaplus, RunThrowsOnlyOnFailure): a restart after the activation, before the
-    ///     event listeners are registered, fails those calls to the stopped node. It must restart the node, not fail
-    ///     the run (the hosted service would stop the server with exit code 1).
+    ///     event listeners are registered, fails those calls to the stopped node. It must restart the node, not fail the run
+    ///     (the hosted service would stop the server with exit code 1).
     /// </summary>
     [Fact]
     public async Task RestartBetweenTheActivationAndTheListeners_RestartsTheNode()
@@ -430,8 +429,8 @@ public sealed class IgniteServerLifecycleTests
     }
 
     /// <summary>
-    ///     Holds back the first read of the cluster, which is the activation's: <paramref name="reached" /> is set when it
-    ///     waits, and <paramref name="release" /> lets it go on.
+    ///     Holds back the first read of the cluster, which is the activation's: <paramref name="reached" /> is set when
+    ///     it waits, and <paramref name="release" /> lets it go on.
     /// </summary>
     private static void HoldTheActivation(
         FakeNodeLauncher launcher,
@@ -450,8 +449,15 @@ public sealed class IgniteServerLifecycleTests
         };
     }
 
-    /// <summary>Holds back the stops of the nodes until <paramref name="release" /> is set; the first one sets <paramref name="reached" />.</summary>
-    private static void HoldTheStops(FakeNodeLauncher launcher, ManualResetEventSlim reached, ManualResetEventSlim release) =>
+    /// <summary>
+    ///     Holds back the stops of the nodes until <paramref name="release" /> is set; the first one sets
+    ///     <paramref name="reached" />.
+    /// </summary>
+    private static void HoldTheStops(
+        FakeNodeLauncher launcher,
+        ManualResetEventSlim reached,
+        ManualResetEventSlim release
+    ) =>
         launcher.BeforeStopped = () =>
         {
             reached.Set();

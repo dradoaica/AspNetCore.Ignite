@@ -85,7 +85,10 @@ public sealed class NodeRunTests
         run.OnStarted(Node);
         var timeLeft = TimeSpan.MaxValue;
 
-        Assert.True(run.StopWithin(Timeout, (_, left) =>
+        Assert.True(
+            run.StopWithin(
+                Timeout,
+                (_, left) =>
                 {
                     timeLeft = left;
                     return true;

@@ -159,8 +159,8 @@ internal static class IgniteConfigurationFactory
     ///     Applies the properties the file sets (attributes and elements of its root) over
     ///     <paramref name="igniteConfiguration" />. The server's defaults (JVM options, timeouts, event types, ...) stay
     ///     unless the file overrides them. Nested configurations are replaced as a whole (e.g., a dataStorageConfiguration
-    ///     element replaces the default one). <see cref="Create" /> then adds back the JVM options and event types the
-    ///     server needs.
+    ///     element replaces the default one). <see cref="Create" /> then adds back the JVM options and event types the server
+    ///     needs.
     /// </summary>
     internal static void ApplyConfigurationFile(IgniteConfiguration igniteConfiguration, string xml, ILogger logger)
     {
@@ -246,8 +246,8 @@ internal static class IgniteConfigurationFactory
     }
 
     /// <summary>
-    ///     Splits options at whitespace, as a shell would: double or single quotes keep a value with spaces in one
-    ///     option (<c>"-Dname=a b"</c> or <c>-Dname='a b'</c>), and are removed. Null when a quote is not closed.
+    ///     Splits options at whitespace, as a shell would: double or single quotes keep a value with spaces in one option
+    ///     (<c>"-Dname=a b"</c> or <c>-Dname='a b'</c>), and are removed. Null when a quote is not closed.
     /// </summary>
     internal static List<string>? SplitJvmOptions(string? options)
     {

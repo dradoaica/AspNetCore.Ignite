@@ -10,8 +10,8 @@ namespace AspNetCore.IgniteServer;
 ///     One start of the node by <see cref="IgniteServerRunner" />, until the node has stopped: the node, the signals of
 ///     its start and its stop, and the stop itself. Thread-safe; nothing is called under its lock.
 ///     <para>
-///         The node is stopped once, because Ignite stops a node only once: the first <see cref="BeginStop" /> begins the
-///         stop, and later calls get that same stop.
+///         The node is stopped once, because Ignite stops a node only once: the first <see cref="BeginStop" /> begins
+///         the stop, and later calls get that same stop.
 ///     </para>
 /// </summary>
 internal sealed class NodeRun
@@ -28,8 +28,8 @@ internal sealed class NodeRun
     public Task Started => started.Task;
 
     /// <summary>
-    ///     Completes when a stop or restart is requested, or the node has stopped: the activation then ends
-    ///     (<see cref="ClusterActivator" />).
+    ///     Completes when a stop or restart is requested, or the node has stopped: the activation then ends (
+    ///     <see cref="ClusterActivator" />).
     /// </summary>
     public Task Stopping => stopping.Task;
 
@@ -98,8 +98,8 @@ internal sealed class NodeRun
 
     /// <summary>
     ///     Waits for the node to start, then stops it with <paramref name="stopNode" /> (or joins the stop in progress),
-    ///     all within <paramref name="timeout" />. <paramref name="stopNode" /> gets the time that is left. Returns false
-    ///     when the node did not stop in time.
+    ///     all within <paramref name="timeout" />. <paramref name="stopNode" /> gets the time that is left. Returns false when
+    ///     the node did not stop in time.
     /// </summary>
     public bool StopWithin(TimeSpan timeout, Func<IIgnite, TimeSpan, bool> stopNode)
     {

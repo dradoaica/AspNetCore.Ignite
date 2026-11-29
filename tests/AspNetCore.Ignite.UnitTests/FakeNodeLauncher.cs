@@ -9,12 +9,11 @@ using Xunit;
 namespace AspNetCore.Ignite.UnitTests;
 
 /// <summary>
-///     Starts fake nodes in a cluster of <see cref="ServerNodes" /> server nodes (two by default, so that a stopping node
-///     does not deactivate it). A start runs <see cref="BeforeStarted" />, and a stop runs <see cref="BeforeStopped" />,
-///     notifies the lifecycle handlers of the node's configuration (AfterNodeStop) and runs <see cref="AfterStopped" />,
-///     so a test can hold either back; it can also
-///     hold back the reads of the cluster (<see cref="BeforeClusterRead" />) and its activation
-///     (<see cref="BeforeActivated" />).
+///     Starts fake nodes in a cluster of <see cref="ServerNodes" /> server nodes (two by default, so that a stopping
+///     node does not deactivate it). A start runs <see cref="BeforeStarted" />, and a stop runs
+///     <see cref="BeforeStopped" />, notifies the lifecycle handlers of the node's configuration (AfterNodeStop) and runs
+///     <see cref="AfterStopped" />, so a test can hold either back; it can also hold back the reads of the cluster (
+///     <see cref="BeforeClusterRead" />) and its activation (<see cref="BeforeActivated" />).
 /// </summary>
 internal sealed class FakeNodeLauncher : INodeLauncher
 {

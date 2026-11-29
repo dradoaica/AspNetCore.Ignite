@@ -6,7 +6,6 @@ using AspNetCore.IgniteServer.Listeners;
 using Serilog;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -15,9 +14,9 @@ namespace AspNetCore.IgniteServer;
 /// <summary>
 ///     Starts, activates and stops one Ignite server node, configured by the settings.
 ///     <para>
-///         State: <see cref="Phase" /> says where the runner is (docs/architecture.md draws it as a state diagram, with a
-///         table of what each call does in each phase). Only <see cref="Transition" /> changes it. Each start of the node
-///         is a <see cref="NodeRun" />, which holds that node, the signals of its start and stop, and its stop.
+///         State: <see cref="Phase" /> says where the runner is (docs/architecture.md draws it as a state diagram, with
+///         a table of what each call does in each phase). Only <see cref="Transition" /> changes it. Each start of the
+///         node is a <see cref="NodeRun" />, which holds that node, the signals of its start and stop, and its stop.
 ///     </para>
 ///     <para>
 ///         Threads: <see cref="Run" /> runs the node. <see cref="Restart" />, <see cref="Stop" />,
@@ -44,41 +43,6 @@ internal sealed class IgniteServerRunner : IDisposable
 
         /// <summary>The node did not stop within the timeout. It still stops, but is not started again.</summary>
         TimedOut,
-    }
-
-    /// <summary>The phases of the runner, as in the state diagram of docs/architecture.md.</summary>
-    internal enum Phase
-    {
-        /// <summary>Before the first start, and between the stop and the next start of a restart.</summary>
-        Idle,
-
-        /// <summary>Ignition.Start runs. A restart is refused. A stop waits until the node has started, then stops it.</summary>
-        Starting,
-
-        /// <summary>
-        ///     The node has started and <see cref="ClusterActivator" /> activates its cluster. A persistent cluster that
-        ///     starts for the first time first waits for ACTIVATION_MIN_SERVER_NODES.
-        /// </summary>
-        Activating,
-
-        /// <summary>The cluster is active. The node is ready once it has caught up after its start (RebalanceTracker).</summary>
-        Running,
-
-        /// <summary>A restart stops the node. Once it has stopped, Run starts it again.</summary>
-        Restarting,
-
-        /// <summary>
-        ///     The node stops, or has stopped, for good: a stop was requested, or the node stopped on its own
-        ///     (<see cref="NodeRun.StoppedOnItsOwn" />). Run starts no node again.
-        /// </summary>
-        Stopping,
-
-        /// <summary>
-        ///     Run has returned (or thrown); no phase follows. A Run that threw after the node started (e.g., its
-        ///     activation failed) may leave that node running: <see cref="Stop" /> and <see cref="Dispose" /> still stop
-        ///     it, through the last <see cref="NodeRun" />.
-        /// </summary>
-        Stopped,
     }
 
     // The phase changes the runner makes; Transition refuses any other. Staying in the same phase is always allowed.
@@ -180,30 +144,9 @@ internal sealed class IgniteServerRunner : IDisposable
     }
 
     /// <summary>
-    ///     True while the node is running and its cluster is active. With READY_WHEN_REBALANCED, the node must also have
-    ///     caught up after its start (received its partitions).
-    ///     <para>
-    ///         A method, not a property, because each call also advances that catch-up
-    ///         (<see cref="RebalanceTracker.ObserveCatchingUp" />), and reads the baseline from Ignite.
-    ///     </para>
-    /// </summary>
-    public bool CheckReady()
-    {
-        IIgnite? readyNode;
-        lock (gate)
-        {
-            readyNode = phase == Phase.Running ? currentRun?.Node : null;
-        }
-
-        return readyNode != null &&
-               !(settings.ReadyWhenRebalanced &&
-                 RebalanceTracker.ObserveCatchingUp(() => ClusterActivator.IsInBaseline(readyNode)));
-    }
-
-    /// <summary>
     ///     Stops a node that is still running, cancelling its jobs, and waits for that at most
-    ///     GRACEFUL_STOP_TIMEOUT_IN_SECONDS. A stop that began earlier (e.g., one that timed out) is not waited for: that
-    ///     node stops with the process. Never throws.
+    ///     GRACEFUL_STOP_TIMEOUT_IN_SECONDS. A stop that began earlier (e.g., one that timed out) is not waited for: that node
+    ///     stops with the process. Never throws.
     /// </summary>
     public void Dispose()
     {
@@ -238,9 +181,30 @@ internal sealed class IgniteServerRunner : IDisposable
     }
 
     /// <summary>
+    ///     True while the node is running and its cluster is active. With READY_WHEN_REBALANCED, the node must also have
+    ///     caught up after its start (received its partitions).
+    ///     <para>
+    ///         A method, not a property, because each call also advances that catch-up (
+    ///         <see cref="RebalanceTracker.ObserveCatchingUp" />), and reads the baseline from Ignite.
+    ///     </para>
+    /// </summary>
+    public bool CheckReady()
+    {
+        IIgnite? readyNode;
+        lock (gate)
+        {
+            readyNode = phase == Phase.Running ? currentRun?.Node : null;
+        }
+
+        return readyNode != null &&
+               !(settings.ReadyWhenRebalanced &&
+                 RebalanceTracker.ObserveCatchingUp(() => ClusterActivator.IsInBaseline(readyNode)));
+    }
+
+    /// <summary>
     ///     Starts the node and activates its cluster, and starts it again after each <see cref="Restart" />. Returns once
-    ///     the node has stopped for good: true when that was requested (<see cref="Stop" /> or <see cref="Dispose" />),
-    ///     false when the node stopped on its own (e.g., segmented).
+    ///     the node has stopped for good: true when that was requested (<see cref="Stop" /> or <see cref="Dispose" />), false
+    ///     when the node stopped on its own (e.g., segmented).
     /// </summary>
     public async Task<bool> Run()
     {
@@ -405,8 +369,8 @@ internal sealed class IgniteServerRunner : IDisposable
     }
 
     /// <summary>
-    ///     Stops the running node gracefully so that <see cref="Run" /> starts it again (e.g., with renewed certificates),
-    ///     within <paramref name="timeout" />.
+    ///     Stops the running node gracefully so that <see cref="Run" /> starts it again (e.g., with renewed
+    ///     certificates), within <paramref name="timeout" />.
     /// </summary>
     public RestartResult Restart(TimeSpan timeout)
     {
@@ -492,9 +456,9 @@ internal sealed class IgniteServerRunner : IDisposable
     /// <summary>
     ///     The graceful stop of a started node, on a thread pool thread (<see cref="NodeRun.BeginStop" />).
     ///     <para>
-    ///         The GRACEFUL shutdown policy waits until the node's partitions have copies on other nodes. That never
-    ///         happens for the last server node of a cluster, so that node deactivates the cluster first
-    ///         (<see cref="ClusterActivator.DeactivateIfLastServerNode" />, within <paramref name="deactivationTimeout" />).
+    ///         The GRACEFUL shutdown policy waits until the node's partitions have copies on other nodes. That never happens
+    ///         for the last server node of a cluster, so that node deactivates the cluster first (
+    ///         <see cref="ClusterActivator.DeactivateIfLastServerNode" />, within <paramref name="deactivationTimeout" />).
     ///         When <paramref name="restarting" />, the next run then activates it again.
     ///     </para>
     /// </summary>
@@ -542,6 +506,41 @@ internal sealed class IgniteServerRunner : IDisposable
         }
 
         phase = to;
+    }
+
+    /// <summary>The phases of the runner, as in the state diagram of docs/architecture.md.</summary>
+    internal enum Phase
+    {
+        /// <summary>Before the first start, and between the stop and the next start of a restart.</summary>
+        Idle,
+
+        /// <summary>Ignition.Start runs. A restart is refused. A stop waits until the node has started, then stops it.</summary>
+        Starting,
+
+        /// <summary>
+        ///     The node has started and <see cref="ClusterActivator" /> activates its cluster. A persistent cluster that
+        ///     starts for the first time first waits for ACTIVATION_MIN_SERVER_NODES.
+        /// </summary>
+        Activating,
+
+        /// <summary>The cluster is active. The node is ready once it has caught up after its start (RebalanceTracker).</summary>
+        Running,
+
+        /// <summary>A restart stops the node. Once it has stopped, Run starts it again.</summary>
+        Restarting,
+
+        /// <summary>
+        ///     The node stops, or has stopped, for good: a stop was requested, or the node stopped on its own (
+        ///     <see cref="NodeRun.StoppedOnItsOwn" />). Run starts no node again.
+        /// </summary>
+        Stopping,
+
+        /// <summary>
+        ///     Run has returned (or thrown); no phase follows. A Run that threw after the node started (e.g., its activation
+        ///     failed) may leave that node running: <see cref="Stop" /> and <see cref="Dispose" /> still stop it, through the last
+        ///     <see cref="NodeRun" />.
+        /// </summary>
+        Stopped,
     }
 
     /// <summary>

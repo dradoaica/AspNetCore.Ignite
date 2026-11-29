@@ -420,13 +420,14 @@ public sealed class IgniteConfigurationFactoryTests
     }
 
     [Theory]
-    [InlineData(null, new string[0])]
-    [InlineData("  ", new string[0])]
-    [InlineData(" -Xss1m   -Dfoo=bar ", new[] { "-Xss1m", "-Dfoo=bar", })]
-    [InlineData("\"-Dapp.name=my app\" -Xss1m", new[] { "-Dapp.name=my app", "-Xss1m", })]
-    [InlineData("-Dapp.name='my app' -Dq=\"it's\"", new[] { "-Dapp.name=my app", "-Dq=it's", })]
-    [InlineData("-Dempty=\"\"", new[] { "-Dempty=", })]
-    public void SplitJvmOptions_SplitsAtWhitespace_OutsideQuotes(string? options, string[] expected) =>
+    // the expected options follow the options to split
+    [InlineData(null)]
+    [InlineData("  ")]
+    [InlineData(" -Xss1m   -Dfoo=bar ", "-Xss1m", "-Dfoo=bar")]
+    [InlineData("\"-Dapp.name=my app\" -Xss1m", "-Dapp.name=my app", "-Xss1m")]
+    [InlineData("-Dapp.name='my app' -Dq=\"it's\"", "-Dapp.name=my app", "-Dq=it's")]
+    [InlineData("-Dempty=\"\"", "-Dempty=")]
+    public void SplitJvmOptions_SplitsAtWhitespace_OutsideQuotes(string? options, params string[] expected) =>
         Assert.Equal(expected, IgniteConfigurationFactory.SplitJvmOptions(options));
 
     [Fact]
