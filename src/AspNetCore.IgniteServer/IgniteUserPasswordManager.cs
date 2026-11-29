@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -118,26 +119,62 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
         var connector = configuration.ClientConnectorConfiguration;
         var port = node.GetCluster().GetLocalNode().TryGetAttribute<int>(ClientListenerPortAttribute, out var bound)
             ? bound : connector?.Port ?? DefaultThinClientPort;
-        return GetThinClientEndpoint(connector?.Host, configuration.Localhost, port);
+        return GetThinClientEndpoint(
+            connector?.Host,
+            configuration.Localhost,
+            port,
+            Dns.GetHostAddresses,
+            IsAddressOfThisMachine
+        );
     }
 
     /// <summary>
-    ///     As Ignite binds the connector: to its host, else (when that is null) to the node's Localhost, as a -ConfigFile
-    ///     may set them. Without either, or with a wildcard address, it listens on all interfaces, loopback included.
+    ///     As Ignite binds the connector: to its host, else (when that is null) to the node's Localhost, as a -ConfigFile may
+    ///     set them. Without either, or with a wildcard address, it listens on all interfaces, loopback included.
+    ///     <para>
+    ///         A host name is resolved here, once, and only an address of this machine is used: the client skips the
+    ///         certificate validation, so a name that DNS resolved elsewhere would hand the password to another host. The
+    ///         endpoint is that address, so the client does not resolve the name again.
+    ///     </para>
     /// </summary>
-    internal static string GetThinClientEndpoint(string? connectorHost, string? localhost, int port)
+    /// <exception cref="InvalidOperationException">The host name resolves to no address of this machine.</exception>
+    internal static string GetThinClientEndpoint(
+        string? connectorHost,
+        string? localhost,
+        int port,
+        Func<string, IPAddress[]> resolve,
+        Func<IPAddress, bool> isAddressOfThisMachine
+    )
     {
         var host = (connectorHost ?? localhost)?.Trim();
-        if (string.IsNullOrEmpty(host) ||
-            (IPAddress.TryParse(host, out var address) &&
-             (address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any))))
+        IPAddress address;
+        if (string.IsNullOrEmpty(host))
         {
-            host = IPAddress.Loopback.ToString();
+            address = IPAddress.Loopback;
+        }
+        else if (IPAddress.TryParse(host, out var parsed))
+        {
+            // Ignite binds only to an address of this machine, so a literal one needs no check.
+            address = parsed.Equals(IPAddress.Any) || parsed.Equals(IPAddress.IPv6Any) ? IPAddress.Loopback : parsed;
+        }
+        else
+        {
+            address = resolve(host).FirstOrDefault(isAddressOfThisMachine) ??
+                      throw new InvalidOperationException(
+                          $"The thin client connector's host '{host}' resolves to no address of this machine, so the " +
+                          "password is not sent to it."
+                      );
         }
 
         // Ignite.NET splits an endpoint at its last colon, so an IPv6 address needs no brackets.
-        return $"{host}:{port}";
+        return $"{address}:{port}";
     }
+
+    private static bool IsAddressOfThisMachine(IPAddress address) =>
+        IPAddress.IsLoopback(address) ||
+        NetworkInterface.GetAllNetworkInterfaces()
+            .SelectMany(networkInterface => networkInterface.GetIPProperties().UnicastAddresses)
+            .Any(unicast => unicast.Address.Equals(address));
 
     private bool CanAuthenticate(string endpoint, string password)
     {
