@@ -49,7 +49,8 @@ cluster that has the image; its header shows how to load the image into kind or 
 revision is tested, the paired versions check, the chart update of a release, the floating tags a release moves
 (`release-tags.sh`, whose cases `test-release-tags.sh` checks on every build), and `check-docs.sh`, which checks that
 the names of [Architecture](architecture.md)'s "Where to change what" table exist and, with `--diagrams`, that its
-Mermaid diagrams parse).
+Mermaid diagrams parse, and `check-tla.sh`, which model-checks the TLA+ spec of the node lifecycle with TLC, see
+[docs/tlaplus](tlaplus/README.md)).
 
 The integration tests wait for texts in the server's logs. Those texts are listed in
 `tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs`, and a unit test fails when one of them is no longer part of a

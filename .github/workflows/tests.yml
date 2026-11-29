@@ -51,6 +51,16 @@ jobs:
       - name: Test Release Scripts
         run: scripts/ci/test-release-tags.sh
 
+  # the TLA+ spec of the node lifecycle holds (docs/tlaplus): every TLC config, on the runner's Java
+  tla:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Check TLA+ Spec
+        run: scripts/ci/check-tla.sh
+
   # the server image, built once for the integration tests and the chart jobs
   image:
     runs-on: ubuntu-24.04

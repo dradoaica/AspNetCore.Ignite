@@ -4,20 +4,28 @@
 |--------------------------------------------|-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------|
 | [`ServerLifecycle/`](ServerLifecycle/)     | Starts, restarts and stops of the server node, and the activation and deactivation of its cluster | `IgniteServerRunner.cs`, `NodeRun.cs`, `ClusterActivator.cs` (`src/AspNetCore.IgniteServer`) |
 
-The spec models the code as implemented; it is not part of the build, and passing it is not a release gate. A change to
-how the runner starts, restarts or stops the node updates the spec too (CONTRIBUTING.md, Node lifecycle).
+The spec models the code as implemented. The `tla` job of the Tests workflow checks every config below
+(`scripts/ci/check-tla.sh`), so a spec that no longer holds fails the build, and the release. A change to how the runner
+starts, restarts or stops the node updates the spec too (CONTRIBUTING.md, Node lifecycle).
 
-Running (TLC from `tla2tools.jar` of the [v1.8.0 release](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0),
-a pre-release that is rebuilt: results below from TLC2 2026.11.27.201609, rev `bfe0877`, `tla2tools.jar` SHA-256
-`18e0d9caa517a6553ef50c7105191b1bfcfe5cc630bdbceefc087093e0520ce3`, Java 21, 16 workers, 2026-11-27):
+Running, with TLC from `tla2tools.jar` of the [v1.7.4 release](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4)
+(SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`; a release, unlike the rebuilt v1.8.0
+pre-release, keeps its hash) and Java 11 or later:
 
 ```
-cd docs/tlaplus/ServerLifecycle
+scripts/ci/check-tla.sh                  # every config; downloads TLC into a temporary directory (or TLC_DIR)
+scripts/ci/check-tla.sh MCSafety         # one config
+```
+
+or by hand, from `docs/tlaplus/ServerLifecycle`:
+
+```
 java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCSafety.cfg ServerLifecycle.tla
 ```
 
-TLC writes its state directory (`states/`) and the trace of a violation (`*_TTrace_*`) next to the spec; both are
-ignored by git.
+By hand, TLC writes its state directory (`states/`) and the trace of a violation (`*_TTrace_*`) next to the spec; both
+are ignored by git. The script writes the states next to the jar instead. The results below are the same on v1.7.4 and
+on the v1.8.0 pre-release (TLC2 2026.11.27.201609, rev `bfe0877`) that first checked them.
 
 ## ServerLifecycle
 
