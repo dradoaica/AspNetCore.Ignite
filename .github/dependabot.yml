@@ -42,6 +42,9 @@ updates:
       # .NET 10.x only: the SDK and ASP.NET Core images stay on their 10.0 tags (whose digests are still updated)
       - dependency-name: "*dotnet/*"
         update-types: [ "version-update:semver-major" ]
+      # Java 17, which the server is built and tested on (config/jvm-add-opens.args): its 17 tag keeps getting digests
+      - dependency-name: eclipse-temurin
+        update-types: [ "version-update:semver-major" ]
     groups:
       base-images:
         patterns:
