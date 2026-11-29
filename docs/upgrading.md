@@ -125,6 +125,10 @@ notes apply. From its `ignite-2.19` branch:
 * SQL runs on the Calcite engine by default (IGNITE-29117), with H2 still available (the `QUERY_ENGINE('h2')` hint, or
   `IndexingQueryEngineConfiguration` as the default engine of `SqlConfiguration`); the package has to bring the
   `ignite-calcite` module.
+* `IGNITE_USER_PASSWORD` is applied with an `ALTER USER` statement (`IgniteUserPasswordManager`), which then runs on
+  Calcite. A failure there does not stop the server: it logs "IGNITE_USER_PASSWORD was not applied" and the user keeps
+  its current (possibly default) password. The integration tests `DefaultUserPassword_IsChangedOnStartup` and
+  `PasswordRotation_ReplacesThePreviousPassword` (`IgniteServerTests`) fail in that case.
 * The REST API moves to Jetty 12.1, which removes the reason for the REST caveat of the chart's Ingress.
 * `MemoryConfiguration` and the OpenCensus tracing are removed (the server uses neither), and the `namespace` and
   `serviceName` properties of the Kubernetes IP finder are deprecated (`KubernetesConnectionConfiguration` replaces
