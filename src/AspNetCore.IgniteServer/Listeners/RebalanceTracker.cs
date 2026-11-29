@@ -94,7 +94,7 @@ internal sealed class RebalanceTracker(ILogger logger, TimeSpan maxWait, TimePro
     ///     <para>
     ///         Each call advances the catch-up: it records when the node is first seen in the baseline, and ends the
     ///         catch-up for good once the node has settled. Only the readiness probe and the <c>node_ready</c> gauge call
-    ///         it (through <see cref="IgniteServerRunner.IsReady" />); the baseline is read from Ignite, which the
+    ///         it (through <see cref="IgniteServerRunner.CheckReady" />); the baseline is read from Ignite, which the
     ///         rebalancing events do not report.
     ///     </para>
     ///     <para>

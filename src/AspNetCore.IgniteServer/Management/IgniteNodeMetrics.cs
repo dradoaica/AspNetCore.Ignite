@@ -50,7 +50,7 @@ internal sealed class IgniteNodeMetrics : IDisposable
         this.timeProvider = timeProvider ?? TimeProvider.System;
         meter.CreateObservableGauge(
             "node_ready",
-            () => nodeState.IsReady ? 1 : 0,
+            () => nodeState.CheckReady() ? 1 : 0,
             description: "1 when the node is running, its cluster is active and it has caught up after its start."
         );
         meter.CreateObservableGauge(

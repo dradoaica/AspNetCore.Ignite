@@ -12,7 +12,7 @@ internal sealed class IgniteNodeHealthCheck(IgniteNodeState nodeState) : IHealth
 {
     public Task<HealthCheckResult>
         CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) => Task.FromResult(
-        nodeState.IsReady ? HealthCheckResult.Healthy("The Ignite node is running and its cluster is active.")
+        nodeState.CheckReady() ? HealthCheckResult.Healthy("The Ignite node is running and its cluster is active.")
             : new HealthCheckResult(
                 context.Registration.FailureStatus,
                 "The Ignite node is not ready (starting, receiving its data, restarting or stopping)."

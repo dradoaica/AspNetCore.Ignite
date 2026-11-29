@@ -62,7 +62,7 @@ public sealed class IgniteServerLifecycleTests
         runner.Configuration.LifecycleHandlers =
         [
             .. runner.Configuration.LifecycleHandlers,
-            new LifecycleProbe(() => seen = (runner.CurrentPhase, runner.Node != null, runner.IsReady,
+            new LifecycleProbe(() => seen = (runner.CurrentPhase, runner.Node != null, runner.CheckReady(),
                 runner.Restart(Timeout))),
         ];
         var run = runner.Run();

@@ -181,23 +181,23 @@ internal sealed class IgniteServerRunner : IDisposable
 
     /// <summary>
     ///     True while the node is running and its cluster is active. With READY_WHEN_REBALANCED, the node must also have
-    ///     caught up after its start (received its partitions). Each read also advances that catch-up
-    ///     (<see cref="RebalanceTracker.ObserveCatchingUp" />).
+    ///     caught up after its start (received its partitions).
+    ///     <para>
+    ///         A method, not a property, because each call also advances that catch-up
+    ///         (<see cref="RebalanceTracker.ObserveCatchingUp" />), and reads the baseline from Ignite.
+    ///     </para>
     /// </summary>
-    public bool IsReady
+    public bool CheckReady()
     {
-        get
+        IIgnite? readyNode;
+        lock (gate)
         {
-            IIgnite? readyNode;
-            lock (gate)
-            {
-                readyNode = phase == Phase.Running ? currentRun?.Node : null;
-            }
-
-            return readyNode != null &&
-                   !(settings.ReadyWhenRebalanced &&
-                     RebalanceTracker.ObserveCatchingUp(() => ClusterActivator.IsInBaseline(readyNode)));
+            readyNode = phase == Phase.Running ? currentRun?.Node : null;
         }
+
+        return readyNode != null &&
+               !(settings.ReadyWhenRebalanced &&
+                 RebalanceTracker.ObserveCatchingUp(() => ClusterActivator.IsInBaseline(readyNode)));
     }
 
     /// <summary>
@@ -357,7 +357,7 @@ internal sealed class IgniteServerRunner : IDisposable
         try
         {
             ListenToEvents(node, lostPartitions);
-            // Before the node can be ready: IsReady asks the tracker whether the node is still catching up.
+            // Before the node can be ready: CheckReady asks the tracker whether the node is still catching up.
             RebalanceTracker.OnRunning();
             lock (gate)
             {
