@@ -231,6 +231,7 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
 
             foreach (var (cacheName, count) in partitions)
             {
+                // Two calls rather than one with ?:, so that each message template is a constant (CA2254).
                 if (persistent)
                 {
                     logger.Warning(ResetWithReturnedData, count, cacheName);
