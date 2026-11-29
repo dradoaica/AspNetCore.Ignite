@@ -39,7 +39,7 @@ public sealed class IgniteServerHostedServiceTests
     {
         using var service = await StartAsync();
         using ManualResetEventSlim release = new();
-        launcher.BeforeStopped = () => release.Wait();
+        launcher.BeforeStopped = release.Wait;
 
         // GRACEFUL_STOP_TIMEOUT_IN_SECONDS is 1
         await service.StopAsync(CancellationToken.None).WaitAsync(Timeout);
@@ -117,7 +117,7 @@ public sealed class IgniteServerHostedServiceTests
         // Dispose may begin it instead when it has not taken the node yet.
         using ManualResetEventSlim release = new();
         using var service = await StartAsync(60);
-        launcher.BeforeStopped = () => release.Wait();
+        launcher.BeforeStopped = release.Wait;
         using CancellationTokenSource hostTimeout = new(TimeSpan.FromMilliseconds(200));
         var stopwatch = Stopwatch.StartNew();
 

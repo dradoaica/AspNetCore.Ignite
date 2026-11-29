@@ -17,7 +17,7 @@ namespace AspNetCore.IgniteServer;
 internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, ILogger logger)
 {
     internal const string DefaultUserName = "ignite";
-    internal const string DefaultPassword = "ignite";
+    private const string DefaultPassword = "ignite";
     private const int DefaultThinClientPort = 10800;
     private const string DdlCacheName = "alterUserSqlDdlCommand";
 

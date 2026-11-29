@@ -231,7 +231,14 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
 
             foreach (var (cacheName, count) in partitions)
             {
-                logger.Warning(persistent ? ResetWithReturnedData : ResetWithoutData, count, cacheName);
+                if (persistent)
+                {
+                    logger.Warning(ResetWithReturnedData, count, cacheName);
+                }
+                else
+                {
+                    logger.Warning(ResetWithoutData, count, cacheName);
+                }
             }
         }
         catch (ClusterTopologyException ex)

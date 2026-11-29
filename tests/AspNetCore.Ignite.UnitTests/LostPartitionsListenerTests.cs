@@ -306,7 +306,7 @@ public sealed class LostPartitionsListenerTests
         private ICache<object, object> Cache(string cacheName) => Fake.Of<ICache<object, object>>((name, _) =>
             name switch
             {
-                nameof(ICache<object, object>.GetLostPartitions) => CountFailures-- > 0
+                nameof(ICache<,>.GetLostPartitions) => CountFailures-- > 0
                     ? throw new IgniteException("Topology changed") : WithoutLostPartitions.Contains(cacheName)
                         ? new List<int>() : [0,],
                 _ => throw new NotSupportedException(name),

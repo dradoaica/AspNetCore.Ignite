@@ -210,7 +210,7 @@ public sealed class IgniteServerSettingsTests
                 rendered.Contains("<property name=\"connectorConfiguration\"><null/></property>")
             );
             Assert.DoesNotContain("OpenCensus", rendered);
-            XDocument.Parse(rendered);
+            _ = XDocument.Parse(rendered);
         }
     }
 

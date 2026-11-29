@@ -21,14 +21,14 @@ namespace AspNetCore.Ignite;
 public class IgniteManager : IIgniteManager, IDisposable
 {
     /// <summary>The longest wait between two retries.</summary>
-    internal static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
 
     private readonly AsyncRetryPolicy asyncOperationRetryPolicy;
     private readonly RetryPolicy connectRetryPolicy;
     private readonly IgniteClientConfiguration igniteClientConfiguration;
     private readonly RetryPolicy operationRetryPolicy;
     private readonly IgniteClientOptions options;
-    private readonly object syncRoot = new();
+    private readonly Lock syncRoot = new();
     private Task<IIgniteClient>? connecting;
     private bool disposed;
     private IIgniteClient? igniteClient;

@@ -134,11 +134,11 @@ public sealed class IgniteNodeMetricsTests
                 cacheName => cacheName == "gone" ? throw new ArgumentException("The cache does not exist.")
                     : Fake.Of<ICache<object, object>>((name, _) => name switch
                         {
-                            nameof(ICache<object, object>.GetLostPartitions) => new List<int>
+                            nameof(ICache<,>.GetLostPartitions) => new List<int>
                             {
                                 3,
                             },
-                            nameof(ICache<object, object>.GetLocalSizeLong) => 5L,
+                            nameof(ICache<,>.GetLocalSizeLong) => 5L,
                             _ => throw new NotSupportedException(name),
                         }
                     )

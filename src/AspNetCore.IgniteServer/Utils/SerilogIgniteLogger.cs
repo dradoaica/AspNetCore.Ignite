@@ -45,7 +45,7 @@ internal sealed class SerilogIgniteLogger(ILogger logger) : IIgniteLogger
     public bool IsEnabled(IgniteLogLevel level) =>
         level >= IgniteLogLevel.Info && logger.IsEnabled(ConvertLevel(level));
 
-    internal static LogEventLevel ConvertLevel(IgniteLogLevel level) => level switch
+    private static LogEventLevel ConvertLevel(IgniteLogLevel level) => level switch
     {
         IgniteLogLevel.Trace => LogEventLevel.Verbose,
         IgniteLogLevel.Debug => LogEventLevel.Debug,

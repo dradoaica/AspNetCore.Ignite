@@ -25,7 +25,7 @@ internal sealed class NodeRun
     private bool stoppedOnItsOwn;
 
     /// <summary>Completes when Ignition.Start has returned or thrown.</summary>
-    public Task Started => started.Task;
+    private Task Started => started.Task;
 
     /// <summary>
     ///     Completes when a stop or restart is requested, or the node has stopped: the activation then ends (

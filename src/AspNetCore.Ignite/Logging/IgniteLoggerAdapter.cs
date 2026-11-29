@@ -72,7 +72,7 @@ public sealed class IgniteLoggerAdapter(ILogger logger) : IIgniteLogger
         }
     }
 
-    internal static LogLevel ConvertLevel(IgniteLogLevel level) => level switch
+    private static LogLevel ConvertLevel(IgniteLogLevel level) => level switch
     {
         IgniteLogLevel.Trace => LogLevel.Trace,
         IgniteLogLevel.Debug => LogLevel.Debug,

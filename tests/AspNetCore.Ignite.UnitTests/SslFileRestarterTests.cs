@@ -42,7 +42,7 @@ public sealed class SslFileRestarterTests : IDisposable
     {
         using var restarter = CreateRestarter();
         using ManualResetEventSlim release = new();
-        launcher.BeforeStopped = () => release.Wait();
+        launcher.BeforeStopped = release.Wait;
 
         restarter.OnFilesChanged();
         release.Set();

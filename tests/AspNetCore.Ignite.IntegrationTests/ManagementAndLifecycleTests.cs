@@ -37,7 +37,7 @@ public sealed class ManagementAndLifecycleTests(IgniteServerFixture fixture)
         Assert.Contains("ignite_cluster_active 1", metrics);
         Assert.Contains("ignite_cluster_server_nodes 1", metrics);
         Assert.Contains("ignite_cluster_lost_partitions 0", metrics);
-        Assert.Matches(@"ignite_node_heap_used_bytes [1-9]", metrics);
+        Assert.Matches("ignite_node_heap_used_bytes [1-9]", metrics);
         Assert.Contains("ignite_data_region_off_heap_size_bytes{region=\"default\"}", metrics);
     }
 

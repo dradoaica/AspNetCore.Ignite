@@ -21,6 +21,9 @@ Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 
 // By default SIGTERM terminates the process with exit code 143. Cancelling that default lets Main return its own exit
 // code (0 after a graceful stop). The token stops the host, also when the signal arrives before the host has started.
+// sigTerm outlives both closures: the registration, declared after it, is disposed first, and the command line has
+// returned by then.
+// ReSharper disable AccessToDisposedClosure
 using CancellationTokenSource sigTerm = new();
 using var sigTermRegistration = PosixSignalRegistration.Create(
     PosixSignal.SIGTERM,
@@ -32,6 +35,7 @@ using var sigTermRegistration = PosixSignalRegistration.Create(
 );
 return await new ServerCommandLine(overrides => RunServerAsync(overrides, sigTerm.Token)).InvokeAsync(args)
     .ConfigureAwait(false);
+// ReSharper restore AccessToDisposedClosure
 
 static async Task<int> RunServerAsync(IReadOnlyDictionary<string, string?> overrides, CancellationToken stopToken)
 {

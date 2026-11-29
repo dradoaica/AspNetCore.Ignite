@@ -66,10 +66,10 @@ internal sealed class ServerCommandLine
         RootCommand.SetAction((parseResult, _) => run(GetOverrides(parseResult)));
     }
 
-    public RootCommand RootCommand { get; }
+    private RootCommand RootCommand { get; }
 
     /// <summary>The settings the parsed options override (only the options that were given).</summary>
-    public IReadOnlyDictionary<string, string?> GetOverrides(ParseResult parseResult)
+    private Dictionary<string, string?> GetOverrides(ParseResult parseResult)
     {
         Dictionary<string, string?> overrides = [];
         AddOverride(overrides, "CONFIG_FILE", parseResult.GetValue(configFileOption));

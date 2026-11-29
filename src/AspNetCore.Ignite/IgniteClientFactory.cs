@@ -39,7 +39,7 @@ public static class IgniteClientFactory
     ) => GetIgniteClientConfiguration(
         new IgniteClientOptions
         {
-            Endpoints = string.IsNullOrWhiteSpace(endpoint) ? [] : [endpoint!,],
+            Endpoints = string.IsNullOrWhiteSpace(endpoint) ? [] : [endpoint,],
             UserName = userName,
             Password = password,
             UseSsl = useSsl,

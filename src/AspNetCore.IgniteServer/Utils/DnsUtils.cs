@@ -12,7 +12,7 @@ internal static class DnsUtils
     private static string GetLocalIpAddress(string hostName)
     {
         var host = Dns.GetHostEntry(hostName);
-        foreach (var ip in host.AddressList.OrderBy(ip => ip.ToString()))
+        foreach (var ip in host.AddressList.OrderBy(ip => ip.ToString(), StringComparer.Ordinal))
         {
             if (ip.AddressFamily == AddressFamily.InterNetwork)
             {

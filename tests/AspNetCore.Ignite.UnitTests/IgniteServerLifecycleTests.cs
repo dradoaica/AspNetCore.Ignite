@@ -126,7 +126,7 @@ public sealed class IgniteServerLifecycleTests
         using var runner = CreateRunner(launcher);
         var run = runner.Run();
         using ManualResetEventSlim release = new();
-        launcher.BeforeStopped = () => release.Wait();
+        launcher.BeforeStopped = release.Wait;
 
         Assert.Equal(RestartResult.TimedOut, runner.Restart(TimeSpan.FromMilliseconds(100)));
         // the node is still stopping: the stop that follows waits for it rather than reporting it stopped
@@ -146,7 +146,7 @@ public sealed class IgniteServerLifecycleTests
         var run = runner.Run();
         using ManualResetEventSlim release = new();
         // The node reports its stop (the run starts it again), but Ignition.Stop returns only after the timeout.
-        launcher.AfterStopped = () => release.Wait();
+        launcher.AfterStopped = release.Wait;
 
         var result = runner.Restart(TimeSpan.FromSeconds(1));
         release.Set();
@@ -164,7 +164,7 @@ public sealed class IgniteServerLifecycleTests
         var runner = CreateRunner(launcher);
         _ = runner.Run();
         using ManualResetEventSlim release = new();
-        launcher.BeforeStopped = () => release.Wait();
+        launcher.BeforeStopped = release.Wait;
         Assert.False(runner.Stop(TimeSpan.FromMilliseconds(100)));
 
         await Task.Run(runner.Dispose).WaitAsync(Timeout);
@@ -179,7 +179,7 @@ public sealed class IgniteServerLifecycleTests
         _ = runner.Run();
         await FakeNodeLauncher.Eventually(() => runner.Node != null);
         using ManualResetEventSlim release = new();
-        launcher.BeforeStopped = () => release.Wait();
+        launcher.BeforeStopped = release.Wait;
 
         await Task.Run(runner.Dispose).WaitAsync(Timeout);
         Assert.Equal(1, launcher.Stops);
@@ -301,7 +301,7 @@ public sealed class IgniteServerLifecycleTests
     {
         FakeNodeLauncher launcher = new();
         CollectingSink logs = new();
-        using var logger = logs.CreateLogger();
+        await using var logger = logs.CreateLogger();
         using var runner = CreateRunner(launcher, logger: logger);
         using ManualResetEventSlim activating = new(), releaseActivation = new(), stopping = new(), releaseStop = new();
         HoldTheActivation(launcher, activating, releaseActivation);
@@ -405,7 +405,7 @@ public sealed class IgniteServerLifecycleTests
             ServerNodes = 1,
         };
         CollectingSink logs = new();
-        using var logger = logs.CreateLogger();
+        await using var logger = logs.CreateLogger();
         using var runner = CreateRunner(launcher, logger: logger);
         using ManualResetEventSlim activating = new(), releaseActivation = new();
         launcher.BeforeActivated = () =>

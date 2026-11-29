@@ -150,7 +150,7 @@ internal sealed class IgniteServerHostedService : BackgroundService
     {
         try
         {
-            XDocument.Load(springConfigPath);
+            _ = XDocument.Load(springConfigPath);
         }
         catch (XmlException ex)
         {

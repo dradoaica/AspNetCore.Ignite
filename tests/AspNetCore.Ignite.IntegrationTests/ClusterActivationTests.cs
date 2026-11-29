@@ -181,7 +181,7 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         );
         using HttpClient http = new();
         var lost = await http.GetStringAsync(IgniteServerFixture.GetManagementUri(nodeP, "/metrics"));
-        Assert.Matches(@"ignite_cluster_lost_partitions [1-9]", lost);
+        Assert.Matches("ignite_cluster_lost_partitions [1-9]", lost);
         Assert.Matches(@"ignite_cache_lost_partitions\{cache=""durable""\} [1-9]", lost);
         await using var returned = PersistentNode(network, "ignite-q", clusterEndpoints, volume).Build();
         await returned.StartAsync();

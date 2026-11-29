@@ -122,7 +122,7 @@ public sealed class FileChangeWatcherTests
                            "-Tf", Path.Combine(directory.FullName, "..data_tmp"),
                            Path.Combine(directory.FullName, "..data"),
                        ]
-                   )!)
+                   ))
             {
                 await mv.WaitForExitAsync();
                 Assert.Equal(0, mv.ExitCode);
