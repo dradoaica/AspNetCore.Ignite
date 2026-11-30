@@ -215,10 +215,14 @@ ActivateExit ==
     /\ UNCHANGED <<phaseVars, runnerVars, nodeRunVars, stopTaskVars, taskVars, igniteVars, runI, callerVars,
                    stopReqRuns, timedOut, wrongRun>>
 
-\* The rest of ActivateAsync (baseline, password): a stopped node throws, caught when stopping
+\* The rest of ActivateAsync (baseline, password): a stopped node throws, caught when stopping. A password that cannot
+\* be applied throws on a running node too, unless it is being stopped (which skips the password): the run fails with
+\* its node still up, as a failed activation does, and the stop that follows stops the node (docs/adrs/0028).
 Configure ==
     /\ runPc = "configure"
-    /\ IF jvm[runI] = "up" THEN runPc' = "listen" /\ UNCHANGED runResult
+    /\ IF jvm[runI] = "up"
+       THEN \/ runPc' = "listen" /\ UNCHANGED runResult
+            \/ ~rstopping[runI] /\ runPc' = "finally" /\ runResult' = "failed"
        ELSE IF rstopping[runI] THEN runPc' = "notActivated" /\ UNCHANGED runResult
        ELSE runPc' = "finally" /\ runResult' = "threw"
     /\ UNCHANGED <<exceptRunThread, runI>>
@@ -522,7 +526,7 @@ RunResultHonest ==
 
 \* Run throws only when it must: a Run called after Dispose, or a start of its own that failed or whose node stopped
 \* on its own. A requested stop or restart never makes it throw (the hosted service would report a restart as a
-\* failure).
+\* failure). A password that cannot be applied is a failure of its own: its result is "failed", not "threw".
 RunThrowsOnlyOnFailure ==
     runResult = "threw" => \/ runI = 0 /\ disposed
                            \/ runI # 0 /\ (rnode[runI] = "failed" \/ ownStop[runI])

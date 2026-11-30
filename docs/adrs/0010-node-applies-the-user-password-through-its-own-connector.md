@@ -52,7 +52,7 @@ other nodes, whose certificates the self-connection does not validate.
 
 ## More Information
 
-Open: whether a failed password change should fail readiness or the start (existing-system map, Risk 11), and whether the image should keep no SQL history by default, as the chart does (Risk 12); both wait for the security baseline of `docs/initial-product-specs/product-intent.md` (section 8). A change to either would supersede this record.
+Open: whether a failed password change should fail readiness or the start (existing-system map, Risk 11), and whether the image should keep no SQL history by default, as the chart does (Risk 12); both wait for the security baseline of `docs/initial-product-specs/product-intent.md` (section 8). A change to either would supersede this record: ADR-0028 (stop the server) and ADR-0029 (no SQL history by default) propose them.
 
 ## Sources
 

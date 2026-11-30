@@ -22,6 +22,24 @@
   - Test files: read through their method names, comments, assertions and settings, not every setup line.
   - The chart's `README.md` values table, which helm-docs generates from `values.yaml` (read in full).
 
+## Changed since the recorded commit
+
+Line citations below refer to the recorded commit. Since then, on the same branch (a refresh, step 1 of
+`.agents/commands/cmd-map-existing-code.md`, will move them):
+
+- ADR-0028 (`Proposed`, implemented): a password that cannot be applied stops the server with exit code 1 (Risk 11;
+  the TLA+ spec models it, all four configs hold).
+- ADR-0029 (`Proposed`, implemented): `SQL_QUERY_HISTORY_SIZE` defaults to 0; empty for Ignite's default (Risk 12).
+- ADR-0030 (`Proposed`, implemented in the chart repository's working tree, chart 2.19.4): the chart creates an
+  ingress-only NetworkPolicy by default; `networkPolicy.restrictEgress` restricts egress (Risk 10).
+- ADR-0031 (`Proposed`, implemented): the management port stays open and read-only; `SECURITY.md` and
+  `docs/configuration.md` describe its exposure (Risk 10).
+- ADR-0032 (`Proposed`, implemented): `IIgniteManager.GetOrCreateCacheClient` and `DestroyCache` are obsolete,
+  `DestroyCacheAsync` is new, and `Client`, never released, is removed (Risk 17).
+- ADR-0033 (`Proposed`, implemented): the client library retries without Polly, one dependency less (Risk 18).
+- Audit fixes: a missing `CONFIG_FILE` is a validation error; `DnsUtils` picks the address through a tested method;
+  the JSON config files are no longer watched for changes.
+
 This map says what exists, not what should be built. It is input data and authorizes no work
 (`docs/initial-product-specs/README.md`).
 
@@ -449,10 +467,11 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
 9. **Java 17 pinned** (`.github/dependabot.yml:45-47`); 24 `--add-opens` (`config/jvm-add-opens.args`). Inferred: a JVM
    upgrade needs this list revalidated.
 10. **Insecure-by-default transport and unauthenticated management** (see Security), mitigated by warnings in the log
-    and the chart notes, not by defaults.
-11. **Failed password change is non-fatal and invisible to readiness** (`ClusterActivator.cs:97-105`).
+    and the chart notes, not by defaults; ADR-0030 proposes a NetworkPolicy by default in the chart.
+11. **Failed password change is non-fatal and invisible to readiness** (`ClusterActivator.cs:97-105`); ADR-0028
+    proposes stopping the server with exit code 1.
 12. **Password in SQL history** after rotation in the image's default configuration (`docs/configuration.md:254-256`);
-    mitigated in the chart (`values.yaml:441-443`).
+    mitigated in the chart (`values.yaml:441-443`); ADR-0029 proposes the same default for the server.
 13. **IPv4 assumption**: `-Djava.net.preferIPv4Stack=true` (`IgniteConfigurationFactory.cs:126`), the static
     self-endpoint takes the alphabetically first IPv4 address and throws without one (`Utils/DnsUtils.cs:12-24`), and
     the chart's client Service is IPv4 single-stack (`templates/service.yaml:14-16`).

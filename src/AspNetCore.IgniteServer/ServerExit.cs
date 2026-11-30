@@ -8,7 +8,10 @@ namespace AspNetCore.IgniteServer;
 /// </summary>
 internal sealed class ServerExit
 {
-    /// <summary>Invalid arguments or settings, a failed start, or a node that stopped unexpectedly.</summary>
+    /// <summary>
+    ///     Invalid arguments or settings, a failed start (IGNITE_USER_PASSWORD not applied included), or a node that
+    ///     stopped unexpectedly.
+    /// </summary>
     public const int Failure = 1;
 
     /// <summary>

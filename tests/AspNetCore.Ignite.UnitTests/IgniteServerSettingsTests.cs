@@ -391,6 +391,18 @@ public sealed class IgniteServerSettingsTests
     }
 
     [Fact]
+    public void ConfigFile_MustExist() => Assert.Contains(
+        Load(
+                new Dictionary<string, string?>
+                {
+                    ["CONFIG_FILE"] = "/nonexistent/ignite.xml",
+                }
+            )
+            .Validate(),
+        error => error == "CONFIG_FILE (/nonexistent/ignite.xml) does not exist."
+    );
+
+    [Fact]
     public void SpringFragments_MustExist() => Assert.Contains(
         Load(
                 new Dictionary<string, string?>
@@ -524,15 +536,25 @@ public sealed class IgniteServerSettingsTests
     }
 
     [Fact]
-    public void SqlQueryHistorySize_IsOptional_AndNotNegative()
+    public void SqlQueryHistorySize_IsZeroByDefault_EmptyForIgnitesDefault_AndNotNegative()
     {
-        Assert.Null(Load([]).SqlQueryHistorySize);
-        Assert.Equal(
-            0,
+        // no history by default: it would keep the ALTER USER statement of a password change (docs/adrs/0029)
+        Assert.Equal(0, Load([]).SqlQueryHistorySize);
+        Assert.Null(
             Load(
                     new Dictionary<string, string?>
                     {
-                        ["SQL_QUERY_HISTORY_SIZE"] = "0",
+                        ["SQL_QUERY_HISTORY_SIZE"] = "",
+                    }
+                )
+                .SqlQueryHistorySize
+        );
+        Assert.Equal(
+            1000,
+            Load(
+                    new Dictionary<string, string?>
+                    {
+                        ["SQL_QUERY_HISTORY_SIZE"] = "1000",
                     }
                 )
                 .SqlQueryHistorySize

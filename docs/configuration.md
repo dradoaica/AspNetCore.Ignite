@@ -48,6 +48,8 @@ next start activates it again); to stop several nodes at once (e.g., `helm unins
 | `1`       | Invalid arguments or settings, failed start, or the Ignite node stopped unexpectedly.          |
 | `2`       | Stopped, but not within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`: the node stopped with the process. |
 
+A password that cannot be applied (see [Authentication](#authentication)) is a failed start.
+
 ## Settings
 
 Settings have the defaults below, overridden by `appsettings.json` (empty as shipped), by environment variables of the
@@ -100,6 +102,8 @@ same name, and by the command line options.
   `<encryptionSpi type="KeystoreEncryptionSpi" .../>`), the communication and discovery SPIs, data storage and the
   client connector.
 - `SQL_SCHEMAS` (default _(empty)_): SQL schemas created on start (comma-separated or `SQL_SCHEMAS__0`, ...).
+- `SQL_QUERY_HISTORY_SIZE` (default `0`): SQL queries each node keeps in `SYS.SQL_QUERIES_HISTORY`; none by default,
+  so that no password stays there (see [Authentication](#authentication)); empty for Ignite's default (1000).
 - `PEER_CLASS_LOADING_ENABLED` (default `false`): Java peer class loading (Zero Deployment); like peer assembly loading,
   it runs code of other nodes.
 - `PEER_ASSEMBLY_LOADING` (default `false`): Load .NET assemblies sent by other nodes (and so run their code); only for
@@ -171,8 +175,6 @@ These settings apply only when set (otherwise the default configuration, or `-Co
 - `STORAGE_PATH` / `WAL_PATH` / `WAL_ARCHIVE_PATH`: Data and indexes, WAL and WAL archive directories (dedicated volumes
   recommended); default under `/app/work`.
 - `WAL_COMPACTION_ENABLED` / `WAL_MODE`: WAL archive compaction; WAL mode (`Fsync`, `LogOnly`, `Background`, `None`).
-- `SQL_QUERY_HISTORY_SIZE`: SQL queries each node keeps in `SYS.SQL_QUERIES_HISTORY` (Ignite's default 1000; `0` keeps
-  none, see [Authentication](#authentication)).
 
 Invalid settings are reported at startup (exit code `1`).
 
@@ -197,6 +199,11 @@ With `MANAGEMENT_ENABLED` (the default), the server listens on `MANAGEMENT_PORT`
   `ignite_cache_rebalancing` (by `cache`), `ignite_node_rebalancing_caches`, the health checks, and the .NET runtime.
   The node is read once per scrape; while its cluster is inactive, the cache metrics and
   `ignite_cluster_lost_partitions` are left out.
+
+The endpoints only read, and need no credentials, so that probes and Prometheus reach them: they serve plain HTTP on
+all interfaces. `/metrics` shows the cluster's topology and cache names (label `cache`); where that matters, admit
+only the monitoring to the port (the Helm chart's `networkPolicy.ingress`, or a NetworkPolicy of your own, see
+[Kubernetes](kubernetes.md)).
 
 ### Control utility
 
@@ -231,7 +238,8 @@ lines (`RenderedCompactJsonFormatter`). Other sinks can be added with the usual 
 
 Ignite 2 authenticates thin clients, JDBC and REST, not nodes: any host that reaches the discovery (47500) and
 communication (47100) ports can join the cluster. Enable `USE_SSL` (nodes then need a certificate trusted by the trust
-store) and/or restrict these ports to the cluster's nodes; the server warns when `USE_SSL` is off. Peer assembly loading
+store) and/or restrict these ports to the cluster's nodes, as the Helm chart's NetworkPolicy does by default; the
+server warns when `USE_SSL` is off. Peer assembly loading
 (`PEER_ASSEMBLY_LOADING`) lets any node run code on the others, so it is off by default.
 
 The node attributes, which every node and client sees, contain no environment variables or Java system properties
@@ -242,18 +250,19 @@ The node attributes, which every node and client sees, contain no environment va
 
 With authentication enabled, every start makes `IGNITE_USER_PASSWORD` the password of the `ignite` user: nothing
 happens when it is already accepted; otherwise it replaces `IGNITE_USER_PREVIOUS_PASSWORD` (to rotate the password,
-set both) or the default password `ignite` (first start). If none of them is accepted, an error is logged. Without
+set both) or the default password `ignite` (first start). If none of them is accepted, or the change fails, the
+server stops with exit code `1`, so that no node becomes ready with another password, such as the default one. Without
 `IGNITE_USER_PASSWORD` the well-known default password is kept and a warning is logged.
 
 The password belongs to the cluster: the first node that starts with a new `IGNITE_USER_PASSWORD` changes it for all
 nodes, and clients still using the old one fail from then on. Change the clients' password together with the rollout
 (the nodes accept the new one as soon as the first restarted node applied it). Nodes that start together apply it at
-the same time; a password another node applied first counts as applied, and a failure is logged without stopping the
-node.
+the same time; a password another node applied first counts as applied.
 
-The node that applies a new password keeps its `ALTER USER` statement, password included, in its SQL query history
-(`SYS.SQL_QUERIES_HISTORY`) until it restarts, and Ignite lets every authenticated user read that view. Set
-`SQL_QUERY_HISTORY_SIZE=0` to keep no SQL history, or restart that node after the change.
+The node that applies a new password would keep its `ALTER USER` statement, password included, in its SQL query
+history (`SYS.SQL_QUERIES_HISTORY`) until it restarts, and Ignite lets every authenticated user read that view: the
+server keeps no SQL history by default (`SQL_QUERY_HISTORY_SIZE=0`). With a history, restart that node after the
+change.
 
 ### Certificate rotation
 

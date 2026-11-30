@@ -24,8 +24,9 @@ java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCSafet
 ```
 
 By hand, TLC writes its state directory (`states/`) and the trace of a violation (`*_TTrace_*`) next to the spec; both
-are ignored by git. The script writes the states next to the jar instead. The results below are the same on v1.7.4 and
-on the v1.8.0 pre-release (TLC2 2026.11.27.201609, rev `bfe0877`) that first checked them.
+are ignored by git. The script writes the states next to the jar instead. The results below are those of v1.7.4 (on
+Java 25), after the password failure of `docs/adrs/0028` was added; the spec before it gave the same results on v1.7.4
+and on the v1.8.0 pre-release (TLC2 2026.11.27.201609, rev `bfe0877`) that first checked it.
 
 ## ServerLifecycle
 
@@ -55,24 +56,25 @@ Abstractions:
 - `LastServer = TRUE` stands for a cluster of this node alone: the GRACEFUL shutdown policy holds the node of an active
   cluster (`Blocked`), the cluster ends with the node, and a persistent one may activate itself when the node starts
   (`JvmUp`). With other server nodes (`LastServer = FALSE`), the stop is never held, and the cluster stays as it is.
-- The baseline, the password, the rebalancing and `WaitForServerNodes` are not modelled: the activation may take any
-  time (stuttering).
+- The baseline, the rebalancing and `WaitForServerNodes` are not modelled: the activation may take any time
+  (stuttering). The password is modelled only by its failure (`Configure`): a password that cannot be applied fails the
+  run with its node still up (`runResult = "failed"`, `docs/adrs/0028`), unless the node is being stopped.
 - Overlapping `SslFileRestarter` callbacks are two Restart callers (`Restarters`). The host calls `Dispose` after
   `StopAsync`; with timeouts, `StopAsync` may have given up while `Stop` goes on.
 
 | Config                     | Checks                                                                                                    | Result                           |
 |----------------------------|-----------------------------------------------------------------------------------------------------------|----------------------------------|
-| `MCSafety.cfg`             | the invariants below, two restarters, timeouts, one own stop, other server nodes                          | holds (2,893,136 distinct states) |
-| `MCSafetyLastServer.cfg`   | the same, for the cluster's only server node                                                               | holds (8,034,620 distinct states) |
-| `MCLiveness.cfg`           | `StopEndsTheRun`, `CallsReturn` without timeouts                                                          | holds (157,524 distinct states)   |
-| `MCLivenessLastServer.cfg` | the same, for the cluster's only server node                                                              | holds (443,910 distinct states)   |
+| `MCSafety.cfg`             | the invariants below, two restarters, timeouts, one own stop, other server nodes                          | holds (3,206,532 distinct states) |
+| `MCSafetyLastServer.cfg`   | the same, for the cluster's only server node                                                               | holds (8,942,398 distinct states) |
+| `MCLiveness.cfg`           | `StopEndsTheRun`, `CallsReturn` without timeouts                                                          | holds (174,190 distinct states)   |
+| `MCLivenessLastServer.cfg` | the same, for the cluster's only server node                                                              | holds (494,986 distinct states)   |
 
 Invariants: `AtMostOneNode` (two nodes never run at once), `StopWins` (no start after a requested stop),
 `OneStopPerNode` (`launcher.Stop` once per start), `PhaseMatchesNode` (`Activating` or `Running` only while the node is
 up), `NoBadTransition` (`IgniteServerRunner.AllowedTransitions`), `CallbackForCurrentRun` (`OnNodeStopped` concerns the
 current run), `NoActivationUndoesDeactivation`, `RunResultHonest` (what `Run` returns) and `RunThrowsOnlyOnFailure`
 (`Run` throws only after a `Dispose`, or for a start of its own that failed or whose node stopped on its own, which
-the history variable `ownStop` records per start).
+the history variable `ownStop` records per start; a password that cannot be applied ends it as `"failed"`).
 Liveness, with fair threads and Ignite delivering `AfterNodeStop`: once `Stop` is called, `Run` returns
 (`StopEndsTheRun`), and so do `Stop` and every `Restart` that was called (`CallsReturn`).
 

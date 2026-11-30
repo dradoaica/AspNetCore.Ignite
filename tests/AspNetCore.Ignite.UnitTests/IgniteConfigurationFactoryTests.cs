@@ -241,19 +241,19 @@ public sealed class IgniteConfigurationFactoryTests
     }
 
     [Fact]
-    public void SqlQueryHistorySize_AppliesOnlyWhenSet()
+    public void SqlQueryHistorySize_IsZeroByDefault_AndIgnitesDefaultWhenUnset()
     {
         Assert.Equal(
-            IgniteConfiguration.DefaultSqlQueryHistorySize,
+            0,
             IgniteConfigurationFactory.Create(new IgniteServerSettings(), Logger.None, LocalAddress.Resolve)
                 .SqlQueryHistorySize
         );
         Assert.Equal(
-            0,
+            IgniteConfiguration.DefaultSqlQueryHistorySize,
             IgniteConfigurationFactory.Create(
                     new IgniteServerSettings
                     {
-                        SqlQueryHistorySize = 0,
+                        SqlQueryHistorySize = null,
                     },
                     Logger.None,
                     LocalAddress.Resolve

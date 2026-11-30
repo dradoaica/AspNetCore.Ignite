@@ -38,8 +38,9 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
     /// <summary>
     ///     Nothing to do when <paramref name="password" /> is already accepted; otherwise it replaces the previous
     ///     password (rotation) or the default one (first start). Nodes that start together apply it at the same time: a
-    ///     password another node applied first counts as applied. Logs an error when none of them is accepted.
+    ///     password another node applied first counts as applied.
     /// </summary>
+    /// <exception cref="InvalidOperationException">None of these passwords is accepted.</exception>
     public void Apply(IIgnite node, string password, bool newCluster = false)
     {
         var endpoint = GetThinClientEndpoint(node);
@@ -78,10 +79,9 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
             return;
         }
 
-        logger.Error(
+        throw new InvalidOperationException(
             "IGNITE_USER_PASSWORD was not applied: neither it, IGNITE_USER_PREVIOUS_PASSWORD nor the default " +
-            "password is accepted for the '{UserName:l}' user.",
-            DefaultUserName
+            $"password is accepted for the '{DefaultUserName}' user."
         );
     }
 

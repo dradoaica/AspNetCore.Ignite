@@ -1,3 +1,4 @@
+using Apache.Ignite.Core.Configuration;
 using Apache.Ignite.Core.Lifecycle;
 using AspNetCore.IgniteServer;
 using Serilog;
@@ -343,6 +344,38 @@ public sealed class IgniteServerLifecycleTests
         await run.WaitAsync(Timeout);
         // the first node was being restarted when its activation went on
         Assert.Equal(["node-2",], launcher.ActivatedNodes);
+    }
+
+    /// <summary>
+    ///     A node must not become ready with another password than IGNITE_USER_PASSWORD (docs/adrs/0028): the run fails,
+    ///     so the hosted service stops the server with exit code 1, and the stop that follows stops the node.
+    /// </summary>
+    [Fact]
+    public async Task PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped()
+    {
+        FakeNodeLauncher launcher = new();
+        using IgniteServerRunner runner = new(
+            new IgniteServerSettings
+            {
+                // authentication, and so persistence and a password to apply
+                IgniteUserPassword = "new-password",
+            },
+            Logger.None,
+            () => "127.0.0.1",
+            null,
+            launcher
+        );
+        // nothing listens there, so the password manager cannot connect to the node
+        runner.Configuration.ClientConnectorConfiguration = new ClientConnectorConfiguration
+        {
+            Port = 1,
+        };
+
+        await Assert.ThrowsAnyAsync<Exception>(() => runner.Run().WaitAsync(Timeout));
+        Assert.Equal(["node-1",], launcher.ActivatedNodes);
+        Assert.Null(runner.Node);
+        Assert.True(runner.Stop(Timeout));
+        Assert.Equal(1, launcher.Stops);
     }
 
     [Fact]

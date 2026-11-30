@@ -226,7 +226,8 @@ sequenceDiagram
 
 ### Exit codes
 
-`0` after a graceful stop, `1` after a failure (invalid settings, a failed start, a node that stopped unexpectedly), `2`
+`0` after a graceful stop, `1` after a failure (invalid settings, a failed start or password change, a node that
+stopped unexpectedly), `2`
 after a stop that was not graceful: see [Configuration](configuration.md#exit-codes) for the table. `ServerExit` keeps
 the first cause: a failure stops the server, and that stop is then not graceful either.
 
@@ -241,7 +242,9 @@ the first cause: a failure stops the server, and that stop is then not graceful 
   resolves to an address of this machine), never to other nodes, which would receive the password too. It runs
   `ALTER USER` through a temporary cache of its own. It tries the
   most likely current password first (the default one on a new cluster, `IGNITE_USER_PREVIOUS_PASSWORD` otherwise), and
-  a password another node applied first counts as applied.
+  a password another node applied first counts as applied. A password that cannot be applied fails the run, so the
+  server stops with exit code `1` rather than serve with another password
+  ([ADR-0028](adrs/0028-stop-the-server-when-the-user-password-cannot-be-applied.md)).
 * **Lost partitions** (`LostPartitionsListener`): every node logs and remembers the caches that lost partitions; the
   oldest server node resets them, once per batch of events and again on every topology change. A persistent cluster
   waits for a node that owns them to return; an in-memory one drops the departed nodes from the baseline first, and that

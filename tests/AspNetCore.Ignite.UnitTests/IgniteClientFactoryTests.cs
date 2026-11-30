@@ -1,5 +1,6 @@
 using Apache.Ignite.Core;
 using Apache.Ignite.Core.Client;
+using AspNetCore.Ignite.Abstractions;
 using AspNetCore.Ignite.Options;
 using System.Security.Authentication;
 using Xunit;
@@ -9,11 +10,15 @@ namespace AspNetCore.Ignite.UnitTests;
 public sealed class IgniteClientFactoryTests
 {
     /// <summary>docs/upgrading.md promises that the next major version removes them: this test remembers it.</summary>
-    [Fact]
-    public void ObsoleteCacheFactoryMembers_AreRemovedInTheNextMajorVersion()
+    [Theory]
+    [InlineData(typeof(CacheFactory), "their test (CacheFactory_ForwardsItsObsoleteClientMembers)")]
+    // docs/adrs/0032: the blocking members of the client
+    [InlineData(typeof(IIgniteManager), "their implementations in IgniteManager and the test fakes")]
+    [InlineData(typeof(IgniteManager), "the test of the blocking member (OperationRetries_DoNotRetryAFailedConnection)")]
+    public void ObsoleteMembers_AreRemovedInTheNextMajorVersion(Type type, string alsoRemove)
     {
-        var major = typeof(CacheFactory).Assembly.GetName().Version!.Major;
-        var obsolete = typeof(CacheFactory).GetMembers()
+        var major = type.Assembly.GetName().Version!.Major;
+        var obsolete = type.GetMembers()
             .Where(member => Attribute.IsDefined(member, typeof(ObsoleteAttribute)))
             .Select(member => member.Name)
             .Distinct()
@@ -22,8 +27,8 @@ public sealed class IgniteClientFactoryTests
         Assert.NotEmpty(obsolete);
         Assert.True(
             major <= 2,
-            $"Version {major}.x: remove the obsolete members of CacheFactory ({string.Join(", ", obsolete)}), their " +
-            "test (CacheFactory_ForwardsItsObsoleteClientMembers), this test, and their note in docs/upgrading.md."
+            $"Version {major}.x: remove the obsolete members of {type.Name} ({string.Join(", ", obsolete)}), " +
+            $"{alsoRemove}, this test's case, and their note in docs/upgrading.md."
         );
     }
 

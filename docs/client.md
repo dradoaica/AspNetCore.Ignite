@@ -19,8 +19,9 @@ services.AddHealthChecks().AddIgnite();                       // healthy when th
 
 `IIgniteManager` connects on first use (with retries), not when the service is resolved; concurrent callers share one
 connection attempt (`GetClientAsync` waits for it without blocking a thread, which the health check relies on). It
-creates and destroys caches (`GetOrCreateCacheClientAsync` in asynchronous code, which does not block a thread while
-it connects) and exposes the thin client (`IIgniteManager.Client`) for SQL, compute, transactions, etc.
+creates and destroys caches (`GetOrCreateCacheClientAsync`, `DestroyCacheAsync`) and gives the thin client
+(`GetClientAsync`) for SQL, compute, transactions, etc., without blocking a thread while it connects. The blocking
+`GetOrCreateCacheClient` and `DestroyCache` are obsolete, and removed in the next major version.
 The client logs through `Microsoft.Extensions.Logging` (category `Apache.Ignite`). For LINQ queries, add the
 `Apache.Ignite.Linq` package.
 
@@ -49,8 +50,8 @@ there is one:
 - `ConnectRetryCount`, `OperationRetryCount` (default `6`, `3`): Retries of connecting and, once connected, of
   transient failures (lost connection, cluster not active), after waits of 2, 4, 8 and 16 seconds, then of 30 seconds
   each. A connection that fails after its retries fails the operation at once. With the defaults, the first use of
-  the synchronous members (`Client`, `GetOrCreateCacheClient`) blocks its thread for up to about 90 seconds while the
-  cluster is unreachable: in asynchronous code, use `GetClientAsync` and `GetOrCreateCacheClientAsync`.
+  the obsolete blocking members (`GetOrCreateCacheClient`, `DestroyCache`) blocks its thread for up to about 90
+  seconds while the cluster is unreachable: use `GetOrCreateCacheClientAsync` and `DestroyCacheAsync`.
 - `Cache.Backups` (default `1`): Backups of created caches.
 - `Cache.EnablePlatformCache` (default `false`): Keeps a deserialized copy of every entry in the .NET memory of the
   (.NET) server nodes: faster reads there, but roughly double the memory per entry. Only for caches created through a

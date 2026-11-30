@@ -50,7 +50,7 @@ loading (remote code execution between nodes) are attack surface most deployment
 
 ## More Information
 
-Open: whether TLS should stay off by default, or the server refuse to start without it (existing-system map, Risk 10; `docs/initial-product-specs/product-intent.md`, section 8). A change would supersede this record.
+Open: whether TLS should stay off by default, or the server refuse to start without it (existing-system map, Risk 10; `docs/initial-product-specs/product-intent.md`, section 8). A change would supersede this record. ADR-0030 proposes a NetworkPolicy by default in the chart instead, which keeps this record's TLS default.
 
 ## Sources
 

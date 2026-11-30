@@ -6,8 +6,6 @@ using AspNetCore.Ignite.Options;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Polly;
-using Polly.Retry;
 using System;
 using System.IO;
 using System.Linq;
@@ -20,13 +18,18 @@ namespace AspNetCore.Ignite;
 /// <summary>The thin client connection (connected on first use, with retries) and its caches.</summary>
 public class IgniteManager : IIgniteManager, IDisposable
 {
+    // The blocking members tie up a thread for the whole connection retry (docs/adrs/0032); removed in the next major
+    // version, as the obsolete members of CacheFactory.
+    internal const string BlockingGetOrCreateCacheClientObsolete =
+        "Blocks the calling thread while it connects or waits between retries; use GetOrCreateCacheClientAsync.";
+
+    internal const string BlockingDestroyCacheObsolete =
+        "Blocks the calling thread while it connects; use DestroyCacheAsync.";
+
     /// <summary>The longest wait between two retries.</summary>
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
 
-    private readonly AsyncRetryPolicy asyncOperationRetryPolicy;
-    private readonly RetryPolicy connectRetryPolicy;
     private readonly IgniteClientConfiguration igniteClientConfiguration;
-    private readonly RetryPolicy operationRetryPolicy;
     private readonly IgniteClientOptions options;
     private readonly Lock syncRoot = new();
     private Task<IIgniteClient>? connecting;
@@ -57,10 +60,6 @@ public class IgniteManager : IIgniteManager, IDisposable
             options,
             loggerFactory == null ? null : new IgniteLoggerAdapter(loggerFactory)
         );
-        connectRetryPolicy = CreateRetryPolicy(options.ConnectRetryCount);
-        operationRetryPolicy = CreateRetryPolicy(options.OperationRetryCount);
-        asyncOperationRetryPolicy = Policy.Handle<Exception>(IsTransient)
-            .WaitAndRetryAsync(Math.Max(0, options.OperationRetryCount), RetryDelay);
     }
 
     /// <summary>Closes the connection.</summary>
@@ -71,14 +70,12 @@ public class IgniteManager : IIgniteManager, IDisposable
     }
 
     /// <inheritdoc />
-    public IIgniteClient Client => GetIgniteClient();
-
-    /// <inheritdoc />
     // Cancelling stops only this caller's wait; the shared connection attempt goes on.
     public Task<IIgniteClient> GetClientAsync(CancellationToken cancellationToken = default) =>
         GetOrStartConnecting().WaitAsync(cancellationToken);
 
     /// <inheritdoc />
+    [Obsolete(BlockingGetOrCreateCacheClientObsolete)]
     public ICacheClient<TKey, TData> GetOrCreateCacheClient<TKey, TData>(
         string cacheName,
         Action<CacheClientConfiguration>? extendConfigurationAction = null
@@ -87,8 +84,10 @@ public class IgniteManager : IIgniteManager, IDisposable
         // Connected first, outside the operation retries: a connection that failed after its own retries is not
         // retried again by each of them.
         var client = GetIgniteClient();
-        return operationRetryPolicy.Execute(() =>
-            CreateCacheClient<TKey, TData>(client, cacheName, extendConfigurationAction)
+        return Retry(
+            options.OperationRetryCount,
+            () => CreateCacheClient<TKey, TData>(client, cacheName, extendConfigurationAction),
+            RetryDelay
         );
     }
 
@@ -102,25 +101,22 @@ public class IgniteManager : IIgniteManager, IDisposable
         var client = await GetClientAsync(cancellationToken).ConfigureAwait(false);
         // The thin client creates a cache with one short synchronous request; the waits between retries are the
         // part that must not block a thread.
-        return await asyncOperationRetryPolicy.ExecuteAsync(
-                _ => Task.FromResult(CreateCacheClient<TKey, TData>(client, cacheName, extendConfigurationAction)),
+        return await RetryAsync(
+                options.OperationRetryCount,
+                () => CreateCacheClient<TKey, TData>(client, cacheName, extendConfigurationAction),
+                RetryDelay,
                 cancellationToken
             )
             .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public void DestroyCache(string cacheName)
-    {
-        try
-        {
-            GetIgniteClient().DestroyCache(cacheName);
-        }
-        catch (IgniteClientException icex) when (icex.StatusCode == ClientStatusCode.CacheDoesNotExist)
-        {
-            // already destroyed
-        }
-    }
+    [Obsolete(BlockingDestroyCacheObsolete)]
+    public void DestroyCache(string cacheName) => DestroyCache(GetIgniteClient(), cacheName);
+
+    /// <inheritdoc />
+    public async Task DestroyCacheAsync(string cacheName, CancellationToken cancellationToken = default) =>
+        DestroyCache(await GetClientAsync(cancellationToken).ConfigureAwait(false), cacheName);
 
     /// <summary>Closes the connection (when <paramref name="disposing" />).</summary>
     /// <param name="disposing">True when called by <see cref="Dispose()" />.</param>
@@ -141,6 +137,18 @@ public class IgniteManager : IIgniteManager, IDisposable
             }
 
             disposed = true;
+        }
+    }
+
+    private static void DestroyCache(IIgniteClient client, string cacheName)
+    {
+        try
+        {
+            client.DestroyCache(cacheName);
+        }
+        catch (IgniteClientException icex) when (icex.StatusCode == ClientStatusCode.CacheDoesNotExist)
+        {
+            // already destroyed
         }
     }
 
@@ -173,7 +181,11 @@ public class IgniteManager : IIgniteManager, IDisposable
 
     private IIgniteClient Connect()
     {
-        var client = connectRetryPolicy.Execute(() => IgniteClientFactory.ConnectAsClient(igniteClientConfiguration));
+        var client = Retry(
+            options.ConnectRetryCount,
+            () => IgniteClientFactory.ConnectAsClient(igniteClientConfiguration),
+            RetryDelay
+        );
         lock (syncRoot)
         {
             if (disposed)
@@ -201,8 +213,47 @@ public class IgniteManager : IIgniteManager, IDisposable
         Action<CacheClientConfiguration>? extendConfigurationAction
     ) => CacheFactory.GetOrCreateCacheClient<TKey, TData>(client, cacheName, extendConfigurationAction, options.Cache);
 
-    private static RetryPolicy CreateRetryPolicy(int retryCount) => Policy.Handle<Exception>(IsTransient)
-        .WaitAndRetry(Math.Max(0, retryCount), RetryDelay);
+    /// <summary>
+    ///     Runs <paramref name="action" />, and again after each transient failure (<see cref="IsTransient" />), at most
+    ///     <paramref name="retryCount" /> more times, waiting <paramref name="delay" />(n) before the n-th retry. The last
+    ///     failure, or one that is not transient, is thrown.
+    /// </summary>
+    internal static T Retry<T>(int retryCount, Func<T> action, Func<int, TimeSpan> delay)
+    {
+        for (var retry = 1; ; retry++)
+        {
+            try
+            {
+                return action();
+            }
+            catch (Exception ex) when (retry <= retryCount && IsTransient(ex))
+            {
+                Thread.Sleep(delay(retry));
+            }
+        }
+    }
+
+    /// <summary><see cref="Retry{T}" /> without blocking a thread while it waits; cancelling ends the waits.</summary>
+    internal static async Task<T> RetryAsync<T>(
+        int retryCount,
+        Func<T> action,
+        Func<int, TimeSpan> delay,
+        CancellationToken cancellationToken
+    )
+    {
+        for (var retry = 1; ; retry++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                return action();
+            }
+            catch (Exception ex) when (retry <= retryCount && IsTransient(ex))
+            {
+                await Task.Delay(delay(retry), cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
 
     // Exponential backoff (2, 4, 8, 16 seconds), then every 30 seconds: a larger retry count does not mean waits of
     // minutes between attempts.

@@ -44,7 +44,7 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
     }
 
     [SkippableFact]
-    public void IgniteManager_CreatesUsesAndDestroysCaches()
+    public async Task IgniteManager_CreatesUsesAndDestroysCaches()
     {
         Skip.IfNot(fixture.IsDockerAvailable, DockerUnavailable);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(
@@ -60,13 +60,13 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
         var cacheName = $"cache-{Guid.NewGuid():N}";
         using IgniteManager igniteManager = new(configuration);
 
-        var cache = igniteManager.GetOrCreateCacheClient<int, string>(cacheName);
+        var cache = await igniteManager.GetOrCreateCacheClientAsync<int, string>(cacheName);
         cache.Put(1, "one");
 
         Assert.Equal("one", cache.Get(1));
-        igniteManager.DestroyCache(cacheName);
+        await igniteManager.DestroyCacheAsync(cacheName);
         // destroying a cache that does not exist is a no-op
-        igniteManager.DestroyCache(cacheName);
+        await igniteManager.DestroyCacheAsync(cacheName);
     }
 
     [SkippableFact]
@@ -90,7 +90,7 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
         var report = await provider.GetRequiredService<HealthCheckService>().CheckHealthAsync();
 
         Assert.Equal(HealthStatus.Healthy, report.Status);
-        Assert.True(provider.GetRequiredService<IIgniteManager>().Client.GetCluster().IsActive());
+        Assert.True((await provider.GetRequiredService<IIgniteManager>().GetClientAsync()).GetCluster().IsActive());
     }
 
     [SkippableFact]
@@ -134,6 +134,37 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
             )
         );
         Assert.Equal(ClientStatusCode.AuthenticationFailed, ex.StatusCode);
+    }
+
+    /// <summary>
+    ///     A node whose IGNITE_USER_PASSWORD, IGNITE_USER_PREVIOUS_PASSWORD and the default password are all refused stops
+    ///     with exit code 1 instead of becoming ready with the cluster's current password (docs/adrs/0028).
+    /// </summary>
+    [SkippableFact]
+    public async Task PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne()
+    {
+        Skip.IfNot(fixture.IsDockerAvailable, DockerUnavailable);
+        await using var volume = new VolumeBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await volume.CreateAsync();
+        await using (var node = PersistentNode(volume, "first-password", null))
+        {
+            await node.StartAsync();
+        }
+
+        // restarted on the same data with a previous password that is not the cluster's
+        await using var refused = fixture.CreateNodeBuilder()
+            .WithVolumeMount(volume, "/app/work")
+            .WithEnvironment("DEFAULT_CONSISTENT_ID", "rotation")
+            .WithEnvironment("IGNITE_USER_PASSWORD", "second-password")
+            .WithEnvironment("IGNITE_USER_PREVIOUS_PASSWORD", "wrong-password")
+            .Build();
+        await refused.StartAsync();
+        using CancellationTokenSource timeout = new(TimeSpan.FromMinutes(2));
+
+        Assert.Equal(1, await refused.GetExitCodeAsync(timeout.Token));
+        var (stdout, _) = await refused.GetLogsAsync();
+        Assert.Contains(ServerLog.PasswordNotApplied, stdout);
+        Assert.DoesNotContain(ServerLog.Running, stdout);
     }
 
     [SkippableFact]

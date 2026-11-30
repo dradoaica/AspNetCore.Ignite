@@ -85,8 +85,6 @@ public sealed class IgniteHealthCheckTests
 
         public int GetClientCalls => getClientCalls;
 
-        public IIgniteClient Client => connection.GetAwaiter().GetResult();
-
         public async Task<IIgniteClient> GetClientAsync(CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref getClientCalls);
@@ -105,5 +103,8 @@ public sealed class IgniteHealthCheckTests
         ) => throw new NotSupportedException();
 
         public void DestroyCache(string cacheName) => throw new NotSupportedException();
+
+        public Task DestroyCacheAsync(string cacheName, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }

@@ -21,6 +21,12 @@ A copy pulled before that date still fails that way; pulling the tag again gets 
   `IGNITE_USER_PASSWORD` to every node and client): code that reads them, e.g., a node filter, uses `userAttributes`.
 * The settings inserted into the Spring configuration (`K8S_*` and, with `USE_CLIENT_SSL`, `SSL_*`) must not contain
   `#{`, which Spring would evaluate as an expression: the server refuses to start with one.
+* A password that cannot be applied (none of `IGNITE_USER_PASSWORD`, `IGNITE_USER_PREVIOUS_PASSWORD` and the default
+  one is accepted, or the change fails) stops the server with exit code `1`: the node used to log an error and become
+  ready with the cluster's current, possibly default, password.
+* The server keeps no SQL query history by default (`SQL_QUERY_HISTORY_SIZE=0`), so that a new password does not stay
+  readable there; set it (e.g., to `1000`, Ignite's default) to read `SYS.SQL_QUERIES_HISTORY`.
+* A missing `CONFIG_FILE` (`-ConfigFile`) is reported with the other invalid settings (exit code `1`).
 
 ### Settings and behavior
 
@@ -48,9 +54,14 @@ A copy pulled before that date still fails that way; pulling the tag again gets 
 
 * The library targets .NET 10 (`net10.0`) instead of .NET Standard 2.1: applications on earlier .NET versions keep
   using 2.18.x.
-* `IIgniteManager` has new `Client`, `GetClientAsync` and `GetOrCreateCacheClientAsync` members (implementations
-  outside this library must add them), and the library no longer depends on `Apache.Ignite.Linq` (add it for LINQ
-  queries).
+* `IIgniteManager` has new `GetClientAsync`, `GetOrCreateCacheClientAsync` and `DestroyCacheAsync` members
+  (implementations outside this library must add them), and the library no longer depends on `Apache.Ignite.Linq` (add
+  it for LINQ queries).
+* `IIgniteManager.GetOrCreateCacheClient` and `DestroyCache`, which block the calling thread while they connect (up to
+  about 90 seconds by default), are obsolete (warning `CS0618`) and will be removed in the next major version: use
+  `GetOrCreateCacheClientAsync` and `DestroyCacheAsync`.
+* The library no longer depends on Polly: it retries on its own, as before. Applications that used Polly only through
+  it must reference it themselves.
 * The client validates the server certificate by default (`ASPNETCORE_IGNITE_SSL_SKIP_SERVER_CERTIFICATE_VALIDATION`
   to opt out).
 * `Cache.EnablePlatformCache` is off by default, and `IIgniteManager` (a thin client, which cannot configure a platform
@@ -107,6 +118,10 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
   Kubernetes nodes (`topologySpreadConstraints`).
 * The nodes keep no SQL query history (`sqlQueryHistorySize: 0`): a node that applies a new password would keep it
   there, readable by every SQL user. Set it empty for Ignite's default.
+* A NetworkPolicy is created by default (`networkPolicy.create`): the discovery and communication ports admit the
+  release's pods only, as Ignite 2 does not authenticate nodes; the thin client and management ports (and REST) admit
+  everyone unless `networkPolicy.ingress` narrows them. It restricts egress only with `networkPolicy.restrictEgress`: a
+  release that already had `networkPolicy.create` and relies on its egress rules sets `restrictEgress: true`.
 * The default `networkPolicy.egress` allows the Kubernetes API server on port 16443 too (MicroK8s, where the nodes did
   not find each other).
 * The autoscaler (`autoscaling.create`) only scales up, on CPU only (`autoscaling.targetMemoryUtilizationPercentage` is
@@ -128,10 +143,10 @@ notes apply. From its `ignite-2.19` branch:
 * `IGNITE_USER_PASSWORD` is applied with an `ALTER USER` statement (`IgniteUserPasswordManager`), which then runs on
   Calcite. On Ignite 2.18.0 with Calcite as its only engine (`apacheignite/ignite:2.18.0` with
   `OPTION_LIBS=ignite-calcite`), the statement, sent as the server sends it (a thin client's `SqlFieldsQuery` through a
-  temporary cache), changes the password; checked on 2026-11-29. A failure there would not stop the server: it logs
-  "IGNITE_USER_PASSWORD was not applied" and the user keeps its current (possibly default) password. The integration
-  tests `DefaultUserPassword_IsChangedOnStartup` and `PasswordRotation_ReplacesThePreviousPassword`
-  (`IgniteServerTests`) fail in that case.
+  temporary cache), changes the password; checked on 2026-11-29. A failure there would stop the server with exit code
+  `1` ("IGNITE_USER_PASSWORD was not applied"), as any password that cannot be applied does. The integration tests
+  `DefaultUserPassword_IsChangedOnStartup` and `PasswordRotation_ReplacesThePreviousPassword` (`IgniteServerTests`) fail
+  in that case.
 * The REST API moves to Jetty 12.1, which removes the reason for the REST caveat of the chart's Ingress.
 * `MemoryConfiguration` and the OpenCensus tracing are removed (the server uses neither), and the `namespace` and
   `serviceName` properties of the Kubernetes IP finder are deprecated (`KubernetesConnectionConfiguration` replaces

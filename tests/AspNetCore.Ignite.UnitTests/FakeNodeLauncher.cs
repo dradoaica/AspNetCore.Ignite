@@ -87,6 +87,16 @@ internal sealed class FakeNodeLauncher : INodeLauncher
                 nameof(ICluster.ForServers) => servers,
                 nameof(ICluster.SetBaselineAutoAdjustEnabledFlag)
                     or nameof(ICluster.SetBaselineAutoAdjustTimeout) => null,
+                // a persistent cluster that was never activated has no baseline yet
+                nameof(ICluster.GetBaselineTopology) => null,
+                nameof(ICluster.GetLocalNode) => Fake.Of<IClusterNode>((other, _) => other switch
+                    {
+                        nameof(IClusterNode.ConsistentId) => name,
+                        // no attribute of the bound thin client port: the configured one is used
+                        nameof(IClusterNode.TryGetAttribute) => false,
+                        _ => throw new NotSupportedException(other),
+                    }
+                ),
                 _ => throw new NotSupportedException(member),
             }
         );

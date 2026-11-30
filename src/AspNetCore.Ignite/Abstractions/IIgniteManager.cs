@@ -10,34 +10,29 @@ namespace AspNetCore.Ignite.Abstractions;
 public interface IIgniteManager
 {
     /// <summary>
-    ///     The thin client, for SQL, compute, transactions, cluster state, etc. The first use connects and blocks the
-    ///     calling thread until it has connected, through all connection retries (about 90 seconds with the default
-    ///     <c>ConnectRetryCount</c>). In asynchronous code, use <see cref="GetClientAsync" /> instead.
-    /// </summary>
-    IIgniteClient Client { get; }
-
-    /// <summary>
-    ///     The thin client, connecting if needed; all callers share one connection attempt, so waiting for it (e.g., with
-    ///     a timeout) does not tie up a thread per caller.
+    ///     The thin client, for SQL, compute, transactions, cluster state, etc., connecting if needed; all callers share
+    ///     one connection attempt, so waiting for it (e.g., with a timeout) does not tie up a thread per caller.
     /// </summary>
     Task<IIgniteClient> GetClientAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Gets the cache, creating it (partitioned, with the defaults of <c>IgniteClientOptions.Cache</c>) when it does
-    ///     not exist; transient failures are retried.
+    ///     not exist; transient failures are retried. Blocks the calling thread while it connects or waits between
+    ///     retries: use <see cref="GetOrCreateCacheClientAsync{TKey,TData}" /> instead.
     /// </summary>
     /// <param name="cacheName">The cache name.</param>
     /// <param name="extendConfigurationAction">Adjusts the configuration of a cache that is created.</param>
     /// <typeparam name="TKey">The key type.</typeparam>
     /// <typeparam name="TData">The value type.</typeparam>
+    [Obsolete(IgniteManager.BlockingGetOrCreateCacheClientObsolete)]
     ICacheClient<TKey, TData> GetOrCreateCacheClient<TKey, TData>(
         string cacheName,
         Action<CacheClientConfiguration>? extendConfigurationAction = null
     );
 
     /// <summary>
-    ///     <see cref="GetOrCreateCacheClient{TKey,TData}" /> without blocking a thread while it connects or waits between
-    ///     retries: for asynchronous code, where the first use would otherwise block for the whole connection retry.
+    ///     Gets the cache, creating it (partitioned, with the defaults of <c>IgniteClientOptions.Cache</c>) when it does
+    ///     not exist; transient failures are retried. Blocks no thread while it connects or waits between retries.
     /// </summary>
     /// <param name="cacheName">The cache name.</param>
     /// <param name="extendConfigurationAction">Adjusts the configuration of a cache that is created.</param>
@@ -50,7 +45,16 @@ public interface IIgniteManager
         CancellationToken cancellationToken = default
     );
 
-    /// <summary>Destroys the cache; nothing happens when it does not exist.</summary>
+    /// <summary>
+    ///     Destroys the cache; nothing happens when it does not exist. Blocks the calling thread while it connects: use
+    ///     <see cref="DestroyCacheAsync" /> instead.
+    /// </summary>
     /// <param name="cacheName">The cache name.</param>
+    [Obsolete(IgniteManager.BlockingDestroyCacheObsolete)]
     void DestroyCache(string cacheName);
+
+    /// <summary>Destroys the cache; nothing happens when it does not exist. Blocks no thread while it connects.</summary>
+    /// <param name="cacheName">The cache name.</param>
+    /// <param name="cancellationToken">Stops waiting for the connection (the shared connection attempt goes on).</param>
+    Task DestroyCacheAsync(string cacheName, CancellationToken cancellationToken = default);
 }

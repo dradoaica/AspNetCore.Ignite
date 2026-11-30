@@ -41,8 +41,9 @@ static async Task<int> RunServerAsync(IReadOnlyDictionary<string, string?> overr
 {
     ServerExit exit = new();
     var configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory)
-        .AddJsonFile("appsettings.json", false, true)
-        .AddJsonFile("serilog.config.json", false, true)
+        // read once: the settings and the logger are built at the start, so reloading would change nothing
+        .AddJsonFile("appsettings.json", false, false)
+        .AddJsonFile("serilog.config.json", false, false)
         .AddEnvironmentVariables()
         .AddInMemoryCollection(overrides)
         .Build();

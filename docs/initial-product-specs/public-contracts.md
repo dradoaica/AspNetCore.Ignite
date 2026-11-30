@@ -5,6 +5,24 @@
 - **Date:** 2026-11-30
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
 
+## Changed since the recorded commit
+
+Line citations below refer to the recorded commit. Since then, on the same branch (a refresh, step 1 of
+`.agents/commands/cmd-map-existing-code.md`, will move them):
+
+- ADR-0028 (`Proposed`, implemented): a password that cannot be applied stops the server with exit code 1 (Risk 11;
+  the TLA+ spec models it, all four configs hold).
+- ADR-0029 (`Proposed`, implemented): `SQL_QUERY_HISTORY_SIZE` defaults to 0; empty for Ignite's default (Risk 12).
+- ADR-0030 (`Proposed`, implemented in the chart repository's working tree, chart 2.19.4): the chart creates an
+  ingress-only NetworkPolicy by default; `networkPolicy.restrictEgress` restricts egress (Risk 10).
+- ADR-0031 (`Proposed`, implemented): the management port stays open and read-only; `SECURITY.md` and
+  `docs/configuration.md` describe its exposure (Risk 10).
+- ADR-0032 (`Proposed`, implemented): `IIgniteManager.GetOrCreateCacheClient` and `DestroyCache` are obsolete,
+  `DestroyCacheAsync` is new, and `Client`, never released, is removed (Risk 17).
+- ADR-0033 (`Proposed`, implemented): the client library retries without Polly, one dependency less (Risk 18).
+- Audit fixes: a missing `CONFIG_FILE` is a validation error; `DnsUtils` picks the address through a tested method;
+  the JSON config files are no longer watched for changes.
+
 Everything here is observable by users of the image, the chart or the package, and so can break them when it changes.
 This inventory records what exists, with evidence; it authorizes no work and does not say which items are promised to
 stay stable. That is a question for [product-intent.md](product-intent.md) (Compatibility). A change to a public API,

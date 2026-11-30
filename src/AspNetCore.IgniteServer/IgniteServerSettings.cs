@@ -67,11 +67,12 @@ internal sealed partial class IgniteServerSettings
     public List<string> SqlSchemas { get; set; } = [];
 
     /// <summary>
-    ///     SQL queries each node keeps in SYS.SQL_QUERIES_HISTORY (Ignite's default when not set; 0 keeps none). The node
-    ///     that applies a new IGNITE_USER_PASSWORD keeps its ALTER USER statement there, password included, until it restarts.
+    ///     SQL queries each node keeps in SYS.SQL_QUERIES_HISTORY: none by default, because the node that applies a new
+    ///     IGNITE_USER_PASSWORD would keep its ALTER USER statement there, password included, readable by every SQL user
+    ///     until it restarts (docs/adrs/0029). Empty for Ignite's default (1000).
     /// </summary>
     [ConfigurationKeyName("SQL_QUERY_HISTORY_SIZE")]
-    public int? SqlQueryHistorySize { get; set; }
+    public int? SqlQueryHistorySize { get; set; } = 0;
 
     /// <summary>Java peer class loading (Zero Deployment): the Java counterpart of PEER_ASSEMBLY_LOADING.</summary>
     [ConfigurationKeyName("PEER_CLASS_LOADING_ENABLED")]
@@ -166,6 +167,7 @@ internal sealed partial class IgniteServerSettings
     public IReadOnlyList<string> Validate()
     {
         List<string> errors = [];
+        RequireExistingFile(errors, "CONFIG_FILE", ConfigFile);
         ValidateCluster(errors);
         ValidateJvm(errors);
         ValidateStorage(errors);

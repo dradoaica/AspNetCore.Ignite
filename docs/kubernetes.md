@@ -35,7 +35,8 @@ a StatefulSet. A deployment should:
   chart): a new cluster, or one stopped completely, waits for them before it is activated, so that it does not start
   without the partitions of the nodes still starting; until then, no pod is ready, so the Service has no endpoints and
   thin clients cannot connect yet (by design),
-* enable `USE_SSL` and/or restrict the cluster ports with a NetworkPolicy:
+* enable `USE_SSL` and/or restrict the cluster ports with a NetworkPolicy, as the chart does by default
+  (`networkPolicy.create`, narrowed with `networkPolicy.ingress`); with manifests of your own, for example:
 
 ```yaml
 apiVersion: networking.k8s.io/v1

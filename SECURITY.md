@@ -47,7 +47,7 @@ Out of scope — please report these upstream instead:
 
 - Vulnerabilities in Apache Ignite itself (Java core, .NET bindings, thin client) → the
   [Apache Software Foundation security team](https://www.apache.org/security/).
-- Vulnerabilities in third-party dependencies (Serilog, Polly, Jetty, Jackson, etc.) → the respective project. We do
+- Vulnerabilities in third-party dependencies (Serilog, Jetty, Jackson, etc.) → the respective project. We do
   want to hear about vulnerable dependency versions shipped by this project, so we can upgrade them.
 - The Helm chart → [dradoaica/helm-charts](https://github.com/dradoaica/helm-charts).
 
@@ -62,7 +62,8 @@ any shared or production environment:
   your own and never commit private keys.
 - **Secure the cluster ports.** Ignite 2 does not authenticate nodes: anyone reaching the discovery (47500) and
   communication (47100) ports can join the cluster. Enable `USE_SSL` (nodes need a certificate the trust store trusts)
-  and/or restrict these ports, e.g., with a Kubernetes NetworkPolicy (see [Kubernetes](docs/kubernetes.md)). Keep
+  and/or restrict these ports, e.g., with a Kubernetes NetworkPolicy, which the Helm chart creates by default (see
+  [Kubernetes](docs/kubernetes.md)). Keep
   `PEER_ASSEMBLY_LOADING` off unless every node is trusted: it lets nodes run code on each other.
 - **Keep REST off** (`REST_ENABLED=false`, the default) unless needed: it is served over plain HTTP.
 - **Set all passwords.** No password is set by default (`IGNITE_USER_PASSWORD`, `SSL_*_PASSWORD`): the default
@@ -72,5 +73,6 @@ any shared or production environment:
 - **Restrict network exposure.** The image exposes Ignite discovery/communication ports (`47500`, `47100`), the thin
   client port (`10800`) and the management port (`9464`, health checks and `/metrics`); with `REST_ENABLED`, also the
   REST/HTTP ports (`8080`, `11211`). Only publish what your clients need and keep cluster-internal ports on a private
-  network.
+  network. The management port needs no credentials, so that probes and Prometheus reach it; `/metrics` shows the
+  topology and cache names, so admit only your monitoring to it where that matters.
 - **Keep up to date** with the latest release of this project, which picks up Apache Ignite and .NET security fixes.

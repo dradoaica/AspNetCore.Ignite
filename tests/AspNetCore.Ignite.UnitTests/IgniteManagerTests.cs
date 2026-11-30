@@ -99,7 +99,10 @@ public sealed class IgniteManagerTests
         );
         var stopwatch = Stopwatch.StartNew();
 
+        // the blocking member, obsolete until its removal in the next major version (docs/adrs/0032)
+#pragma warning disable CS0618
         Assert.ThrowsAny<Exception>(() => igniteManager.GetOrCreateCacheClient<string, string>("c"));
+#pragma warning restore CS0618
 
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"took {stopwatch.Elapsed}");
     }
@@ -140,6 +143,97 @@ public sealed class IgniteManagerTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             igniteManager.GetOrCreateCacheClientAsync<string, string>("c", cancellationToken: cancellation.Token)
+        );
+
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"took {stopwatch.Elapsed}");
+    }
+
+    [Fact]
+    public void Retry_RetriesTransientFailures_UpToTheRetryCount()
+    {
+        var calls = 0;
+        List<int> waits = [];
+
+        var result = IgniteManager.Retry(
+            3,
+            () => ++calls < 3 ? throw new SocketException() : calls,
+            retry =>
+            {
+                waits.Add(retry);
+                return TimeSpan.Zero;
+            }
+        );
+
+        Assert.Equal(3, result);
+        Assert.Equal([1, 2,], waits);
+    }
+
+    [Fact]
+    public void Retry_ThrowsTheLastFailure_OnceTheRetriesAreUsedUp()
+    {
+        var calls = 0;
+
+        Assert.Throws<SocketException>(() => IgniteManager.Retry<int>(
+                2,
+                () =>
+                {
+                    calls++;
+                    throw new SocketException();
+                },
+                _ => TimeSpan.Zero
+            )
+        );
+        Assert.Equal(3, calls);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Retry_DoesNotRetryAFailureThatIsNotTransient(int retryCount)
+    {
+        var calls = 0;
+
+        Assert.Throws<InvalidOperationException>(() => IgniteManager.Retry<int>(
+                retryCount,
+                () =>
+                {
+                    calls++;
+                    throw new InvalidOperationException();
+                },
+                _ => TimeSpan.Zero
+            )
+        );
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task RetryAsync_RetriesTransientFailures_UpToTheRetryCount()
+    {
+        var calls = 0;
+
+        var result = await IgniteManager.RetryAsync(
+            3,
+            () => ++calls < 4 ? throw new TimeoutException() : calls,
+            _ => TimeSpan.Zero,
+            CancellationToken.None
+        );
+
+        Assert.Equal(4, result);
+    }
+
+    [Fact]
+    public async Task RetryAsync_StopsWaitingWhenCancelled()
+    {
+        using CancellationTokenSource cancellation = new(TimeSpan.FromMilliseconds(100));
+        var stopwatch = Stopwatch.StartNew();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => IgniteManager.RetryAsync<int>(
+                3,
+                () => throw new SocketException(),
+                _ => TimeSpan.FromMinutes(1),
+                cancellation.Token
+            )
         );
 
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"took {stopwatch.Elapsed}");
