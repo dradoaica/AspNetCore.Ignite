@@ -19,8 +19,8 @@ superseded-by: ""
 
 Since 2.19.0, node-to-node TLS (`USE_SSL`) and thin-client TLS (`USE_CLIENT_SSL`) are off by default and
 the image has no sample keystores; REST and the TCP binary protocol (`REST_ENABLED`) and peer assembly and class loading
-are off (`docs/upgrading.md:14-19`, `IgniteServerSettings.cs:76-81`, `:268-270`). The server logs a warning when
-`USE_SSL` is off or peer assembly loading is on (`IgniteServerHostedService.cs:165-191`).
+are off (`docs/upgrading.md:14-19`, `src/AspNetCore.IgniteServer/IgniteServerSettings.cs:76-81`, `:268-270`). The server logs a warning when
+`USE_SSL` is off or peer assembly loading is on (`src/AspNetCore.IgniteServer/IgniteServerHostedService.cs:165-191`).
 
 This record documents a decision the code already embodies (existing-system map, D19); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 
@@ -47,6 +47,10 @@ loading (remote code execution between nodes) are attack surface most deployment
 
 `IgniteServerSettingsTests.Defaults_SecureAndObservable`; integration tests
 `Rest_IsOffByDefault_AndServesRequestsWhenEnabled` and `PeerClassLoading_IsOffByDefault`.
+
+## More Information
+
+Open: whether TLS should stay off by default, or the server refuse to start without it (existing-system map, Risk 10; `docs/initial-product-specs/product-intent.md`, section 8). A change would supersede this record.
 
 ## Sources
 

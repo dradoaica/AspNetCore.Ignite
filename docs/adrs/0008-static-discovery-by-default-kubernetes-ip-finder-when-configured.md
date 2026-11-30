@@ -20,9 +20,9 @@ superseded-by: ""
 Nodes must find each other. Without settings, a node is its own static discovery endpoint
 (`USE_TCP_DISCOVERY_STATIC_IP_FINDER=true`); `CLUSTER_ENDPOINTS` lists others. With
 `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` and neither endpoints nor `SPI_PORT`, the Spring template's Kubernetes IP
-finder reads the endpoints of a headless Service (`IgniteServerSettings.cs:108-113`,
-`IgniteConfigurationFactory.cs:401-439`, `config/spring-config.xml:34-47`). Multicast is refused
-(`IgniteServerSettings.cs:211-222`).
+finder reads the endpoints of a headless Service (`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:108-113`,
+`src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:401-439`, `src/AspNetCore.IgniteServer/config/spring-config.xml:34-47`). Multicast is refused
+(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:211-222`).
 
 This record documents a decision the code already embodies (existing-system map, D8); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 
@@ -49,6 +49,10 @@ pods, so it is refused.
 
 Settings and configuration factory unit tests; the chart job runs a two-node cluster with Kubernetes
 discovery in kind (`.github/workflows/tests.yml:223-288`).
+
+## More Information
+
+Open: the Kubernetes IP finder reads the Endpoints API, which Kubernetes deprecates; to revisit with Ignite upgrades (`docs/kubernetes.md:99-103`; existing-system map, Risk 8).
 
 ## Sources
 

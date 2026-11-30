@@ -1,11 +1,16 @@
 # Existing system map: AspNetCore.Ignite
 
-- **Commit:** 70533d57d3570ec087e3fe0d54ab643376c0c423 (branch `release/2.19.0`)
+- **Commit:** d4b3e1e86329d189b0d373e4c7f6750201cc00cf (branch `release/2.19.0`); first mapped at
+  70533d57d3570ec087e3fe0d54ab643376c0c423, then refreshed (step 1 of the command): only `SECURITY.md` and
+  `.gitignore` changed in the code base since
 - **Helm chart read at:** `dradoaica/helm-charts` local clone, branch `main`, commit
   10b9424b3d426fbbb63846dd6960aa6eadf41629 (not fetched: the remote may be newer). Chart paths below are relative to
   that repository and start with `charts/aspnetcore-ignite-server/` unless they start with `templates/`, `values.yaml`
   or `README.md` (then the same folder is meant).
-- **Date:** 2026-11-30 (three passes on the same commit: overview, deep dive, full read)
+- **Date:** 2026-11-30 (overview, deep dive, full read, refresh)
+- **Companion files:** [public-contracts.md](public-contracts.md) (every setting, endpoint, metric and API member),
+  [capabilities.md](capabilities.md) (features as built), [product-intent.md](product-intent.md) (intent, for the
+  maintainer), and the `Proposed` ADR-0001 to ADR-0027 in `docs/adrs/` (one per decision D1–D27)
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
 - **Read:** every tracked file of `src/`, `docs/`, `scripts/`, `.github/`, the root build and container files, the
   vendor adapter files, and every file of the chart.
@@ -81,7 +86,7 @@ The server reuses the library's `IgniteClientFactory`, `CacheFactory` and `Ignit
 
 ## Interfaces (APIs, events, CLIs, files)
 
-**Network ports (server image)** (`Dockerfile:58-60`, `SECURITY.md:73-76`):
+**Network ports (server image)** (`Dockerfile:58-60`, `SECURITY.md:72-75`):
 
 | Port        | Protocol                                     | Default                                                                                              |
 |-------------|----------------------------------------------|------------------------------------------------------------------------------------------------------|
@@ -213,7 +218,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
   is an `emptyDir` (`templates/stateful-set.yaml:227-230`).
 - **Upgrade data compatibility**: the `chart-upgrade` job writes data through REST on chart 2.18.2 (image 2.18.0),
   recreates the StatefulSet with the old claim name and no WAL volume, and reads the data back
-  (`.github/workflows/tests.yml:290-400`); on demand only (`:23-26`). The documented steps are
+  (`.github/workflows/tests.yml:290-399`); on demand only (`:23-26`). The documented steps are
   `docs/upgrading.md:69-113`.
 
 ## Dependencies and runtimes
@@ -406,9 +411,9 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
   Release builds and the image (`AspNetCore.IgniteServer.csproj:42-51`, `SECURITY.md:59-62`). The password value is
   not copied here. The Debug launch profile also sets `IGNITE_USER_PASSWORD` to the default password
   (`Properties/launchSettings.json:8-20`).
-- `scripts/ssl/ssl.ps1` writes CA, server and client private keys (`*.key`) into `scripts/ssl/` (`:5-20`);
-  `.gitignore` ignores `*.pfx` (`.gitignore:239`) but no `*.key`. Inferred: generated private keys could be committed
-  by mistake; `thin-client-cert.pfx` is tracked despite the `*.pfx` rule (added by force).
+- `scripts/ssl/ssl.ps1` writes CA, server and client private keys into `scripts/ssl/` (`:5-20`), which `.gitignore`
+  ignores (`.gitignore:405-412`); `thin-client-cert.pfx` is tracked despite the `*.pfx` rule (`.gitignore:239`, added
+  by force).
 
 **CI and supply chain**
 
@@ -427,8 +432,9 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
    until Ignite 2.19.0 exists (`README.md:10`).
 2. **The chart on `main` defaults to an unpublished image**: `appVersion: "2.19.0"`, chart `2.19.3`
    (`Chart.yaml:2`, `:6`), image tag defaulting to `appVersion` (`values.yaml:46-47`), and the chart README says to
-   build the 2.19.0 image until it is published (`README.md:23-27`). The same README says the published 2.17.0 and
-   2.18.0 images "do not start", which `docs/upgrading.md:5-9` contradicts for 2.18.0 (republished on 2026-11-29).
+   build the 2.19.0 image until it is published (`charts/aspnetcore-ignite-server/README.md:23-27`). The same README
+   says the published 2.17.0 and 2.18.0 images "do not start", which `docs/upgrading.md:5-9` contradicts for 2.18.0
+   (republished on 2026-11-29).
 3. **Moving to Ignite 2.19 is a full-cluster stop**: 2.19 nodes cannot join 2.18 ones (`docs/upgrading.md:120-124`);
    the chart refuses a rolling upgrade across minors (`templates/stateful-set.yaml:13-32`).
 4. **Calcite becomes the default SQL engine in Ignite 2.19** and needs `ignite-calcite`
@@ -450,10 +456,11 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
 13. **IPv4 assumption**: `-Djava.net.preferIPv4Stack=true` (`IgniteConfigurationFactory.cs:126`), the static
     self-endpoint takes the alphabetically first IPv4 address and throws without one (`Utils/DnsUtils.cs:12-24`), and
     the chart's client Service is IPv4 single-stack (`templates/service.yaml:14-16`).
-14. **Stale documentation**: `SECURITY.md:65` points to "the README" for a NetworkPolicy, which is in
-    `docs/kubernetes.md:38-63`; `SECURITY.md:68` says `appsettings.json` ships empty password settings, but it is `{}`;
-    the chart README contradicts `docs/upgrading.md` on the 2.18.0 image (Risk 2).
-15. **Generated private keys not ignored** by git (`scripts/ssl/ssl.ps1:5-20`, `.gitignore:239`). Inferred.
+14. **Stale documentation in the chart README**: it contradicts `docs/upgrading.md` on the 2.18.0 image (Risk 2).
+    Resolved here: `SECURITY.md` now points to `docs/kubernetes.md` for the NetworkPolicy, and no longer says
+    `appsettings.json` ships empty password settings (`SECURITY.md:63-69`).
+15. **Resolved: generated private keys are ignored**: `.gitignore` now ignores what `scripts/ssl/ssl.ps1` writes into
+    `scripts/ssl/`, private keys included (`.gitignore:405-412`).
 16. **Obsolete public API** still shipped until the next major (`CacheFactory.cs:21-76`, `docs/upgrading.md:65-67`).
 17. **Sync-over-async** in the client: `IIgniteManager.Client` and the sync cache methods block on the connection task
     (`IgniteManager.cs:151`), up to about 90 s by default (`docs/client.md:49-53`).
@@ -470,39 +477,40 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
 24. **Test gaps** (Inferred, from the test names and the workflows): Kubernetes discovery is exercised only by the chart
     job in kind; nothing covers IPv6, the readiness of a node whose password change failed, OOM behavior, metric cost
     with many caches, or arm64 beyond a smoke test.
-25. **Large configuration surface** (70 keys) passed through by the chart; Inferred: each key is a public contract.
+25. **Large configuration surface** (70 keys, 71 documented settings with `OTEL_EXPORTER_OTLP_ENDPOINT`), passed
+    through by the chart; kept on purpose (ADR-0006, More Information). Inferred: each key is a public contract.
 
 ## Decisions already embedded
 
 | Decision                                                                                                               | Evidence                                                                                                         | Expensive to reverse? |
 |------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|-----------------------|
-| D1. Run Ignite 2 in Ignite.NET embedded mode (JVM in a .NET process), one node per process                             | `README.md:3-5`, `docs/architecture.md:5-6`, `INodeLauncher.cs:14-20`                                            | Yes                   |
-| D2. Stay on Apache Ignite 2.x (not Ignite 3); repository version tracks the Ignite version                             | `.github/dependabot.yml:8-11`, `SECURITY.md:5-6`, `CONTRIBUTING.md:87-93`                                        | Yes                   |
-| D3. Target .NET 10 (`net10.0`) only, for both server and library                                                       | `global.json:3`, `AspNetCore.Ignite.csproj:4`, `docs/upgrading.md:49-50`, `CONTRIBUTING.md:96-97`                | Medium                |
-| D4. Java 17 runtime, reduced with jlink, inside the ASP.NET Core image                                                  | `Dockerfile:21-34`, `.github/dependabot.yml:45-47`                                                               | Medium                |
-| D5. Configure the node twice: .NET `IgniteConfiguration` plus rendered Spring XML templates                            | `docs/architecture.md:106-114`, `IgniteServerHostedService.cs:53-61`, `IgniteConfigurationFactory.cs:68-71`      | Yes                   |
-| D6. Flat environment-variable settings, precedence appsettings < env < CLI, all validated before start                 | `Program.cs:43-73`, `IgniteServerSettings.cs:166-176`, `CONTRIBUTING.md:103-105`                                 | Yes (public contract) |
-| D7. Java modules fetched from Maven Central at build, pinned by SHA-256, derived from POMs by a script                  | `JavaLibs.props:3-61`, `scripts/update-java-libs.py:2-11`                                                        | Low                   |
-| D8. Discovery: static by default (self-endpoint), Kubernetes API IP finder when configured                             | `IgniteServerSettings.cs:108-113`, `IgniteConfigurationFactory.cs:401-439`, `config/spring-config.xml:34-47`     | Medium                |
-| D9. Authentication on by default, which forces native persistence                                                      | `IgniteServerSettings.cs:83-84`, `IgniteConfigurationFactory.cs:375-380`, `templates/NOTES.txt:21-24`            | Yes (data on disk)    |
-| D10. Password rotation by the node via a thin client to its own connector (`ALTER USER`), non-fatal on failure         | `IgniteUserPasswordManager.cs:38-110`, `ClusterActivator.cs:93-105`                                              | Medium                |
-| D11. Certificate rotation by file polling and a jittered graceful node restart, exit 1 on timeout                      | `SslFileRestarter.cs:99-131`, `Utils/FileChangeWatcher.cs:46-77`                                                 | Medium                |
-| D12. GRACEFUL shutdown policy, last server node deactivates the cluster, exit codes 0/1/2, `-Xrs`                      | `config/spring-config.xml:26`, `ClusterActivator.cs:111-164`, `ServerExit.cs:11-25`, `IgniteConfigurationFactory.cs:24-28` | Medium        |
-| D13. Automatic activation after `ACTIVATION_MIN_SERVER_NODES`, baseline auto-adjust (300 s / 30 s)                      | `ClusterActivator.cs:47-109`, `:207-230`, `IgniteServerSettings.cs:242-247`                                      | Medium                |
-| D14. Automatic lost-partition reset by the oldest server node; in-memory clusters drop departed nodes (data lost)      | `Listeners/LostPartitionsListener.cs:13-30`, `:200-209`, `:264-289`                                              | Medium                |
-| D15. Explicit node lifecycle state machine, one lock, never held across Ignite calls, verified in TLA+ in CI           | `IgniteServerRunner.cs:14-60`, `docs/tlaplus/ServerLifecycle/ServerLifecycle.tla:1-36`, `CONTRIBUTING.md:98-102` | Medium                |
-| D16. Management endpoints on Kestrel 9464: startup/readiness/liveness, Prometheus `/metrics`, optional OTLP            | `Program.cs:119-178`, `Management/IgniteNodeMetrics.cs:13-22`                                                    | Medium                |
-| D17. Readiness waits for catch-up: in baseline and 10 s without rebalance, capped at 600 s                             | `Listeners/RebalanceTracker.cs:22`, `:115-140`, `IgniteServerSettings.Management.cs:12-16`                       | Low                   |
-| D18. Serilog, console only, JSON lines in the image; Ignite logs routed through Serilog at Info and above              | `Dockerfile:38-39`, `serilog.config.json:1-25`, `Utils/SerilogIgniteLogger.cs:44-46`                             | Low                   |
-| D19. Security-sensitive features off by default: TLS (node and client), REST, peer loading                             | `docs/upgrading.md:16-19`, `IgniteServerSettings.cs:76-81`, `:268-270`                                           | Medium                |
-| D20. Client library: lazy shared connection, three retry levels (connect, operation, thin-client read) with Polly      | `IgniteManager.cs:147-189`, `:204-222`, `IgniteClientFactory.cs:62-73`                                           | Medium (public API)   |
-| D21. Client cache defaults: partitioned, 1 backup, SQL query entity, one cache group per value type                    | `CacheFactory.cs:93-108`, `:142-163`, `Options/IgniteCacheOptions.cs:6-21`                                       | Yes (data layout)     |
-| D22. One version for package and image; distribution via GHCR (multi-arch) and NuGet (GitHub Packages, nuget.org)      | `src/Directory.Build.props:5-7`, `.github/workflows/release.yml:83-257`                                          | Medium                |
-| D23. Helm chart in a separate repository, paired by branch and version, tested from this CI                            | `README.md:27-28`, `.github/workflows/tests.yml:223-288`, `scripts/ci/check-paired-versions.sh:1-25`             | Medium                |
-| D24. Kubernetes shape: StatefulSet, Parallel pods, separate storage and WAL PVCs, PDB maxUnavailable 1, 300 s grace    | `values.yaml:69-84`, `:202-247`, `:300-306`                                                                      | Medium                |
-| D25. Chart autoscaling is scale-up only, on CPU (removing nodes can lose data)                                         | `templates/horizontal-pod-autoscaler.yaml:1-40`, `values.yaml:308-329`                                           | Low                   |
-| D26. Supply-chain pinning: images by digest, actions by SHA, central package versions, warnings as errors              | `Dockerfile:3-4`, `.github/dependabot.yml:53-54`, `Directory.Packages.props:2-4`, `Directory.Build.props:4-9`    | Low                   |
-| D27. Non-root container (uid 1001, group 0) with a writable `/app/work`; chart adds a read-only root file system       | `Dockerfile:44-49`, `values.yaml:86-110`                                                                         | Low                   |
+| D1 (ADR-0001). Run Ignite 2 in Ignite.NET embedded mode (JVM in a .NET process), one node per process                             | `README.md:3-5`, `docs/architecture.md:5-6`, `INodeLauncher.cs:14-20`                                            | Yes                   |
+| D2 (ADR-0002). Stay on Apache Ignite 2.x (not Ignite 3); repository version tracks the Ignite version                             | `.github/dependabot.yml:8-11`, `SECURITY.md:5-6`, `CONTRIBUTING.md:87-93`                                        | Yes                   |
+| D3 (ADR-0003). Target .NET 10 (`net10.0`) only, for both server and library                                                       | `global.json:3`, `AspNetCore.Ignite.csproj:4`, `docs/upgrading.md:49-50`, `CONTRIBUTING.md:96-97`                | Medium                |
+| D4 (ADR-0004). Java 17 runtime, reduced with jlink, inside the ASP.NET Core image                                                  | `Dockerfile:21-34`, `.github/dependabot.yml:45-47`                                                               | Medium                |
+| D5 (ADR-0005). Configure the node twice: .NET `IgniteConfiguration` plus rendered Spring XML templates                            | `docs/architecture.md:106-114`, `IgniteServerHostedService.cs:53-61`, `IgniteConfigurationFactory.cs:68-71`      | Yes                   |
+| D6 (ADR-0006). Flat environment-variable settings, precedence appsettings < env < CLI, all validated before start                 | `Program.cs:43-73`, `IgniteServerSettings.cs:166-176`, `CONTRIBUTING.md:103-105`                                 | Yes (public contract) |
+| D7 (ADR-0007). Java modules fetched from Maven Central at build, pinned by SHA-256, derived from POMs by a script                  | `JavaLibs.props:3-61`, `scripts/update-java-libs.py:2-11`                                                        | Low                   |
+| D8 (ADR-0008). Discovery: static by default (self-endpoint), Kubernetes API IP finder when configured                             | `IgniteServerSettings.cs:108-113`, `IgniteConfigurationFactory.cs:401-439`, `config/spring-config.xml:34-47`     | Medium                |
+| D9 (ADR-0009). Authentication on by default, which forces native persistence                                                      | `IgniteServerSettings.cs:83-84`, `IgniteConfigurationFactory.cs:375-380`, `templates/NOTES.txt:21-24`            | Yes (data on disk)    |
+| D10 (ADR-0010). Password rotation by the node via a thin client to its own connector (`ALTER USER`), non-fatal on failure         | `IgniteUserPasswordManager.cs:38-110`, `ClusterActivator.cs:93-105`                                              | Medium                |
+| D11 (ADR-0011). Certificate rotation by file polling and a jittered graceful node restart, exit 1 on timeout                      | `SslFileRestarter.cs:99-131`, `Utils/FileChangeWatcher.cs:46-77`                                                 | Medium                |
+| D12 (ADR-0012). GRACEFUL shutdown policy, last server node deactivates the cluster, exit codes 0/1/2, `-Xrs`                      | `config/spring-config.xml:26`, `ClusterActivator.cs:111-164`, `ServerExit.cs:11-25`, `IgniteConfigurationFactory.cs:24-28` | Medium        |
+| D13 (ADR-0013). Automatic activation after `ACTIVATION_MIN_SERVER_NODES`, baseline auto-adjust (300 s / 30 s)                      | `ClusterActivator.cs:47-109`, `:207-230`, `IgniteServerSettings.cs:242-247`                                      | Medium                |
+| D14 (ADR-0014). Automatic lost-partition reset by the oldest server node; in-memory clusters drop departed nodes (data lost)      | `Listeners/LostPartitionsListener.cs:13-30`, `:200-209`, `:264-289`                                              | Medium                |
+| D15 (ADR-0015). Explicit node lifecycle state machine, one lock, never held across Ignite calls, verified in TLA+ in CI           | `IgniteServerRunner.cs:14-60`, `docs/tlaplus/ServerLifecycle/ServerLifecycle.tla:1-36`, `CONTRIBUTING.md:98-102` | Medium                |
+| D16 (ADR-0016). Management endpoints on Kestrel 9464: startup/readiness/liveness, Prometheus `/metrics`, optional OTLP            | `Program.cs:119-178`, `Management/IgniteNodeMetrics.cs:13-22`                                                    | Medium                |
+| D17 (ADR-0017). Readiness waits for catch-up: in baseline and 10 s without rebalance, capped at 600 s                             | `Listeners/RebalanceTracker.cs:22`, `:115-140`, `IgniteServerSettings.Management.cs:12-16`                       | Low                   |
+| D18 (ADR-0018). Serilog, console only, JSON lines in the image; Ignite logs routed through Serilog at Info and above              | `Dockerfile:38-39`, `serilog.config.json:1-25`, `Utils/SerilogIgniteLogger.cs:44-46`                             | Low                   |
+| D19 (ADR-0019). Security-sensitive features off by default: TLS (node and client), REST, peer loading                             | `docs/upgrading.md:16-19`, `IgniteServerSettings.cs:76-81`, `:268-270`                                           | Medium                |
+| D20 (ADR-0020). Client library: lazy shared connection, three retry levels (connect, operation, thin-client read) with Polly      | `IgniteManager.cs:147-189`, `:204-222`, `IgniteClientFactory.cs:62-73`                                           | Medium (public API)   |
+| D21 (ADR-0021). Client cache defaults: partitioned, 1 backup, SQL query entity, one cache group per value type                    | `CacheFactory.cs:93-108`, `:142-163`, `Options/IgniteCacheOptions.cs:6-21`                                       | Yes (data layout)     |
+| D22 (ADR-0022). One version for package and image; distribution via GHCR (multi-arch) and NuGet (GitHub Packages, nuget.org)      | `src/Directory.Build.props:5-7`, `.github/workflows/release.yml:83-257`                                          | Medium                |
+| D23 (ADR-0023). Helm chart in a separate repository, paired by branch and version, tested from this CI                            | `README.md:27-28`, `.github/workflows/tests.yml:223-288`, `scripts/ci/check-paired-versions.sh:1-25`             | Medium                |
+| D24 (ADR-0024). Kubernetes shape: StatefulSet, Parallel pods, separate storage and WAL PVCs, PDB maxUnavailable 1, 300 s grace    | `values.yaml:69-84`, `:202-247`, `:300-306`                                                                      | Medium                |
+| D25 (ADR-0025). Chart autoscaling is scale-up only, on CPU (removing nodes can lose data)                                         | `templates/horizontal-pod-autoscaler.yaml:1-40`, `values.yaml:308-329`                                           | Low                   |
+| D26 (ADR-0026). Supply-chain pinning: images by digest, actions by SHA, central package versions, warnings as errors              | `Dockerfile:3-4`, `.github/dependabot.yml:53-54`, `Directory.Packages.props:2-4`, `Directory.Build.props:4-9`    | Low                   |
+| D27 (ADR-0027). Non-root container (uid 1001, group 0) with a writable `/app/work`; chart adds a read-only root file system       | `Dockerfile:44-49`, `values.yaml:86-110`                                                                         | Low                   |
 
 Already recorded: the ADR format itself (`docs/adrs/0000-use-markdown-architectural-decision-records.md`, Accepted).
 D1–D27 are recorded, in the same order, as the `Proposed` ADR-0001 to ADR-0027 in `docs/adrs/`.
@@ -522,8 +530,7 @@ D1–D27 are recorded, in the same order, as the `Proposed` ADR-0001 to ADR-0027
    (Tier 1 per `.agents/AGENTS.md` → Tier classification rules)?
 8. Is IPv4-only (Risk 13) a stated constraint?
 9. Should the image default `SQL_QUERY_HISTORY_SIZE` to 0, as the chart does (Risk 12)?
-10. Should `*.key` be added to `.gitignore` (Risk 15), and the stale `SECURITY.md` lines be fixed (Risk 14)? Both are
-    Tier 4.
+10. Resolved: the stale `SECURITY.md` lines are fixed and the `ssl.ps1` output is ignored (Risks 14 and 15).
 11. Is a coverage threshold wanted (Risk 23)? The SSDLC Testing gate in `.agents/AGENTS.md` names one.
 12. No user stories, threat model, or SDP exist (`docs/user-stories/`, `docs/threat-models/`, `docs/sdps/` hold only
     templates and READMEs): should a threat model for the server's network exposure and secrets handling be drafted

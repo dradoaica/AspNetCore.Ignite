@@ -18,10 +18,10 @@ superseded-by: ""
 ## Context and Problem Statement
 
 The server is configured in containers and by a Helm chart. Its settings are flat keys (e.g.,
-`ENABLE_AUTHENTICATION`), read from `appsettings.json` (empty as shipped), `serilog.config.json`, the environment and
-the command line, each overriding the previous (`Program.cs:43-48`). `IgniteServerSettings` binds 70 keys, and the
-OTLP exporter reads the `OTEL_*` variables; all errors are listed before the server exits with `1`
-(`IgniteServerSettings.cs:166-176`).
+`ENABLE_AUTHENTICATION`), read from `src/AspNetCore.IgniteServer/appsettings.json` (empty as shipped), `src/AspNetCore.IgniteServer/serilog.config.json`, the environment and
+the command line, each overriding the previous (`src/AspNetCore.IgniteServer/Program.cs:43-48`). `IgniteServerSettings` binds 70 keys; with `OTEL_EXPORTER_OTLP_ENDPOINT`, read for the OTLP exporter,
+`docs/configuration.md` documents 71 settings; all errors are listed before the server exits with `1`
+(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:166-176`).
 
 This record documents a decision the code already embodies (existing-system map, D6); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 
@@ -36,7 +36,7 @@ This record documents a decision the code already embodies (existing-system map,
 Chosen option: "Flat keys from appsettings, environment and command line, validated before start",
 because flat environment variables are what Docker and Kubernetes set most easily, validation turns misconfiguration
 into one clear exit code, and a list setting comes from one source only, so sources never merge index by index
-(`IgniteServerSettings.cs:130-163`).
+(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:130-163`).
 
 ### Consequences
 
@@ -52,8 +52,9 @@ must be environment-configurable with safe, backward-compatible defaults (`CONTR
 
 ## More Information
 
-The maintainer decided on 2026-11-27 to keep every server setting, as the chart passes them through
-(recorded outside the repository; to confirm at review).
+On 2026-11-27 the maintainer decided to keep all 71 settings, including those that a `-ConfigFile` or
+`EXTRA_JVM_OPTS` could replace (thread pools, `JVM_*` sizes, metrics frequencies): the chart passes `env` through,
+so removing one would break chart users. That decision is recorded only here; accepting this record confirms it.
 
 ## Sources
 

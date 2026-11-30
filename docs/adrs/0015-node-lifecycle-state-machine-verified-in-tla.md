@@ -20,7 +20,7 @@ superseded-by: ""
 Start, activation, restart (SSL rotation), stop (SIGTERM), dispose and the node stopping on its own
 come from different threads. `IgniteServerRunner` moves through the phases of its `Phase` enum, refuses transitions
 outside `AllowedTransitions`, guards its state with one lock never held while Ignite is called, and stops each start
-of the node once (`IgniteServerRunner.cs:14-60`, `NodeRun.cs:9-15`). A TLA+ spec checks every interleaving in CI
+of the node once (`src/AspNetCore.IgniteServer/IgniteServerRunner.cs:14-60`, `src/AspNetCore.IgniteServer/NodeRun.cs:9-15`). A TLA+ spec checks every interleaving in CI
 (`docs/tlaplus/README.md`).
 
 This record documents a decision the code already embodies (existing-system map, D15); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.

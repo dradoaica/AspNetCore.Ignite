@@ -19,8 +19,8 @@ superseded-by: ""
 
 `GetOrCreateCacheClient` (and `GetOrCreateCache` for thick clients) creates PARTITIONED caches with one
 backup, a `QueryEntity` from the key and value types, and puts every cache of the same value type into one cache group
-named after the type without assembly versions (`CacheFactory.cs:93-108`, `:142-163`,
-`Options/IgniteCacheOptions.cs:6-21`). Platform caches are opt-in and refused for thin clients.
+named after the type without assembly versions (`src/AspNetCore.Ignite/CacheFactory.cs:93-108`, `:142-163`,
+`src/AspNetCore.Ignite/Options/IgniteCacheOptions.cs:6-21`). Platform caches are opt-in and refused for thin clients.
 
 This record documents a decision the code already embodies (existing-system map, D21); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 

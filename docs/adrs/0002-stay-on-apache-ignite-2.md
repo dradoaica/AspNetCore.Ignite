@@ -47,6 +47,10 @@ tells users at once which Ignite release, data format and client protocol they g
 Dependabot ignores major updates of `Apache.Ignite*` (`.github/dependabot.yml:7-11`); the chart
 records the Ignite version and refuses rolling upgrades across Ignite minor versions (`docs/development.md:12-15`).
 
+## More Information
+
+Open: the move to Apache Ignite 2.19 needs a full cluster stop, as 2.19 nodes cannot join 2.18 ones (`docs/upgrading.md:120-124`; existing-system map, Risk 3).
+
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D2)

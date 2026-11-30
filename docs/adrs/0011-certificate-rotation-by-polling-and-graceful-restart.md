@@ -20,7 +20,7 @@ superseded-by: ""
 Ignite reads its SSL stores at start. With SSL on, the server polls the store and client-certificate
 files (polling sees Kubernetes Secret updates), waits 10 seconds without changes plus a random delay of up to
 `SSL_RESTART_MAX_JITTER_IN_SECONDS`, and restarts the node gracefully; if the stop times out, it exits with `1` so the
-container restarts (`SslFileRestarter.cs:99-131`, `Utils/FileChangeWatcher.cs:46-77`). `RESTART_ON_SSL_FILE_CHANGE`
+container restarts (`src/AspNetCore.IgniteServer/SslFileRestarter.cs:99-131`, `src/AspNetCore.IgniteServer/Utils/FileChangeWatcher.cs:46-77`). `RESTART_ON_SSL_FILE_CHANGE`
 turns it off.
 
 This record documents a decision the code already embodies (existing-system map, D11); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.

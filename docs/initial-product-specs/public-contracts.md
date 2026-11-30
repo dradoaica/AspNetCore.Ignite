@@ -1,6 +1,6 @@
 # Public contracts: AspNetCore.Ignite
 
-- **Commit:** 70533d57d3570ec087e3fe0d54ab643376c0c423 (branch `release/2.19.0`), the commit of
+- **Commit:** d4b3e1e86329d189b0d373e4c7f6750201cc00cf (branch `release/2.19.0`), the commit of
   [existing-system-map.md](existing-system-map.md)
 - **Date:** 2026-11-30
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
@@ -19,7 +19,8 @@ Sources and precedence: `appsettings.json` (`{}` as shipped) < `serilog.config.j
 (`Program.cs:43-48`). A list setting (`CLUSTER_ENDPOINTS`, `SQL_SCHEMAS`) is comma-separated or indexed (`KEY__0`,
 `KEY__1`, ...), and comes from the single source of the highest priority (`IgniteServerSettings.cs:115-163`). Invalid
 values fail the start with every error listed and exit code `1` (`IgniteServerSettings.cs:166-176`). Each key is
-documented in `docs/configuration.md:51-182`, which `DocumentationTests` enforces.
+documented in `docs/configuration.md:51-182`, which `DocumentationTests` enforces; with
+`OTEL_EXPORTER_OTLP_ENDPOINT` (below), the documentation lists 71 settings.
 
 "Unset" means the setting applies only when set; the default configuration (or `-ConfigFile`) decides otherwise.
 

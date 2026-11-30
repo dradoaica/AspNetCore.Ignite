@@ -20,8 +20,8 @@ superseded-by: ""
 Applications resolve `IIgniteManager` at start, possibly before the cluster is up. `IgniteManager`
 connects on first use, shares one connection attempt among concurrent callers, and retries at three levels:
 connecting (`ConnectRetryCount`), its own operations on transient failures (`OperationRetryCount`), and the thin
-client's reads (`RetryLimit`); waits grow 2, 4, 8, 16, then 30 seconds (`IgniteManager.cs:147-222`,
-`IgniteClientFactory.cs:62-73`). Retries use Polly's v7-style API.
+client's reads (`RetryLimit`); waits grow 2, 4, 8, 16, then 30 seconds (`src/AspNetCore.Ignite/IgniteManager.cs:147-222`,
+`src/AspNetCore.Ignite/IgniteClientFactory.cs:62-73`). Retries use Polly's v7-style API.
 
 This record documents a decision the code already embodies (existing-system map, D20); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 
@@ -48,6 +48,10 @@ once instead of after retries.
 
 `IgniteManagerTests`, `IgniteHealthCheckTests`; integration test
 `IgniteManager_CreatesUsesAndDestroysCaches`.
+
+## More Information
+
+Open: replacing the v7-style API with Polly's v8 resilience pipelines means referencing `Polly.Core`, a dependency change that needs its own decision record (existing-system map, Risk 18).
 
 ## Sources
 

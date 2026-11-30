@@ -1,6 +1,6 @@
 # Capabilities as built: AspNetCore.Ignite
 
-- **Commit:** 70533d57d3570ec087e3fe0d54ab643376c0c423 (branch `release/2.19.0`), the commit of
+- **Commit:** d4b3e1e86329d189b0d373e4c7f6750201cc00cf (branch `release/2.19.0`), the commit of
   [existing-system-map.md](existing-system-map.md)
 - **Date:** 2026-11-30
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
@@ -25,8 +25,9 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 ### C2. Configure the node and fail fast on invalid settings
 
-- **What:** 70 flat settings from `appsettings.json`, the environment or the command line; an Ignite.NET XML
-  `-ConfigFile`; all errors reported together with exit code `1` (`IgniteServerSettings.cs:166-176`).
+- **What:** 70 flat settings (71 documented, with `OTEL_EXPORTER_OTLP_ENDPOINT`) from `appsettings.json`, the
+  environment or the command line; an Ignite.NET XML `-ConfigFile`; all errors reported together with exit code `1`
+  (`IgniteServerSettings.cs:166-176`).
 - **Defaults and limits:** list settings come from one source; JVM options the server needs are always kept
   (`docs/configuration.md:24-34`).
 - **Decisions:** ADR-0005, ADR-0006.
@@ -222,7 +223,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   Ignite minor versions.
 - **Decisions:** ADR-0023, ADR-0024, ADR-0025.
 - **Verified by:** the `chart` job (two-node persistent cluster in kind) and the on-demand `chart-upgrade` job
-  (`.github/workflows/tests.yml:223-400`).
+  (`.github/workflows/tests.yml:223-399`).
 
 ### R3. Upgrade from 2.18.x
 

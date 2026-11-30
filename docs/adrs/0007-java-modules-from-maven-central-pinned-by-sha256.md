@@ -18,7 +18,7 @@ superseded-by: ""
 ## Context and Problem Statement
 
 The `Apache.Ignite` NuGet package brings the Ignite core jars, but not Kubernetes discovery, REST, JSON or
-the control utility. `JavaLibs.props` lists those modules and their runtime dependencies with SHA-256 hashes; an
+the control utility. `src/AspNetCore.IgniteServer/JavaLibs.props` lists those modules and their runtime dependencies with SHA-256 hashes; an
 MSBuild target downloads, verifies and copies them to `libs/` (`src/AspNetCore.IgniteServer/JavaLibs.props:3-68`).
 `scripts/update-java-libs.py` derives the list from the modules' POMs after an Ignite upgrade.
 
@@ -44,8 +44,12 @@ image carries only the jars it uses, and every jar is verified against a reviewe
 
 ### Confirmation
 
-The build fails on a hash mismatch (`JavaLibs.props:52-61`); the Ignite Upgrade workflow regenerates
+The build fails on a hash mismatch (`src/AspNetCore.IgniteServer/JavaLibs.props:52-61`); the Ignite Upgrade workflow regenerates
 the list on Dependabot's pull requests (`.github/workflows/ignite-upgrade.yml`).
+
+## More Information
+
+Open: Ignite 2.19 makes Calcite the default SQL engine, which needs the `ignite-calcite` module; `JavaLibs.props` does not list it (`docs/upgrading.md:125-127`; existing-system map, Risk 4).
 
 ## Sources
 

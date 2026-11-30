@@ -18,18 +18,18 @@ superseded-by: ""
 ## Context and Problem Statement
 
 A node stopping in Kubernetes must not lose the only copy of its partitions. The Spring template sets
-Ignite's `GRACEFUL` shutdown policy (`config/spring-config.xml:26`), which waits until other nodes hold copies, within
+Ignite's `GRACEFUL` shutdown policy (`src/AspNetCore.IgniteServer/config/spring-config.xml:26`), which waits until other nodes hold copies, within
 `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`. The cluster's last server node deactivates the cluster first and stops at once
-(`ClusterActivator.cs:111-164`). The JVM ignores signals (`-Xrs`), so the .NET host handles SIGTERM
-(`IgniteConfigurationFactory.cs:24-28`, `Program.cs:22-37`). The process exits `0` after a graceful stop, `1` after a
-failure, `2` when the stop was not graceful (`ServerExit.cs:11-25`).
+(`src/AspNetCore.IgniteServer/ClusterActivator.cs:111-164`). The JVM ignores signals (`-Xrs`), so the .NET host handles SIGTERM
+(`src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:24-28`, `src/AspNetCore.IgniteServer/Program.cs:22-37`). The process exits `0` after a graceful stop, `1` after a
+failure, `2` when the stop was not graceful (`src/AspNetCore.IgniteServer/ServerExit.cs:11-25`).
 
 This record documents a decision the code already embodies (existing-system map, D12); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 
 * GRACEFUL policy, last-node deactivation, host-handled signals, exit codes 0/1/2
-* Ignite's IMMEDIATE shutdown policy (unverified – please confirm the name)
+* Ignite's `IMMEDIATE` shutdown policy (the other value of `org.apache.ignite.ShutdownPolicy` in ignite-core 2.18.0)
 * The JVM's own signal handling and shutdown hook
 
 ## Decision Outcome

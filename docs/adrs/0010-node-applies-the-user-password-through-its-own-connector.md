@@ -20,8 +20,8 @@ superseded-by: ""
 With authentication, Ignite's `ignite` user starts with the password `ignite`. The server makes
 `IGNITE_USER_PASSWORD` its password after activation: it connects as a thin client to its own connector only
 (loopback, or an address of this machine), and runs `ALTER USER` through a temporary cache; it tries the most likely
-current password first, with `IGNITE_USER_PREVIOUS_PASSWORD` for rotation (`IgniteUserPasswordManager.cs:38-110`,
-`:112-177`). A failure is logged and does not stop the node (`ClusterActivator.cs:93-105`).
+current password first, with `IGNITE_USER_PREVIOUS_PASSWORD` for rotation (`src/AspNetCore.IgniteServer/IgniteUserPasswordManager.cs:38-110`,
+`:112-177`). A failure is logged and does not stop the node (`src/AspNetCore.IgniteServer/ClusterActivator.cs:93-105`).
 
 This record documents a decision the code already embodies (existing-system map, D10); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 
@@ -49,6 +49,10 @@ other nodes, whose certificates the self-connection does not validate.
 
 `IgniteUserPasswordManagerTests`; the integration tests
 `DefaultUserPassword_IsChangedOnStartup` and `PasswordRotation_ReplacesThePreviousPassword`.
+
+## More Information
+
+Open: whether a failed password change should fail readiness or the start (existing-system map, Risk 11), and whether the image should keep no SQL history by default, as the chart does (Risk 12); both wait for the security baseline of `docs/initial-product-specs/product-intent.md` (section 8). A change to either would supersede this record.
 
 ## Sources
 

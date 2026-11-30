@@ -20,7 +20,7 @@ superseded-by: ""
 When nodes leave without backups of their partitions, Ignite marks those partitions lost and blocks
 them until reset. With `AUTO_RESET_LOST_PARTITIONS` (default `true`), every node logs the loss, and the oldest server
 node resets the caches: a persistent cluster once a node that owns them returns, an in-memory cluster after dropping
-the departed nodes from the baseline, so their data is gone (`Listeners/LostPartitionsListener.cs:13-30`, `:200-289`).
+the departed nodes from the baseline, so their data is gone (`src/AspNetCore.IgniteServer/Listeners/LostPartitionsListener.cs:13-30`, `:200-289`).
 
 This record documents a decision the code already embodies (existing-system map, D14); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 
