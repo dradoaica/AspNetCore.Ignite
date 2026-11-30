@@ -52,6 +52,8 @@ revision is tested, the paired versions check, the chart update of a release, th
 the names of [Architecture](architecture.md)'s "Where to change what" table exist and, with `--diagrams`, that its
 Mermaid diagrams parse, and `check-tla.sh`, which model-checks the TLA+ spec of the node lifecycle with TLC, see
 [docs/tlaplus](tlaplus/README.md)).
+The same job runs the governance checker, `scripts/govern_check.py` (with the pull request's base, or the commit
+before a push, so that approved records change only their status), and its tests.
 
 The integration tests wait for texts in the server's logs. Those texts are listed in
 `tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs`, and a unit test fails when one of them is no longer part of a
@@ -73,9 +75,10 @@ install the chart with its image.
    nuget.org with a `NUGET_API_KEY` secret): an image that fails to push publishes no package. The image is also
    tagged `2.19`, `2` and `latest`, each only
    when the release is the highest of its line: a patch of an older line (e.g., `2.18.3` after `2.19.0`) moves only the
-   tags of its own line, and a prerelease none. For a patch release of the image, it also opens a pull request on the
-   chart repository that moves the chart to it (with a `HELM_CHARTS_TOKEN` secret): on the chart's branch of the same
-   version if there is one, otherwise `main`; a new minor version of the image needs the chart released with it.
+   tags of its own line, and a prerelease none. For a patch release of the image (not a prerelease), it also opens a
+   pull request on the chart repository that moves the chart to it (with a `HELM_CHARTS_TOKEN` secret): on the chart's
+   branch of the same version if there is one, otherwise `main`; a new minor version of the image needs the chart
+   released with it.
 3. Merge the chart's release branch (e.g., `release/2.19.0`) into the `main` of the chart repository, which publishes
    the chart.
 

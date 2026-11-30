@@ -262,23 +262,29 @@ jobs:
     # whether the secret is set; the secret itself goes only to the steps that use it
     env:
       HAS_HELM_CHARTS_TOKEN: ${{ secrets.HELM_CHARTS_TOKEN != '' }}
+      UPDATE_CHART: ${{ secrets.HELM_CHARTS_TOKEN != '' && github.event.release.prerelease != true }}
     steps:
+      # The chart follows final releases only: a prerelease image is tried without moving the chart to it.
+      - name: Skip for a Prerelease
+        if: github.event.release.prerelease == true
+        run: echo "::notice::A prerelease does not move the aspnetcore-ignite-server chart."
+
       - name: Skip without HELM_CHARTS_TOKEN
-        if: env.HAS_HELM_CHARTS_TOKEN != 'true'
+        if: env.HAS_HELM_CHARTS_TOKEN != 'true' && github.event.release.prerelease != true
         run: echo "::notice::HELM_CHARTS_TOKEN is not set; update appVersion of the aspnetcore-ignite-server chart by hand."
 
       - name: Checkout Code
-        if: env.HAS_HELM_CHARTS_TOKEN == 'true'
+        if: env.UPDATE_CHART == 'true'
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Resolve Helm Chart Branch
         id: chart-ref
-        if: env.HAS_HELM_CHARTS_TOKEN == 'true'
+        if: env.UPDATE_CHART == 'true'
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: echo "ref=$(scripts/ci/resolve-chart-ref.sh "" "release/${VERSION}")" >> "$GITHUB_OUTPUT"
 
       - name: Checkout Helm Chart
-        if: env.HAS_HELM_CHARTS_TOKEN == 'true'
+        if: env.UPDATE_CHART == 'true'
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           repository: dradoaica/helm-charts
@@ -289,7 +295,7 @@ jobs:
       # appVersion and the recorded Ignite version follow the image; the chart version gets a patch bump
       - name: Update Chart
         id: bump
-        if: env.HAS_HELM_CHARTS_TOKEN == 'true'
+        if: env.UPDATE_CHART == 'true'
         env:
           VERSION: ${{ needs.version.outputs.version }}
           IGNITE_VERSION: ${{ needs.version.outputs.ignite }}
@@ -306,7 +312,7 @@ jobs:
           esac
 
       - name: Open Pull Request
-        if: env.HAS_HELM_CHARTS_TOKEN == 'true' && steps.bump.outputs.result == 'bumped'
+        if: env.UPDATE_CHART == 'true' && steps.bump.outputs.result == 'bumped'
         working-directory: helm-charts
         env:
           GH_TOKEN: ${{ secrets.HELM_CHARTS_TOKEN }}

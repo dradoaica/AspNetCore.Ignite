@@ -21,7 +21,8 @@ Base images are pinned by digest (`Dockerfile`), GitHub Actions by commit SHA
 (`.github/dependabot.yml`), NuGet versions centrally (`Directory.Packages.props`), Java jars and the TLC jar by
 SHA-256. CI treats warnings as errors, fails on high or critical NuGet advisories and on critical image
 vulnerabilities with a fix (Trivy), fails when the unit tests cover less than 78% of the lines of `src/`
-(`scripts/ci/check-coverage.sh`), and releases attach SBOM and provenance.
+(`scripts/ci/check-coverage.sh`), fails on a finding of the governance checker or of its tests
+(`scripts/govern_check.py`, `.agents/rules/02-governance-checks.md`), and releases attach SBOM and provenance.
 
 This record documents a decision the code already embodies (existing-system map, D26); it changes nothing. Accepting it
 makes the decision binding, so that a later change to it needs a superseding record.
@@ -45,10 +46,19 @@ run other code with the release secrets, and updates arrive as reviewable pull r
 * Good, because a build also fails when the unit tests cover less than 78% of the lines of `src/`
   (`scripts/ci/check-coverage.sh`, set below the 79.6% that CI's ReportGenerator computed on 2026-11-30), so that
   coverage cannot drop unnoticed
+* Good, because a pull request that breaks a governance rule the checker covers (e.g., an approved record changed
+  beyond its status) fails, whoever opened it
+* Bad, because CI sets up Python 3.13 for the checker (the runner has 3.12): one more pinned action
 
 ### Confirmation
 
-The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`.
+The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`; the governance check of the `docs` job.
+
+## More Information
+
+The governance check in CI was added on `release/2.19.0` while this record is `Proposed`: the maintainer authorized
+implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward.
+Acceptance remains the maintainer's.
 
 ## Sources
 
@@ -59,3 +69,5 @@ The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`.
 - `Directory.Build.props`
 - `.trivyignore`
 - `scripts/check-vulnerable-packages.sh`
+- `scripts/govern_check.py`
+- `.github/workflows/tests.yml` (docs job)

@@ -24,6 +24,8 @@ done
 args_file=$(mktemp "$tmp_dir/control-utility-args.XXXXXX") || exit 1
 trap 'rm -f "$args_file"; exit 130' INT
 trap 'rm -f "$args_file"; exit 143' TERM
+# a dropped terminal (e.g., of kubectl exec) ends the script with HUP
+trap 'rm -f "$args_file"; exit 129' HUP
 {
     echo org.apache.ignite.internal.commandline.CommandHandler
     case " $* " in
