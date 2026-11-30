@@ -18,11 +18,12 @@ superseded-by: ""
 ## Context and Problem Statement
 
 The server and the Ignite node (Java and .NET) log through Serilog, to the console only, as compact JSON
-with rendered messages in the image (`Dockerfile:38-39`, `src/AspNetCore.IgniteServer/serilog.config.json`). Ignite's
-messages are written verbatim, Info and above (`src/AspNetCore.IgniteServer/Utils/SerilogIgniteLogger.cs:13-57`); a file sink is opt-in
-(`docs/configuration.md:233-236`).
+with rendered messages in the image (`Dockerfile`, `src/AspNetCore.IgniteServer/serilog.config.json`). Ignite's
+messages are written verbatim, Info and above (`SerilogIgniteLogger`); a file sink is opt-in
+(Logging in `docs/configuration.md`).
 
-This record documents a decision the code already embodies (existing-system map, D18); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D18); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 

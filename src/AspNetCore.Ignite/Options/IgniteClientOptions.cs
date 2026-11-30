@@ -56,7 +56,7 @@ public sealed class IgniteClientOptions
     /// </summary>
     public int OperationRetryCount { get; set; } = 3;
 
-    /// <summary>Defaults of the caches created by <see cref="IgniteManager.GetOrCreateCacheClient{TKey,TData}" />.</summary>
+    /// <summary>Defaults of the caches created by <see cref="IgniteManager.GetOrCreateCacheClientAsync{TKey,TData}" />.</summary>
     public IgniteCacheOptions Cache { get; set; } = new();
 
     /// <summary>
@@ -87,6 +87,12 @@ public sealed class IgniteClientOptions
                                  EnableClusterDiscovery;
     }
 
-    private static bool? GetBool(IConfiguration configuration, string key) =>
-        bool.TryParse(configuration[key], out var value) ? value : null;
+    // Unset or empty keeps the current value. Anything but true or false fails, as on the server: a value that is
+    // ignored (e.g., USE_SSL=1) would leave the setting off without a word.
+    private static bool? GetBool(IConfiguration configuration, string key) => configuration[key] switch
+    {
+        null or "" => null,
+        var value when bool.TryParse(value, out var parsed) => parsed,
+        var value => throw new InvalidOperationException($"{key} must be true or false, not '{value}'."),
+    };
 }

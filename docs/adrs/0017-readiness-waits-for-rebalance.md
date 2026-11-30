@@ -21,9 +21,10 @@ A rolling restart moves on when the restarted pod is ready. If readiness meant o
 active", the next node could stop while the previous one still receives its partitions. With `READY_WHEN_REBALANCED`
 (default), a node is ready once it is in the baseline and has not rebalanced for 10 seconds, or after
 `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (600) at most; later rebalances do not make it unready
-(`src/AspNetCore.IgniteServer/Listeners/RebalanceTracker.cs:22`, `:115-140`, `src/AspNetCore.IgniteServer/IgniteServerRunner.cs:183-202`).
+(`RebalanceTracker.CatchUpSettleTime`, `RebalanceTracker.ObserveCatchingUp`, `IgniteServerRunner.CheckReady`).
 
-This record documents a decision the code already embodies (existing-system map, D17); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D17); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 

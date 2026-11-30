@@ -17,13 +17,15 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-The server is configured in containers and by a Helm chart. Its settings are flat keys (e.g.,
-`ENABLE_AUTHENTICATION`), read from `src/AspNetCore.IgniteServer/appsettings.json` (empty as shipped), `src/AspNetCore.IgniteServer/serilog.config.json`, the environment and
-the command line, each overriding the previous (`src/AspNetCore.IgniteServer/Program.cs:43-49`). `IgniteServerSettings` binds 70 keys; with `OTEL_EXPORTER_OTLP_ENDPOINT`, read for the OTLP exporter,
-`docs/configuration.md` documents 71 settings; all errors are listed before the server exits with `1`
-(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:167-179`).
+The server is configured in containers and by a Helm chart. Its settings are flat keys (e.g., `ENABLE_AUTHENTICATION`),
+read from `src/AspNetCore.IgniteServer/appsettings.json` (empty as shipped),
+`src/AspNetCore.IgniteServer/serilog.config.json`, the environment and the command line, each overriding the previous
+(`RunServerAsync` in `src/AspNetCore.IgniteServer/Program.cs`). `IgniteServerSettings` binds 70 keys; with
+`OTEL_EXPORTER_OTLP_ENDPOINT`, read for the OTLP exporter, `docs/configuration.md` documents 71 settings; all errors are
+listed before the server exits with `1` (`IgniteServerSettings.Validate`).
 
-This record documents a decision the code already embodies (existing-system map, D6); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D6); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 
@@ -36,7 +38,7 @@ This record documents a decision the code already embodies (existing-system map,
 Chosen option: "Flat keys from appsettings, environment and command line, validated before start",
 because flat environment variables are what Docker and Kubernetes set most easily, validation turns misconfiguration
 into one clear exit code, and a list setting comes from one source only, so sources never merge index by index
-(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:131-164`).
+(`IgniteServerSettings.GetList`).
 
 ### Consequences
 
@@ -44,11 +46,14 @@ into one clear exit code, and a list setting comes from one source only, so sour
 * Good, because invalid settings fail fast with every error listed
 * Bad, because the keys are a public contract: renaming or removing one breaks deployments and the chart
 * Bad, because a large surface to document and keep compatible
+* Bad, because the settings are applied after a `-ConfigFile`, so one with a default replaces what the file sets for the
+  same property (e.g., heap and off-heap sizes, metrics frequencies, SQL history): such values belong in the settings,
+  while the settings that apply only when set leave the file's value (Usage in `docs/configuration.md`)
 
 ### Confirmation
 
 `DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; the settings tests; new settings
-must be environment-configurable with safe, backward-compatible defaults (`CONTRIBUTING.md:103-105`).
+must be environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).
 
 ## More Information
 

@@ -51,8 +51,8 @@ outbound traffic (e.g., to the OTLP collector or extra beans' data sources) is u
 * Good, because, in the chart, a pod outside the release can no longer join the cluster by default.
 * Good, because nothing changes for Docker users or for clients.
 * Bad, because it protects only clusters whose network plugin enforces NetworkPolicies (kind's default one does since
-  kind v0.24.0, through kube-network-policies; which plugins to support is unverified – please confirm); the server still
-  warns when `USE_SSL` is off.
+  kind v0.24.0, through kube-network-policies; which plugins to support is unverified – please confirm); the server
+  still warns when `USE_SSL` is off.
 * Bad, because the chart's `networkPolicy` defaults change (`create: true`, ingress only): a chart change in the other
   repository (ADR-0023), released with a note for installations that already define their own policy.
 * Bad, because traffic between nodes stays unencrypted unless `USE_SSL` is set.
@@ -67,9 +67,9 @@ outbound traffic (e.g., to the OTLP collector or extra beans' data sources) is u
 
 `helm lint`, and `helm template` of the default, of REST with restricted egress, of custom ingress rules and of the
 policy off. The chart job (`.github/workflows/tests.yml`, chart) installs with the policy on and passes `helm test`; a
-test pod outside the release cannot reach 47500. kind enforces NetworkPolicies since v0.24.0 (release notes: "Out-of-the-box
-support for network policy via sigs.k8s.io/kube-network-policies"), so the chart job exercises the policy where the runner's
-kind is that recent (its version is not checked).
+test pod outside the release cannot reach 47500. kind enforces NetworkPolicies since v0.24.0 (release notes:
+"Out-of-the-box support for network policy via sigs.k8s.io/kube-network-policies"), so the chart job exercises the
+policy where the runner's kind is that recent (its version is not checked).
 
 ## Pros and Cons of the Options
 
@@ -103,7 +103,9 @@ The helm-charts repository's `ignite` chart (Apache Ignite's own image) follows 
 ingress-only NetworkPolicy that admits the cluster ports from the release's pods only, and its thin client, REST (which
 the kubelet probes) and TCP binary ports, and metrics, from anywhere; egress only with `networkPolicy.restrictEgress`.
 
-Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's.
+Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before
+acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the
+maintainer's.
 
 ## Sources
 

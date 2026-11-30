@@ -17,9 +17,9 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-ADR-0020 records the client's retries: connecting, and transient failures of its operations, with waits of 2, 4, 8,
-16, then 30 seconds. They used Polly 8 through its v7-style API (`Policy.Handle`, `RetryPolicy`, `AsyncRetryPolicy`),
-not its v8 resilience pipelines (`IgniteManager`'s retry policies, `src/AspNetCore.Ignite/IgniteManager.cs`), and Polly was
+ADR-0020 records the client's retries: connecting, and transient failures of its operations, with waits of 2, 4, 8, 16,
+then 30 seconds. They used Polly 8 through its v7-style API (`Policy.Handle`, `RetryPolicy`, `AsyncRetryPolicy`), not
+its v8 resilience pipelines (`IgniteManager`'s retry policies, `src/AspNetCore.Ignite/IgniteManager.cs`), and Polly was
 the library's only dependency beyond Apache.Ignite and Microsoft.Extensions. The use is small: a fixed number of
 attempts, a delay function and a transient-error predicate, synchronous and asynchronous. (Repository audit, finding 8;
 existing-system map, Risk 18.)
@@ -81,7 +81,9 @@ connection, cancellation); the helper's unit tests (`Retry_RetriesTransientFailu
 
 Independent of the Apache Ignite version.
 
-Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's.
+Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before
+acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the
+maintainer's.
 
 ## Sources
 

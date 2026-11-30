@@ -56,6 +56,34 @@ public sealed class IgniteClientOptionsTests
         Assert.True(options.SslCheckCertificateRevocation);
     }
 
+    [Theory]
+    [InlineData("ASPNETCORE_IGNITE_USE_SSL", "1")]
+    [InlineData("ASPNETCORE_IGNITE_ENABLE_CLUSTER_DISCOVERY", "no")]
+    [InlineData("ASPNETCORE_IGNITE_SSL_SKIP_SERVER_CERTIFICATE_VALIDATION", "yes")]
+    [InlineData("ASPNETCORE_IGNITE_SSL_CHECK_CERTIFICATE_REVOCATION", "0")]
+    public void ApplyConfigurationKeys_RejectsAnInvalidBoolean_NamingTheSetting(string key, string value)
+    {
+        IgniteClientOptions options = new();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            options.ApplyConfigurationKeys(Configuration(new Dictionary<string, string?> { [key] = value, }))
+        );
+
+        Assert.Contains(key, ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ApplyConfigurationKeys_KeepsTheValueOfAnEmptyBoolean()
+    {
+        IgniteClientOptions options = new();
+
+        options.ApplyConfigurationKeys(
+            Configuration(new Dictionary<string, string?> { ["ASPNETCORE_IGNITE_ENABLE_CLUSTER_DISCOVERY"] = "", })
+        );
+
+        Assert.True(options.EnableClusterDiscovery);
+    }
+
     [Fact]
     public void AddIgnite_ConfiguresFromFlatKeysThenDelegate_WithoutConnecting()
     {

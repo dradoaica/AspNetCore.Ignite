@@ -62,6 +62,9 @@ A copy pulled before that date still fails that way; pulling the tag again gets 
   `GetOrCreateCacheClientAsync` and `DestroyCacheAsync`.
 * The library no longer depends on Polly: it retries on its own, as before. Applications that used Polly only through
   it must reference it themselves.
+* The client's true/false settings (`ASPNETCORE_IGNITE_USE_SSL`, `…_ENABLE_CLUSTER_DISCOVERY` and the two
+  `…_SSL_*` ones) take only `true` or `false`: another value (e.g., `1` or `yes`) used to be ignored without a word, and
+  now fails when the options are first read, naming the setting.
 * The client validates the server certificate by default (`ASPNETCORE_IGNITE_SSL_SKIP_SERVER_CERTIFICATE_VALIDATION`
   to opt out).
 * `Cache.EnablePlatformCache` is off by default, and `IIgniteManager` (a thin client, which cannot configure a platform

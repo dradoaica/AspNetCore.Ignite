@@ -17,14 +17,16 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-With authentication, Ignite's `ignite` user starts with the password `ignite`. The server makes
-`IGNITE_USER_PASSWORD` its password after activation: it connects as a thin client to its own connector only
-(loopback, or an address of this machine), and runs `ALTER USER` through a temporary cache; it tries the most likely
-current password first, with `IGNITE_USER_PREVIOUS_PASSWORD` for rotation (`src/AspNetCore.IgniteServer/IgniteUserPasswordManager.cs:38-110`,
-`:112-177`). A password that cannot be applied stops the server with exit code 1 (`ClusterActivator.ActivateAsync`), and
-the server keeps no SQL query history by default, so that the `ALTER USER` statement does not stay readable.
+With authentication, Ignite's `ignite` user starts with the password `ignite`. The server makes `IGNITE_USER_PASSWORD`
+its password after activation: it connects as a thin client to its own connector only (loopback, or an address of this
+machine), and runs `ALTER USER` through a temporary cache; it tries the most likely current password first, with
+`IGNITE_USER_PREVIOUS_PASSWORD` for rotation (`IgniteUserPasswordManager.Apply`,
+`IgniteUserPasswordManager.GetThinClientEndpoint`). A password that cannot be applied stops the server with exit code 1
+(`ClusterActivator.ActivateAsync`), and the server keeps no SQL query history by default, so that the `ALTER USER`
+statement does not stay readable.
 
-This record documents a decision the code already embodies (existing-system map, D10); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D10); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 

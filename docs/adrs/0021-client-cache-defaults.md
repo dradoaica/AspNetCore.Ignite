@@ -19,10 +19,11 @@ superseded-by: ""
 
 `GetOrCreateCacheClient` (and `GetOrCreateCache` for thick clients) creates PARTITIONED caches with one
 backup, a `QueryEntity` from the key and value types, and puts every cache of the same value type into one cache group
-named after the type without assembly versions (`src/AspNetCore.Ignite/CacheFactory.cs:93-108`, `:142-163`,
-`src/AspNetCore.Ignite/Options/IgniteCacheOptions.cs:6-21`). Platform caches are opt-in and refused for thin clients.
+named after the type without assembly versions (`CacheFactory.GetOrCreateCache`, `CacheFactory.GetOrCreateCacheClient`,
+`CacheFactory.GetGroupName`, `IgniteCacheOptions`). Platform caches are opt-in and refused for thin clients.
 
-This record documents a decision the code already embodies (existing-system map, D21); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D21); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 
@@ -39,7 +40,7 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
 * Good, because survives the loss of one node
 * Good, because fewer partitions with many caches of one type
 * Bad, because caches of one group share partition maps and partitions (Ignite documentation, Cache Groups), so they are distributed, exchanged and stored together; the documentation does not say whether a rebalance of one moves the others
-* Bad, because the defaults are durable: an existing cache keeps its group and backups, and the 2.19.0 group naming change puts new caches of some generic types in another group (`docs/upgrading.md:74-75`)
+* Bad, because the defaults are durable: an existing cache keeps its group and backups, and the 2.19.0 group naming change puts new caches of some generic types in another group (Client library in `docs/upgrading.md`)
 
 ### Confirmation
 

@@ -31,7 +31,8 @@ with the defaults below. A thick client is a client node: it joins the cluster t
 ports, which the Helm chart's NetworkPolicy admits from the release's pods only (see [Kubernetes](kubernetes.md)).
 
 The options (`IgniteClientOptions`), each with the flat setting (e.g., an environment variable) that also sets it, where
-there is one:
+there is one. A true/false setting takes only `true` or `false` (in any case), or nothing; another value (e.g., `1`)
+fails when the options are first read, with the setting named:
 
 - `Endpoints` (setting `ASPNETCORE_IGNITE_ENDPOINT`, default `127.0.0.1`): Thin client endpoints (comma-separated).
   The endpoints of a configuration section replace those of the setting rather than being added to them.

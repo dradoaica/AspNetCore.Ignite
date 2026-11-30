@@ -17,13 +17,14 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-Base images are pinned by digest (`Dockerfile:1-6`), GitHub Actions by commit SHA
-(`.github/dependabot.yml:53-54`), NuGet versions centrally (`Directory.Packages.props`), Java jars and the TLC jar by
+Base images are pinned by digest (`Dockerfile`), GitHub Actions by commit SHA
+(`.github/dependabot.yml`), NuGet versions centrally (`Directory.Packages.props`), Java jars and the TLC jar by
 SHA-256. CI treats warnings as errors, fails on high or critical NuGet advisories and on critical image
 vulnerabilities with a fix (Trivy), fails when the unit tests cover less than 78% of the lines of `src/`
 (`scripts/ci/check-coverage.sh`), and releases attach SBOM and provenance.
 
-This record documents a decision the code already embodies (existing-system map, D26); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D26); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 

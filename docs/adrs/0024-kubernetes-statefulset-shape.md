@@ -22,12 +22,13 @@ id (the pod name), a storage volume at `/app/work` and a WAL volume at `/wal`, a
 PodDisruptionBudget of one unavailable pod, and pods spread across Kubernetes nodes (chart `values.yaml` and
 `templates/stateful-set.yaml` in the helm-charts repository; `docs/kubernetes.md`).
 
-This record documents a decision the code already embodies (existing-system map, D24); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D24); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 
 * StatefulSet, parallel pods, separate storage and WAL volumes, PDB maxUnavailable 1
-* StatefulSet with ordered pod management and one volume (as up to chart 2.18.x, `docs/upgrading.md:80-129`)
+* StatefulSet with ordered pod management and one volume (as up to chart 2.18.x, Helm chart in `docs/upgrading.md`)
 * A Deployment without stable identities
 
 ## Decision Outcome

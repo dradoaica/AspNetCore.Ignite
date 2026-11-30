@@ -20,11 +20,12 @@ superseded-by: ""
 Nodes must find each other. Without settings, a node is its own static discovery endpoint
 (`USE_TCP_DISCOVERY_STATIC_IP_FINDER=true`); `CLUSTER_ENDPOINTS` lists others. With
 `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` and neither endpoints nor `SPI_PORT`, the Spring template's Kubernetes IP
-finder reads the endpoints of a headless Service (`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:109-114`,
-`src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:401-439`, `src/AspNetCore.IgniteServer/config/spring-config.xml:34-47`). Multicast is refused
-(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:214-225`).
+finder reads the endpoints of a headless Service (`IgniteServerSettings.UsesKubernetesDiscovery`,
+`IgniteConfigurationFactory.ApplyDiscovery`, `discoverySpi` in `src/AspNetCore.IgniteServer/config/spring-config.xml`).
+Multicast is refused (`IgniteServerSettings.ValidateCluster`).
 
-This record documents a decision the code already embodies (existing-system map, D8); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D8); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 
@@ -42,17 +43,18 @@ pods, so it is refused.
 
 * Good, because works outside Kubernetes with no API access
 * Good, because misconfigured Kubernetes discovery fails at start, not silently
-* Bad, because pods without the Kubernetes settings form one-node clusters (`docs/kubernetes.md:6-9`)
-* Bad, because Kubernetes discovery needs a Role to read endpoints, an API that Kubernetes deprecates (`docs/kubernetes.md:100-104`)
+* Bad, because pods without the Kubernetes settings form one-node clusters (`docs/kubernetes.md`)
+* Bad, because Kubernetes discovery needs a Role to read endpoints, an API that Kubernetes deprecates (Endpoints API in `docs/kubernetes.md`)
 
 ### Confirmation
 
 Settings and configuration factory unit tests; the chart job runs a two-node cluster with Kubernetes
-discovery in kind (`.github/workflows/tests.yml:223-288`).
+discovery in kind (job `chart` of `.github/workflows/tests.yml`).
 
 ## More Information
 
-Open: the Kubernetes IP finder reads the Endpoints API, which Kubernetes deprecates; to revisit with Ignite upgrades (`docs/kubernetes.md:100-104`; existing-system map, Risk 8).
+Open: the Kubernetes IP finder reads the Endpoints API, which Kubernetes deprecates; to revisit with Ignite upgrades
+(Endpoints API in `docs/kubernetes.md`; existing-system map, Risk 8).
 
 ## Sources
 

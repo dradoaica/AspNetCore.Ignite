@@ -17,12 +17,13 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-The `aspnetcore-ignite-server` chart lives in the maintainer's helm-charts repository (`README.md:27-28`).
+The `aspnetcore-ignite-server` chart lives in the maintainer's helm-charts repository (Documentation in `README.md`).
 This repository's CI tests the chart of the branch of the same name (else `main`), checks that its `appVersion` equals
 the server version, and a patch release opens a pull request that moves the chart to the new image
-(`.github/workflows/tests.yml:223-288`, `scripts/ci/check-paired-versions.sh`, `scripts/ci/bump-chart.sh`).
+(job `chart` of `.github/workflows/tests.yml`, `scripts/ci/check-paired-versions.sh`, `scripts/ci/bump-chart.sh`).
 
-This record documents a decision the code already embodies (existing-system map, D23); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D23); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 

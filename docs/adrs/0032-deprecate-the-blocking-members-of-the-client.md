@@ -18,9 +18,9 @@ superseded-by: ""
 ## Context and Problem Statement
 
 `IIgniteManager.Client`, `GetOrCreateCacheClient` and `DestroyCache` blocked the calling thread on the shared connection
-attempt (`src/AspNetCore.Ignite/IgniteManager.cs`, `GetIgniteClient`), for up to about 90 seconds by default while the cluster is
-unreachable (`docs/client.md`). In an ASP.NET Core application that starts before the cluster, every request that uses
-them holds a thread-pool thread that long, and the pool can run dry. `GetClientAsync` and
+attempt (`src/AspNetCore.Ignite/IgniteManager.cs`, `GetIgniteClient`), for up to about 90 seconds by default while the
+cluster is unreachable (`docs/client.md`). In an ASP.NET Core application that starts before the cluster, every request
+that uses them holds a thread-pool thread that long, and the pool can run dry. `GetClientAsync` and
 `GetOrCreateCacheClientAsync` exist; `DestroyCache` has no async counterpart. (Repository audit, finding 7.)
 
 ## Decision Drivers
@@ -87,7 +87,9 @@ the integration tests use the async members.
 
 Independent of the Apache Ignite version.
 
-Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's.
+Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before
+acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the
+maintainer's.
 
 ## Sources
 

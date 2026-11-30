@@ -17,16 +17,18 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-A node stopping in Kubernetes must not lose the only copy of its partitions. The Spring template sets
-Ignite's `GRACEFUL` shutdown policy (`src/AspNetCore.IgniteServer/config/spring-config.xml:26`), which waits until other nodes hold copies, within
-`GRACEFUL_STOP_TIMEOUT_IN_SECONDS`. The cluster's last server node deactivates the cluster first and stops at once
-(`src/AspNetCore.IgniteServer/ClusterActivator.cs:104-157`). The JVM ignores signals (`-Xrs`), so the .NET host handles SIGTERM
-(`src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:24-28`, `src/AspNetCore.IgniteServer/Program.cs:22-37`). The process exits `0` after a graceful stop, `1` after a
-failure (a password that cannot be applied included), `2` when the stop was not graceful (`src/AspNetCore.IgniteServer/ServerExit.cs`). On a critical
-failure (e.g., a full data region), Ignite's own failure handler halts the JVM, and so the process, with exit code 130,
-before the server can set its code (`docs/configuration.md`, Exit codes).
+A node stopping in Kubernetes must not lose the only copy of its partitions. The Spring template sets Ignite's
+`GRACEFUL` shutdown policy (`shutdownPolicy` in `src/AspNetCore.IgniteServer/config/spring-config.xml`), which waits
+until other nodes hold copies, within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`. The cluster's last server node deactivates the
+cluster first and stops at once (`ClusterActivator.DeactivateIfLastServerNode`). The JVM ignores signals (`-Xrs`), so
+the .NET host handles SIGTERM (`IgniteConfigurationFactory.ReduceSignalUsageJvmOption`, the `SIGTERM` registration in
+`src/AspNetCore.IgniteServer/Program.cs`). The process exits `0` after a graceful stop, `1` after a failure (a password
+that cannot be applied included), `2` when the stop was not graceful (`src/AspNetCore.IgniteServer/ServerExit.cs`). On a
+critical failure (e.g., a full data region), Ignite's own failure handler halts the JVM, and so the process, with exit
+code 130, before the server can set its code (`docs/configuration.md`, Exit codes).
 
-This record documents a decision the code already embodies (existing-system map, D12); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D12); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 

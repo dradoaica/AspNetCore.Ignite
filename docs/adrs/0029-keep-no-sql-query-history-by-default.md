@@ -21,7 +21,7 @@ The node that applies a new `IGNITE_USER_PASSWORD` runs `ALTER USER … WITH PAS
 node's recent SQL queries, statement text included, in `SYS.SQL_QUERIES_HISTORY`, which every authenticated user can
 read, until the node restarts (`docs/configuration.md`, Authentication). `SQL_QUERY_HISTORY_SIZE` was unset by default,
 so the server kept Ignite's default of 1000 queries
-(`src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:91-92`). The Helm chart already set it to 0; Docker and
+(`IgniteConfigurationFactory.Create`). The Helm chart already set it to 0; Docker and
 other deployments of the image did not. Should the server's default change? (Repository audit, finding 3;
 existing-system map, Risk 12.)
 
@@ -78,7 +78,9 @@ The unit tests `SqlQueryHistorySize_IsZeroByDefault_EmptyForIgnitesDefault_AndNo
 
 Independent of the Apache Ignite version. The chart sets the same value already (its `sqlQueryHistorySize: 0`).
 
-Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's.
+Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before
+acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the
+maintainer's.
 
 ## Sources
 

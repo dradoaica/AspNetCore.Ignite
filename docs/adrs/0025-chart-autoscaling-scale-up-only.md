@@ -21,7 +21,8 @@ The chart can create a HorizontalPodAutoscaler (off by default). It scales up on
 on CPU only, by one pod per 10 minutes by default, and refuses a memory target, because the JVM pre-touches its heap
 (chart `templates/horizontal-pod-autoscaler.yaml` and `values.yaml` in the helm-charts repository).
 
-This record documents a decision the code already embodies (existing-system map, D25); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D25); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 

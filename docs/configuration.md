@@ -23,12 +23,17 @@ given as an environment variable.
 
 The default configuration uses the default parameters of the Ignite environment. A configuration file (`-ConfigFile`,
 Ignite.NET XML) is applied over it: the properties the file sets override the defaults, the others (JVM options,
-timeouts, event types, ...) stay; a nested element (e.g., `dataStorageConfiguration`) replaces the default
-one as a whole. Use it for caches, binary, SQL or transaction configuration, etc. `PEER_ASSEMBLY_LOADING` always decides
-peer assembly loading. The JVM options and event types the server needs stay even when the file sets `jvmOptions` or
-`includedEventTypes`: the `--add-opens` options of Java 17, `-Xrs`, and the discovery and rebalancing events, which
-readiness and the reset of lost partitions depend on. There are two predefined configuration files available in `config`
-folder:
+timeouts, event types, ...) stay; a nested element (e.g., `dataStorageConfiguration`) replaces the default one as a
+whole. Use it for caches, binary, SQL or transaction configuration, etc. The settings are applied after the file, so a
+setting with a default replaces what the file sets for the same property; set these as settings, not in the file:
+`DEFAULT_ON_HEAP_MEMORY` (`jvmInitialMemoryMb`, `jvmMaxMemoryMb`), `DEFAULT_OFF_HEAP_MEMORY` and `PAGE_EVICTION_MODE`
+(the default data region), `ENABLE_OFF_HEAP_METRICS`, the `METRICS_*` frequencies, `SQL_QUERY_HISTORY_SIZE` (empty keeps
+the file's value), `ENABLE_AUTHENTICATION` (on by default; it only ever turns authentication, and with it persistence,
+on), `PEER_ASSEMBLY_LOADING`, `USE_SSL` (when on), and the static discovery (unless the node uses Kubernetes discovery).
+The settings that apply only when set (e.g., the timeouts and thread pools below) leave the file's value. The JVM
+options and event types the server needs stay even when the file sets `jvmOptions` or `includedEventTypes`: the
+`--add-opens` options of Java 17, `-Xrs`, and the discovery and rebalancing events, which readiness and the reset of
+lost partitions depend on. There are two predefined configuration files available in `config` folder:
 
 * `default-config.xml` - this is minimal configuration for running memory only Ignite server.
 * `persistent-config.xml` - this is minimal configuration for running persistent Ignite server.

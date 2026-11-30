@@ -17,12 +17,14 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-A persistent Ignite 2 cluster starts inactive and records its baseline at first activation. The server
-activates the cluster itself once `ACTIVATION_MIN_SERVER_NODES` server nodes have joined (at once in memory, or after
-its last node restarted), then turns on baseline auto-adjust after `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS`: 300 s
-with persistence, 30 s without (`src/AspNetCore.IgniteServer/ClusterActivator.cs:47-102`, `:200-223`, `src/AspNetCore.IgniteServer/IgniteServerSettings.cs:245-250`).
+A persistent Ignite 2 cluster starts inactive and records its baseline at first activation. The server activates the
+cluster itself once `ACTIVATION_MIN_SERVER_NODES` server nodes have joined (at once in memory, or after its last node
+restarted), then turns on baseline auto-adjust after `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS`: 300 s with persistence,
+30 s without (`ClusterActivator.ActivateAsync`, `ClusterActivator.WaitForServerNodes`,
+`IgniteServerSettings.GetBaselineAutoAdjustTimeout`).
 
-This record documents a decision the code already embodies (existing-system map, D13); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D13); it changes nothing. Accepting it
+makes the decision binding, so that a later change to it needs a superseding record.
 
 ## Considered Options
 
