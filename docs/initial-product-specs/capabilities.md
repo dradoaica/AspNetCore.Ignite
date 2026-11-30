@@ -1,30 +1,10 @@
 # Capabilities as built: AspNetCore.Ignite
 
-- **Commit:** d4b3e1e86329d189b0d373e4c7f6750201cc00cf (branch `release/2.19.0`), the commit of
+- **Commit:** e8e7cf30a72f312bba1accc737d12857a8a4a8ad (branch `release/2.19.0`), the commit of
   [existing-system-map.md](existing-system-map.md)
 - **Date:** 2026-11-30
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
 
-## Changed since the recorded commit
-
-Line citations below refer to the recorded commit. Since then, on the same branch (a refresh, step 1 of
-`.agents/commands/cmd-map-existing-code.md`, will move them):
-
-- ADR-0028 (`Proposed`, implemented): a password that cannot be applied stops the server with exit code 1 (Risk 11;
-  the TLA+ spec models it, all four configs hold).
-- ADR-0029 (`Proposed`, implemented): `SQL_QUERY_HISTORY_SIZE` defaults to 0; empty for Ignite's default (Risk 12).
-- ADR-0030 (`Proposed`, implemented in the chart repository's working tree, chart 2.19.4): the chart creates an
-  ingress-only NetworkPolicy by default; `networkPolicy.restrictEgress` restricts egress (Risk 10).
-- ADR-0031 (`Proposed`, implemented): the management port stays open and read-only; `SECURITY.md` and
-  `docs/configuration.md` describe its exposure (Risk 10).
-- ADR-0032 (`Proposed`, implemented): `IIgniteManager.GetOrCreateCacheClient` and `DestroyCache` are obsolete,
-  `DestroyCacheAsync` is new, and `Client`, never released, is removed (Risk 17).
-- ADR-0033 (`Proposed`, implemented): the client library retries without Polly, one dependency less (Risk 18).
-- Audit fixes: a missing `CONFIG_FILE` is a validation error; `DnsUtils` picks the address through a tested method;
-  the JSON config files are no longer watched for changes.
-- Second audit: CI fails below 78% line coverage of `src/` (Risk 23); exit code 130 (Ignite halting the JVM after a
-  critical failure) is documented; `SECURITY.md` warns about heap dumps; thick clients' NetworkPolicy rule is
-  documented; the chart passes an empty `sqlQueryHistorySize` through, so that it keeps meaning Ignite's default.
 
 What the product does today, one capability at a time: how it is used, its defaults and limits, the decision record
 that covers it, and the tests that verify it. This is the baseline that user stories for new work start from; it
@@ -47,8 +27,9 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C2. Configure the node and fail fast on invalid settings
 
 - **What:** 70 flat settings (71 documented, with `OTEL_EXPORTER_OTLP_ENDPOINT`) from `appsettings.json`, the
-  environment or the command line; an Ignite.NET XML `-ConfigFile`; all errors reported together with exit code `1`
-  (`IgniteServerSettings.cs:166-176`).
+  environment or the command line; an Ignite.NET XML `-ConfigFile` (which must exist); all errors reported together
+  with exit code `1`
+  (`IgniteServerSettings.cs:167-179`).
 - **Defaults and limits:** list settings come from one source; JVM options the server needs are always kept
   (`docs/configuration.md:24-34`).
 - **Decisions:** ADR-0005, ADR-0006.
@@ -73,7 +54,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   and WAL-archive paths, WAL mode and compaction; page eviction for in-memory regions
   (`IgniteConfigurationFactory.cs:369-397`).
 - **Defaults and limits:** persistent by default, because authentication is on; data under `/app/work`; memory sizing
-  rules in `docs/configuration.md:306-331`.
+  rules in `docs/configuration.md:318-343`.
 - **Decisions:** ADR-0009.
 - **Verified by:** unit `Authentication_EnablesPersistence`, `Memory_ConfiguresTheDefaultRegionAndTheJvm`,
   `PageEviction_OnlyForInMemoryRegions`; integration persistent scenarios (`LostPersistentPartitions_…`, password
@@ -82,13 +63,14 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C5. Authenticate clients and manage the ignite user's password
 
 - **What:** thin client, JDBC and REST authentication; the node sets `IGNITE_USER_PASSWORD` at every start and rotates
-  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:241-256`).
+  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:252-269`).
 - **Defaults and limits:** on; one user (`ignite`), no per-cache authorization; without a password, the default one
-  stays (warning); a failed change is logged and the node stays ready; the `ALTER USER` statement stays in the SQL
-  history unless `SQL_QUERY_HISTORY_SIZE=0`.
-- **Decisions:** ADR-0009, ADR-0010.
-- **Verified by:** unit `IgniteUserPasswordManagerTests`; integration `DefaultUserPassword_IsChangedOnStartup`,
-  `PasswordRotation_ReplacesThePreviousPassword`, `SqlQueryHistorySize_Zero_KeepsNoHistory`,
+  stays (warning); a password that cannot be applied stops the server with exit code `1`; no SQL history is kept by
+  default (`SQL_QUERY_HISTORY_SIZE=0`), so that the `ALTER USER` statement does not stay readable.
+- **Decisions:** ADR-0009, ADR-0010, ADR-0028, ADR-0029.
+- **Verified by:** unit `IgniteUserPasswordManagerTests`, `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`;
+  integration `DefaultUserPassword_IsChangedOnStartup`, `PasswordRotation_ReplacesThePreviousPassword`,
+  `PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne`, `SqlQueryHistorySize_Zero_KeepsNoHistory`,
   `NodeAttributes_ShowNoSecrets`.
 
 ### C6. Encrypt traffic (TLS)
@@ -96,8 +78,9 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **What:** TLS between nodes (`USE_SSL`) and for thin clients with client certificates (`USE_CLIENT_SSL`,
   `SSL_CLIENT_AUTH`), JKS or PKCS12 stores.
 - **Defaults and limits:** both off; no certificates in the image; nodes are never authenticated, only encrypted and
-  trusted by certificate (`docs/configuration.md:230-239`).
-- **Decisions:** ADR-0019.
+  trusted by certificate (`docs/configuration.md:240-250`); the Helm chart's NetworkPolicy, on by default, admits the
+  discovery and communication ports from the release's pods only (`docs/kubernetes.md`).
+- **Decisions:** ADR-0019, ADR-0030.
 - **Verified by:** unit `ClientSsl_WithoutClientAuth_NeedsNoClientCertificate`,
   `SpringExpressions_AreRejectedInTheSpringConfiguration`;
   integration `ClientCertificate_IsRequired_ServerCertificateIsValidated_AndRotationRestartsTheNode`.
@@ -105,7 +88,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C7. Rotate certificates without manual restarts
 
 - **What:** renewed store or client-certificate files (e.g., a mounted Secret) restart the node gracefully after a
-  10 s debounce plus random jitter (`docs/configuration.md:258-272`).
+  10 s debounce plus random jitter (`docs/configuration.md:270-284`).
 - **Defaults and limits:** on with SSL (`RESTART_ON_SSL_FILE_CHANGE`); jitter up to 60 s; a restart that cannot stop
   gracefully exits with `1`; overlapping restarts are possible.
 - **Decisions:** ADR-0011.
@@ -115,7 +98,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C8. Activate the cluster and manage the baseline
 
 - **What:** automatic activation once `ACTIVATION_MIN_SERVER_NODES` server nodes joined; baseline auto-adjust; the
-  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:286-304`).
+  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:298-316`).
 - **Defaults and limits:** minimum 1; auto-adjust 300 s persistent, 30 s in memory; a persistent node that never
   returns must be removed from the baseline by hand (`docs/kubernetes.md`).
 - **Decisions:** ADR-0013, ADR-0012.
@@ -135,7 +118,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C10. Report readiness only once a node holds its data
 
 - **What:** `/health/readiness` and `node_ready` wait until a started node is in the baseline and has rebalanced, so
-  rolling restarts keep copies (`docs/configuration.md:83-86`).
+  rolling restarts keep copies (`docs/configuration.md:89-92`).
 - **Defaults and limits:** on (`READY_WHEN_REBALANCED`); at most 600 s.
 - **Decisions:** ADR-0017.
 - **Verified by:** unit `RebalanceTrackerTests`; integration `JoiningNode_RebalancesBeforeItIsReady`.
@@ -143,17 +126,17 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C11. Expose health and metrics
 
 - **What:** startup, liveness and readiness probes and Prometheus metrics on port 9464; optional OTLP push; alert rules
-  documented (`docs/kubernetes.md:65-97`).
+  documented (`docs/kubernetes.md:89-121`).
 - **Defaults and limits:** on (`MANAGEMENT_ENABLED`); plain HTTP without authentication; per-cache series can be
   turned off (`METRICS_PER_CACHE`).
-- **Decisions:** ADR-0016.
+- **Decisions:** ADR-0016, ADR-0031.
 - **Verified by:** unit `IgniteNodeMetricsTests`, `IgniteNodeHealthCheckTests`; integration
   `ManagementEndpoints_ReportHealthAndMetrics`, `Metrics_ArePushedToAnOpenTelemetryCollector`.
 
 ### C12. Stop gracefully with meaningful exit codes
 
 - **What:** SIGTERM stops the node with Ignite's GRACEFUL policy within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`; exit codes
-  0, 1, 2 (`public-contracts.md` § 3).
+  0, 1, 2, and 130 when Ignite's failure handler halts the JVM after a critical failure (`public-contracts.md` § 3).
 - **Defaults and limits:** 20 s graceful, 30 s shutdown (the chart uses 240 and 270); stopping a whole cluster needs a
   deactivation first.
 - **Decisions:** ADR-0012, ADR-0015.
@@ -163,7 +146,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C13. Operate the cluster with the control utility
 
 - **What:** `control.sh` in the image for state, baseline, caches and snapshots, with the node's credentials
-  (`docs/configuration.md:201-221`).
+  (`docs/configuration.md:212-232`).
 - **Defaults and limits:** its own JVM (up to 256 MB); snapshots stay on the data volume until copied elsewhere;
   restore only into caches that do not exist.
 - **Decisions:** none specific (Inferred: part of ADR-0007, which brings the module).
@@ -173,7 +156,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 - **What:** extra Spring beans and `IgniteConfiguration` properties (`SPRING_EXTRA_*`), SQL schemas, Java peer class
   loading, .NET peer assembly loading, REST and the TCP binary protocol, extra JVM options and classpath, timeouts and
-  thread pools (`docs/configuration.md:91-110`, `:154-176`).
+  thread pools (`docs/configuration.md:97-118`, `:162-180`).
 - **Defaults and limits:** REST and peer loading off; the .NET configuration wins for the properties it sets; these
   inputs are trusted (they can run code).
 - **Decisions:** ADR-0005, ADR-0019.
@@ -193,23 +176,26 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### L1. Register an Ignite client in an ASP.NET Core application
 
 - **What:** `services.AddIgnite()` with flat `ASPNETCORE_IGNITE_*` keys, a configuration section and/or code;
-  `IIgniteManager` for the thin client and caches (`docs/client.md:13-29`).
+  `IIgniteManager` for the thin client and caches (`GetClientAsync`, `GetOrCreateCacheClientAsync`,
+  `DestroyCacheAsync`) (`docs/client.md:13-31`).
 - **Defaults and limits:** endpoint `127.0.0.1`; cluster discovery (partition awareness) on; .NET 10 only.
-- **Decisions:** ADR-0003, ADR-0020.
+- **Decisions:** ADR-0003, ADR-0020, ADR-0032.
 - **Verified by:** unit `IgniteClientOptionsTests`; integration `IgniteManager_CreatesUsesAndDestroysCaches`.
 
 ### L2. Connect resiliently
 
 - **What:** connection on first use, shared by concurrent callers; retries of connecting, of transient failures and of
-  reads; async members that never block a thread.
-- **Defaults and limits:** 6 connect retries (about 90 s), 3 operation retries, 5 read retries; the synchronous members
-  block while connecting.
-- **Decisions:** ADR-0020.
-- **Verified by:** unit `IgniteManagerTests`.
+  reads, by the library's own retry helpers; async members that never block a thread.
+- **Defaults and limits:** 6 connect retries (about 90 s), 3 operation retries, 5 read retries; the obsolete blocking
+  members (`GetOrCreateCacheClient`, `DestroyCache`) block while connecting, until their removal in the next major
+  version.
+- **Decisions:** ADR-0020, ADR-0032, ADR-0033.
+- **Verified by:** unit `IgniteManagerTests` (including the retry helpers).
 
 ### L3. Create caches with safe defaults
 
-- **What:** `GetOrCreateCacheClient(Async)` and, for thick clients and server nodes, `CacheFactory.GetOrCreateCache`.
+- **What:** `GetOrCreateCacheClientAsync` (and the obsolete `GetOrCreateCacheClient`) and, for thick clients and
+  server nodes, `CacheFactory.GetOrCreateCache`.
 - **Defaults and limits:** partitioned, 1 backup, SQL query entity, one cache group per value type; platform caches
   only through thick clients or server nodes.
 - **Decisions:** ADR-0021.
@@ -232,19 +218,20 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### R1. Released artifacts
 
 - **What:** a GitHub release publishes the multi-platform image to GHCR and the NuGet package, under one version, with
-  floating image tags moved only forward (`docs/development.md:63-79`).
+  floating image tags moved only forward (`docs/development.md:64-80`).
 - **Decisions:** ADR-0022, ADR-0026.
 - **Verified by:** release dry run; `scripts/ci/test-release-tags.sh` in every build.
 
 ### R2. Deploy on Kubernetes with the Helm chart
 
-- **What:** StatefulSet with Kubernetes discovery, storage and WAL volumes, probes, PDB, optional NetworkPolicy,
+- **What:** StatefulSet with Kubernetes discovery, storage and WAL volumes, probes, PDB, NetworkPolicy,
   scale-up-only autoscaler, REST Ingress, `helm test` (`docs/kubernetes.md`).
-- **Defaults and limits:** one replica; persistence on; NetworkPolicy and SSL off; refuses rolling upgrades across
-  Ignite minor versions.
-- **Decisions:** ADR-0023, ADR-0024, ADR-0025.
+- **Defaults and limits:** one replica; persistence on; SSL off; an ingress-only NetworkPolicy on (cluster ports for
+  the release's pods only; thick clients need a rule of their own); refuses rolling upgrades across Ignite minor
+  versions.
+- **Decisions:** ADR-0023, ADR-0024, ADR-0025, ADR-0030.
 - **Verified by:** the `chart` job (two-node persistent cluster in kind) and the on-demand `chart-upgrade` job
-  (`.github/workflows/tests.yml:223-399`).
+  (`.github/workflows/tests.yml:228-403`).
 
 ### R3. Upgrade from 2.18.x
 

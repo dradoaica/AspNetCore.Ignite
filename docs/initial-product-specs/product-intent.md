@@ -66,7 +66,7 @@ Question: which of these are guaranteed, and which only happen to work?
 ## 6. Compatibility and deprecation
 
 As built (Inferred – confirm): the version follows Ignite's; breaking changes are listed in `docs/upgrading.md`;
-obsolete client members stay until the next major version (`docs/upgrading.md:65-67`); only the latest release gets
+obsolete client members stay until the next major version (`docs/upgrading.md:76-78`); only the latest release gets
 security fixes (`SECURITY.md:3-16`).
 
 Questions:
@@ -89,20 +89,22 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 | Availability | Clients keep working during a rolling restart | Not measured |
 | Startup | A node is ready within N seconds (without data to rebalance) | Startup probe allows 305 s |
 | Rebalance | A restarted node catches up within N minutes for D GB | Capped at 600 s for readiness |
-| Scale | Up to N nodes and M caches per cluster | Not stated; metric cost grows with caches (map, Risk 19) |
-| Resource use | Memory per node within the sizing formula | `docs/configuration.md:306-331` |
+| Scale | Up to N nodes and M caches per cluster | Not stated; a `/metrics` scrape took 18 ms with 100 caches (ADR-0016) |
+| Resource use | Memory per node within the sizing formula | `docs/configuration.md:318-343` |
 
 **Intent:**
 
 ## 8. Security baseline
 
-As built: authentication on by default; TLS, REST and peer loading off by default; management port unauthenticated;
-warnings instead of refusals (ADR-0009, ADR-0016, ADR-0019; map, Risks 10–12).
+As built: authentication on by default, and a password that cannot be applied stops the server; no SQL history by
+default; TLS, REST and peer loading off by default, with warnings; the charts restrict the cluster ports with a
+NetworkPolicy by default; the management port open and read-only (ADR-0009, ADR-0016, ADR-0019, ADR-0028 to ADR-0031,
+all `Proposed`).
 
 Questions:
 
-- Secure by default, or easy by default with warnings? This decides the open new-decision ADRs: the management port,
-  TLS defaults, a failed password change, and the SQL history default.
+- Secure by default, or easy by default with warnings? The ADRs above choose a middle course (secure defaults that do
+  not need certificates); accepting or changing them answers this.
 - Is a threat model required before the next release (SSDLC Design gate, `.agents/AGENTS.md`)?
 
 **Intent:**
@@ -115,13 +117,13 @@ are documented today (Inferred – confirm which need a runbook):
 | Procedure | Documented in |
 |-----------|---------------|
 | Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md:36-41` |
-| Rotate the ignite user's password | `docs/configuration.md:241-256` |
-| Rotate certificates | `docs/configuration.md:258-272` |
+| Rotate the ignite user's password | `docs/configuration.md:252-269` |
+| Rotate certificates | `docs/configuration.md:270-284` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
-| Take, copy and restore snapshots | `docs/configuration.md:217-221` |
-| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:69-113` |
-| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:120-124` |
-| Size memory and volumes | `docs/configuration.md:306-331`, chart `values.yaml` |
+| Take, copy and restore snapshots | `docs/configuration.md:228-232` |
+| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:80-131` |
+| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:138-142` |
+| Size memory and volumes | `docs/configuration.md:318-343`, chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
 
@@ -130,7 +132,7 @@ Question: are backups (snapshots copied off the volume) the operator's job, or s
 ## 10. Quality gates
 
 As built: warnings are errors in CI; unit and integration tests, the TLA+ model check, Trivy and NuGet audits gate the
-build; the unit tests must cover at least 78% of the lines of `src/` (79.4% measured on 2026-11-30).
+build; the unit tests must cover at least 78% of the lines of `src/` (79.6% measured on 2026-11-30).
 
 Questions: keep 78%, or raise it as coverage grows? Should the chart job, the arm64 integration tests or the upgrade
 test be required for every pull request?
@@ -142,9 +144,10 @@ test be required for every pull request?
 Found in the code and docs (Inferred – confirm each is accepted):
 
 - H2 1.4.197 CVEs, accepted until 2027-05-01 (`.trivyignore:3-7`).
-- REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:107-109`).
-- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:99-103`).
-- The synchronous client members block for up to about 90 s while the cluster is unreachable (`docs/client.md:49-53`).
+- REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:115-117`).
+- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:122-126`).
+- The obsolete blocking client members block for up to about 90 s while the cluster is unreachable, until their
+  removal in the next major version (`docs/client.md:51-56`).
 - In-memory clusters lose the data of departed nodes when lost partitions are reset (ADR-0014).
 
 **Intent:**
@@ -152,7 +155,7 @@ Found in the code and docs (Inferred – confirm each is accepted):
 ## 12. Release and support
 
 As built (Inferred – confirm): releases follow Apache Ignite releases, plus patches; the image comes before the
-package and the chart (`docs/development.md:63-79`); the chart is released from its own repository (ADR-0023).
+package and the chart (`docs/development.md:64-80`); the chart is released from its own repository (ADR-0023).
 
 **Intent:**
 

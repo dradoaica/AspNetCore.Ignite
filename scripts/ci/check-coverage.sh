@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails when the line coverage of a Cobertura report is below a minimum (percent), so that coverage cannot drop
 # unnoticed. The Tests workflow passes the minimum: a little below the coverage measured when the gate was added
-# (79.4% of src/ by the unit tests, 2026-11-30); raise it as coverage grows.
+# (79.6% of src/ by the unit tests, as ReportGenerator computes it in CI, 2026-11-30); raise it as coverage grows.
 #   scripts/ci/check-coverage.sh coverage-report/Cobertura.xml 78
 set -euo pipefail
 report="${1:?usage: check-coverage.sh <cobertura.xml> <minimum-percent>}"
