@@ -40,8 +40,8 @@ set, while keeping the settings an environment-variable contract.
 
 * Good, because every setting is validated in .NET before the JVM starts
 * Good, because Spring-only features (shutdown policy, Kubernetes IP finder, client SSL, extra beans) stay reachable
-* Bad, because two configuration sources with a precedence to understand: .NET wins for what it sets (`docs/configuration.md:93-101`)
-* Bad, because values inserted into XML need guards: XML escaping and refusing `#{` (SpEL) (`src/AspNetCore.IgniteServer/Utils/SpringConfigRenderer.cs:32`, `src/AspNetCore.IgniteServer/IgniteServerSettings.cs:225-240`)
+* Bad, because two configuration sources with a precedence to understand: .NET wins for what it sets (`docs/configuration.md:96-104`)
+* Bad, because values inserted into XML need guards: XML escaping and refusing `#{` (SpEL) (`src/AspNetCore.IgniteServer/Utils/SpringConfigRenderer.cs:32`, `src/AspNetCore.IgniteServer/IgniteServerSettings.cs:228-243`)
 * Bad, because the rendered file can hold keystore passwords, so it is private and deleted after the run (`src/AspNetCore.IgniteServer/Utils/SpringConfigRenderer.cs:50-97`)
 
 ### Confirmation

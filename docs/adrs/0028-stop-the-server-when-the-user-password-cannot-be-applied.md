@@ -17,8 +17,8 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-ADR-0010 records how each node makes `IGNITE_USER_PASSWORD` the password of the `ignite` user. When that fails, the
-server logs an error and goes on, and the node becomes ready:
+ADR-0010 records how each node makes `IGNITE_USER_PASSWORD` the password of the `ignite` user. When that failed, the
+server logged an error and went on, and the node became ready:
 
 * none of the configured, previous or default passwords is accepted, a misconfiguration (the end of
   `IgniteUserPasswordManager.Apply`, `src/AspNetCore.IgniteServer/IgniteUserPasswordManager.cs`);
@@ -26,7 +26,7 @@ server logs an error and goes on, and the node becomes ready:
   caught and logged (`src/AspNetCore.IgniteServer/ClusterActivator.cs`).
 
 Example: a rotation with a wrong `IGNITE_USER_PREVIOUS_PASSWORD`, or a first start whose `ALTER USER` fails, leaves the
-cluster ready with its old password, which can be the well-known default `ignite`. Only a log line tells. What should
+cluster ready with its old password, which can be the well-known default `ignite`; only a log line told. What should
 the server do instead? (Found by the repository audit, finding 2; existing-system map, Risk 11.)
 
 ## Decision Drivers
@@ -61,8 +61,9 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
 
 ### Confirmation
 
-A lifecycle unit test (a password change that fails ends the run with a failure), and an integration test that starts
-a node with a wrong `IGNITE_USER_PREVIOUS_PASSWORD` on a cluster with another password and expects exit code 1. The
+The lifecycle unit test `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`, the integration test
+`PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` (a wrong `IGNITE_USER_PREVIOUS_PASSWORD` on a cluster with
+another password: exit code 1), and the TLA+ spec, whose `Configure` action fails the run (all four configs hold). The
 existing `DefaultUserPassword_IsChangedOnStartup` and `PasswordRotation_ReplacesThePreviousPassword` keep passing.
 
 ## Pros and Cons of the Options
@@ -85,9 +86,7 @@ existing `DefaultUserPassword_IsChangedOnStartup` and `PasswordRotation_Replaces
 
 ## More Information
 
-This changes the behavior that ADR-0010 records ("a failure logged only"). If this record is accepted, ADR-0010 should
-be superseded by a record that keeps the rest of it and points here. Applies to the server and, through it, to the
-chart; it is independent of the Apache Ignite version.
+Applies to the server and, through it, to the chart; independent of the Apache Ignite version.
 
 Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's.
 

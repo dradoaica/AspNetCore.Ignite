@@ -130,10 +130,10 @@ Question: are backups (snapshots copied off the volume) the operator's job, or s
 ## 10. Quality gates
 
 As built: warnings are errors in CI; unit and integration tests, the TLA+ model check, Trivy and NuGet audits gate the
-build; coverage is reported but not enforced (map, Risk 23).
+build; the unit tests must cover at least 78% of the lines of `src/` (79.4% measured on 2026-11-30).
 
-Questions: which coverage threshold, if any? Should the chart job, the arm64 integration tests or the upgrade test be
-required for every pull request?
+Questions: keep 78%, or raise it as coverage grows? Should the chart job, the arm64 integration tests or the upgrade
+test be required for every pull request?
 
 **Intent:**
 

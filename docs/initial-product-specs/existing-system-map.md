@@ -39,6 +39,9 @@ Line citations below refer to the recorded commit. Since then, on the same branc
 - ADR-0033 (`Proposed`, implemented): the client library retries without Polly, one dependency less (Risk 18).
 - Audit fixes: a missing `CONFIG_FILE` is a validation error; `DnsUtils` picks the address through a tested method;
   the JSON config files are no longer watched for changes.
+- Second audit: CI fails below 78% line coverage of `src/` (Risk 23); exit code 130 (Ignite halting the JVM after a
+  critical failure) is documented; `SECURITY.md` warns about heap dumps; thick clients' NetworkPolicy rule is
+  documented; the chart passes an empty `sqlQueryHistorySize` through, so that it keeps meaning Ignite's default.
 
 This map says what exists, not what should be built. It is input data and authorizes no work
 (`docs/initial-product-specs/README.md`).
@@ -467,11 +470,12 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
 9. **Java 17 pinned** (`.github/dependabot.yml:45-47`); 24 `--add-opens` (`config/jvm-add-opens.args`). Inferred: a JVM
    upgrade needs this list revalidated.
 10. **Insecure-by-default transport and unauthenticated management** (see Security), mitigated by warnings in the log
-    and the chart notes, not by defaults; ADR-0030 proposes a NetworkPolicy by default in the chart.
-11. **Failed password change is non-fatal and invisible to readiness** (`ClusterActivator.cs:97-105`); ADR-0028
-    proposes stopping the server with exit code 1.
+    and the chart notes, not by defaults; the chart's
+    NetworkPolicy is on by default since the recorded commit.
+11. **Failed password change is non-fatal and invisible to readiness** (`ClusterActivator.cs:97-105`); resolved since
+    the recorded commit (see Changed since the recorded commit).
 12. **Password in SQL history** after rotation in the image's default configuration (`docs/configuration.md:254-256`);
-    mitigated in the chart (`values.yaml:441-443`); ADR-0029 proposes the same default for the server.
+    mitigated in the chart (`values.yaml:441-443`); resolved since the recorded commit.
 13. **IPv4 assumption**: `-Djava.net.preferIPv4Stack=true` (`IgniteConfigurationFactory.cs:126`), the static
     self-endpoint takes the alphabetically first IPv4 address and throws without one (`Utils/DnsUtils.cs:12-24`), and
     the chart's client Service is IPv4 single-stack (`templates/service.yaml:14-16`).

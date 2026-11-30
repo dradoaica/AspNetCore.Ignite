@@ -20,9 +20,9 @@ superseded-by: ""
 Nodes must find each other. Without settings, a node is its own static discovery endpoint
 (`USE_TCP_DISCOVERY_STATIC_IP_FINDER=true`); `CLUSTER_ENDPOINTS` lists others. With
 `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` and neither endpoints nor `SPI_PORT`, the Spring template's Kubernetes IP
-finder reads the endpoints of a headless Service (`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:108-113`,
+finder reads the endpoints of a headless Service (`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:109-114`,
 `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:401-439`, `src/AspNetCore.IgniteServer/config/spring-config.xml:34-47`). Multicast is refused
-(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:211-222`).
+(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:214-225`).
 
 This record documents a decision the code already embodies (existing-system map, D8); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 
@@ -43,7 +43,7 @@ pods, so it is refused.
 * Good, because works outside Kubernetes with no API access
 * Good, because misconfigured Kubernetes discovery fails at start, not silently
 * Bad, because pods without the Kubernetes settings form one-node clusters (`docs/kubernetes.md:6-9`)
-* Bad, because Kubernetes discovery needs a Role to read endpoints, an API that Kubernetes deprecates (`docs/kubernetes.md:99-103`)
+* Bad, because Kubernetes discovery needs a Role to read endpoints, an API that Kubernetes deprecates (`docs/kubernetes.md:100-104`)
 
 ### Confirmation
 
@@ -52,7 +52,7 @@ discovery in kind (`.github/workflows/tests.yml:223-288`).
 
 ## More Information
 
-Open: the Kubernetes IP finder reads the Endpoints API, which Kubernetes deprecates; to revisit with Ignite upgrades (`docs/kubernetes.md:99-103`; existing-system map, Risk 8).
+Open: the Kubernetes IP finder reads the Endpoints API, which Kubernetes deprecates; to revisit with Ignite upgrades (`docs/kubernetes.md:100-104`; existing-system map, Risk 8).
 
 ## Sources
 

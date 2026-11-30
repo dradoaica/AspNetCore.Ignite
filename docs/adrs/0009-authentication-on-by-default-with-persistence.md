@@ -20,7 +20,7 @@ superseded-by: ""
 Ignite 2 authenticates thin clients, JDBC and REST only when authentication is on, and stores its users
 on disk, so authentication needs a persistent data region. `ENABLE_AUTHENTICATION` defaults to `true`, and the server
 turns persistence on whenever authentication or `PERSISTENCE_ENABLED` is set, never off
-(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:83-84`, `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:375-380`).
+(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:84-85`, `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:375-380`).
 
 This record documents a decision the code already embodies (existing-system map, D9); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 

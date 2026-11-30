@@ -211,6 +211,10 @@ jobs:
           name: coverage
           path: coverage-report
 
+      # after the upload, so that the report of a build that fails here is still there
+      - name: Coverage Gate
+        run: scripts/ci/check-coverage.sh coverage-report/Cobertura.xml 78
+
       - name: Dependency Scan
         run: ./scripts/check-vulnerable-packages.sh AspNetCore.Ignite.slnx
 

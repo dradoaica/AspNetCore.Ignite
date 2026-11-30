@@ -63,6 +63,28 @@ spec:
         - port: 9464
 ```
 
+Thick clients (client nodes, e.g., `IgniteClientFactory.ConnectAsClient` with an `IgniteConfiguration`) join through
+the discovery and communication ports too, so a policy that admits only the cluster's pods there blocks them. With the
+chart, admit them in `networkPolicy.ingress`, which then replaces the default opening of the thin client and
+management ports, so repeat it:
+
+```yaml
+networkPolicy:
+  ingress:
+    # thin clients and monitoring, as by default
+    - ports:
+        - port: 10800
+        - port: 9464
+    # thick clients of the application's pods
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: my-application
+      ports:
+        - port: 47500
+        - port: 47100
+```
+
 ## Alerts
 
 Prometheus rules for the metrics of `/metrics`:

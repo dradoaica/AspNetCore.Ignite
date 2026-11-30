@@ -18,7 +18,7 @@ superseded-by: ""
 ## Context and Problem Statement
 
 ADR-0020 records the client's retries: connecting, and transient failures of its operations, with waits of 2, 4, 8,
-16, then 30 seconds. They use Polly 8 through its v7-style API (`Policy.Handle`, `RetryPolicy`, `AsyncRetryPolicy`),
+16, then 30 seconds. They used Polly 8 through its v7-style API (`Policy.Handle`, `RetryPolicy`, `AsyncRetryPolicy`),
 not its v8 resilience pipelines (`IgniteManager`'s retry policies, `src/AspNetCore.Ignite/IgniteManager.cs`), and Polly was
 the library's only dependency beyond Apache.Ignite and Microsoft.Extensions. The use is small: a fixed number of
 attempts, a delay function and a transient-error predicate, synchronous and asynchronous. (Repository audit, finding 8;
@@ -53,8 +53,10 @@ strategies beyond a counted retry, which a helper of a few dozen lines expresses
 ### Confirmation
 
 `IgniteManagerTests` keep passing unchanged (transient classification, delays, shared connection, no retry of a failed
-connection, cancellation); new unit tests of the helper (number of attempts, no retry of a non-transient error, waits
-from `RetryDelay`); `Polly` is gone from `Directory.Packages.props` and the library's project.
+connection, cancellation); the helper's unit tests (`Retry_RetriesTransientFailures_UpToTheRetryCount`,
+`Retry_ThrowsTheLastFailure_OnceTheRetriesAreUsedUp`, `Retry_DoesNotRetryAFailureThatIsNotTransient`,
+`RetryAsync_RetriesTransientFailures_UpToTheRetryCount`, `RetryAsync_StopsWaitingWhenCancelled`); `Polly` is gone from
+`Directory.Packages.props` and the library's project.
 
 ## Pros and Cons of the Options
 

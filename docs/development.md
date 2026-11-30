@@ -38,7 +38,8 @@ endpoints, the control utility, REST, the shipped configuration files, and the e
 parallel: the tests of one shared node, and those that start clusters of their own. Without Docker, they are skipped
 locally, and fail in CI (`CI=true`) or with a prebuilt image (`IGNITE_SERVER_IMAGE`), so that a broken Docker setup
 cannot pass as a green build.
-CI reports the unit test coverage and the image's vulnerabilities with a fix (Trivy; a critical one fails the build) in
+CI reports the unit test coverage (below 78% of the lines of `src/`, `scripts/ci/check-coverage.sh` fails the build)
+and the image's vulnerabilities with a fix (Trivy; a critical one fails the build) in
 the job summary, and tests the image with its
 [Helm chart](https://github.com/dradoaica/helm-charts/tree/main/charts/aspnetcore-ignite-server): a two-node persistent
 cluster in kind, checked by the chart's probes and `helm test`. The chart is that of the branch of the same name in the

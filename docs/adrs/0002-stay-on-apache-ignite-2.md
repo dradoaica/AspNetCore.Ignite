@@ -40,7 +40,7 @@ tells users at once which Ignite release, data format and client protocol they g
 * Good, because users read the Ignite version from the project version
 * Good, because Dependabot cannot move the package to Ignite 3 by accident
 * Bad, because a project change that is not an Ignite upgrade still has to fit the Ignite version scheme, and a release can wait for an Ignite release (`README.md:10`)
-* Bad, because Ignite 2 constraints stay: H2 1.4.197 (`.trivyignore:3-7`), Jetty 11 for REST (`docs/configuration.md:107-109`)
+* Bad, because Ignite 2 constraints stay: H2 1.4.197 (`.trivyignore:3-7`), Jetty 11 for REST (`docs/configuration.md:112-114`)
 
 ### Confirmation
 
@@ -49,7 +49,7 @@ records the Ignite version and refuses rolling upgrades across Ignite minor vers
 
 ## More Information
 
-Open: the move to Apache Ignite 2.19 needs a full cluster stop, as 2.19 nodes cannot join 2.18 ones (`docs/upgrading.md:120-124`; existing-system map, Risk 3).
+Open: the move to Apache Ignite 2.19 needs a full cluster stop, as 2.19 nodes cannot join 2.18 ones (`docs/upgrading.md:136-140`; existing-system map, Risk 3).
 
 ## Sources
 

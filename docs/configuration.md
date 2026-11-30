@@ -47,8 +47,11 @@ next start activates it again); to stop several nodes at once (e.g., `helm unins
 | `0`       | Stopped gracefully (SIGTERM/CTRL+C).                                                           |
 | `1`       | Invalid arguments or settings, failed start, or the Ignite node stopped unexpectedly.          |
 | `2`       | Stopped, but not within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`: the node stopped with the process. |
+| `130`     | Ignite halted the JVM, and so the process, on a critical failure (e.g., a full data region).   |
 
-A password that cannot be applied (see [Authentication](#authentication)) is a failed start.
+A password that cannot be applied (see [Authentication](#authentication)) is a failed start. Exit code `130` comes from
+Ignite itself: its failure handler halts the JVM on a critical error (e.g., `IgniteOutOfMemoryException` of a data
+region), which ends the process before the server can set its own code.
 
 ## Settings
 

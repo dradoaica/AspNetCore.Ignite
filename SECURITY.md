@@ -68,6 +68,9 @@ any shared or production environment:
 - **Keep REST off** (`REST_ENABLED=false`, the default) unless needed: it is served over plain HTTP.
 - **Set all passwords.** No password is set by default (`IGNITE_USER_PASSWORD`, `SSL_*_PASSWORD`): the default
   `ignite` user then keeps its well-known password `ignite`. Set them via environment variables or Kubernetes secrets.
+- **Mind heap dumps.** A JVM that runs out of memory writes a heap dump, as large as the heap and possibly holding
+  passwords, to `/tmp/heapdump.hprof` (in the Helm chart, an `emptyDir` of the pod). Point it elsewhere with
+  `EXTRA_JVM_OPTS=-XX:HeapDumpPath=<path>`, or turn it off with `EXTRA_JVM_OPTS=-XX:-HeapDumpOnOutOfMemoryError`.
 - **Keep authentication enabled and enable SSL** (`ENABLE_AUTHENTICATION` is on by default; `USE_SSL` and
   `USE_CLIENT_SSL` are off by default).
 - **Restrict network exposure.** The image exposes Ignite discovery/communication ports (`47500`, `47100`), the thin

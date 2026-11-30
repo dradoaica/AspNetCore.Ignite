@@ -19,9 +19,9 @@ superseded-by: ""
 
 The server is configured in containers and by a Helm chart. Its settings are flat keys (e.g.,
 `ENABLE_AUTHENTICATION`), read from `src/AspNetCore.IgniteServer/appsettings.json` (empty as shipped), `src/AspNetCore.IgniteServer/serilog.config.json`, the environment and
-the command line, each overriding the previous (`src/AspNetCore.IgniteServer/Program.cs:43-48`). `IgniteServerSettings` binds 70 keys; with `OTEL_EXPORTER_OTLP_ENDPOINT`, read for the OTLP exporter,
+the command line, each overriding the previous (`src/AspNetCore.IgniteServer/Program.cs:43-49`). `IgniteServerSettings` binds 70 keys; with `OTEL_EXPORTER_OTLP_ENDPOINT`, read for the OTLP exporter,
 `docs/configuration.md` documents 71 settings; all errors are listed before the server exits with `1`
-(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:166-176`).
+(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:167-179`).
 
 This record documents a decision the code already embodies (existing-system map, D6); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
 
@@ -36,7 +36,7 @@ This record documents a decision the code already embodies (existing-system map,
 Chosen option: "Flat keys from appsettings, environment and command line, validated before start",
 because flat environment variables are what Docker and Kubernetes set most easily, validation turns misconfiguration
 into one clear exit code, and a list setting comes from one source only, so sources never merge index by index
-(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:130-163`).
+(`src/AspNetCore.IgniteServer/IgniteServerSettings.cs:131-164`).
 
 ### Consequences
 

@@ -19,8 +19,8 @@ superseded-by: ""
 
 Ignite 2 does not authenticate nodes: any host that reaches the discovery (47500) and communication (47100) ports can
 join the cluster and read its data (`docs/configuration.md`, Network security). Node TLS (`USE_SSL`) is off by default
-and the image ships no certificates (ADR-0019); the chart's NetworkPolicy is off by default too. The only protection by
-default is a warning in the log and in the chart's notes. `docs/kubernetes.md` already recommends a NetworkPolicy that
+and the image ships no certificates (ADR-0019); the chart's NetworkPolicy was off by default too. The only protection by
+default was a warning in the log and in the chart's notes. `docs/kubernetes.md` already recommends a NetworkPolicy that
 admits 47500/47100 from the cluster's own pods only. What should protect these ports by default? (Repository audit,
 finding 5; existing-system map, Risk 10.)
 
@@ -55,12 +55,19 @@ outbound traffic (e.g., to the OTLP collector or extra beans' data sources) is u
 * Bad, because the chart's `networkPolicy` defaults change (`create: true`, ingress only): a chart change in the other
   repository (ADR-0023), released with a note for installations that already define their own policy.
 * Bad, because traffic between nodes stays unencrypted unless `USE_SSL` is set.
+* Bad, because thick clients outside the release (client nodes, e.g., `IgniteClientFactory.ConnectAsClient` with an
+  `IgniteConfiguration`, which `docs/client.md` documents) join through 47500 and 47100 too, so the default policy
+  blocks them: they need a `networkPolicy.ingress` rule, with an example in `docs/kubernetes.md` (the chart's values
+  and `docs/client.md` point to it).
+* Bad, because an installation that already had `networkPolicy.create: true` loses its egress rules unless it sets
+  `networkPolicy.restrictEgress: true` (`docs/upgrading.md`, Helm chart).
 
 ### Confirmation
 
-The chart job (`.github/workflows/tests.yml`, chart) installs with the policy on and passes `helm test`; a test pod
-outside the release cannot reach 47500 (on a network plugin that enforces policies; kind's default plugin does not –
-unverified, please confirm).
+`helm lint`, and `helm template` of the default, of REST with restricted egress, of custom ingress rules and of the
+policy off. The chart job (`.github/workflows/tests.yml`, chart) installs with the policy on and passes `helm test`; a
+test pod outside the release cannot reach 47500 (on a network plugin that enforces policies; whether kind's default
+plugin does is unverified – please confirm).
 
 ## Pros and Cons of the Options
 
@@ -87,8 +94,8 @@ unverified, please confirm).
 
 ## More Information
 
-The management port (9464, repository audit finding 4) is a separate concern, left open; this record keeps 9464
-reachable as today. Independent of the Apache Ignite version.
+The management port (9464) keeps its exposure: reachable from anywhere, as probes and scrapers need. Independent of
+the Apache Ignite version.
 
 Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's.
 

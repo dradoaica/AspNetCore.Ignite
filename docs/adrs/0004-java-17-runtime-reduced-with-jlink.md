@@ -40,6 +40,10 @@ and a jlink runtime keeps only the modules the node uses (`Dockerfile:21-27`).
 * Good, because one tested Java version
 * Bad, because Java 17 is pinned (`.github/dependabot.yml:45-47`); a move needs the module list and `--add-opens` revalidated
 * Bad, because a missing JDK module shows only at run time
+* Bad, because the JVM options write a heap dump as large as the heap to `/tmp/heapdump.hprof` on out-of-memory
+  (`src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:131-134`): it can hold passwords the JVM had in memory,
+  and in the Helm chart it lands on an `emptyDir` without a size limit. `EXTRA_JVM_OPTS` changes the path or turns the
+  dump off (`docs/configuration.md`, Configuring Memory); a size limit smaller than the heap would get the pod evicted; `SECURITY.md` (Mind heap dumps) warns about it
 
 ### Confirmation
 

@@ -19,7 +19,7 @@ superseded-by: ""
 
 Since 2.19.0, node-to-node TLS (`USE_SSL`) and thin-client TLS (`USE_CLIENT_SSL`) are off by default and
 the image has no sample keystores; REST and the TCP binary protocol (`REST_ENABLED`) and peer assembly and class loading
-are off (`docs/upgrading.md:14-19`, `src/AspNetCore.IgniteServer/IgniteServerSettings.cs:76-81`, `:268-270`). The server logs a warning when
+are off (`docs/upgrading.md:14-19`, `src/AspNetCore.IgniteServer/IgniteServerSettings.cs:77-82`, `:271-273`). The server logs a warning when
 `USE_SSL` is off or peer assembly loading is on (`src/AspNetCore.IgniteServer/IgniteServerHostedService.cs:165-191`).
 
 This record documents a decision the code already embodies (existing-system map, D19); it changes nothing. Accepting it makes the decision binding, so that a later change to it needs a superseding record.
@@ -40,17 +40,13 @@ loading (remote code execution between nodes) are attack surface most deployment
 
 * Good, because no publicly known keys in the image
 * Good, because less exposed surface by default
-* Bad, because by default nodes join and clients connect unencrypted, and any host reaching 47500/47100 can join (`docs/configuration.md:230-239`); deployments must enable TLS or restrict the ports
-* Bad, because secure deployment depends on operators heeding warnings (existing-system map, Risk 10)
+* Bad, because by default nodes join and clients connect unencrypted, and any host reaching 47500/47100 can join (`docs/configuration.md:238-247`): the Helm chart restricts those ports with a NetworkPolicy by default; other deployments must enable TLS or restrict them
+* Bad, because outside the chart, secure deployment depends on operators heeding warnings
 
 ### Confirmation
 
 `IgniteServerSettingsTests.Defaults_SecureAndObservable`; integration tests
 `Rest_IsOffByDefault_AndServesRequestsWhenEnabled` and `PeerClassLoading_IsOffByDefault`.
-
-## More Information
-
-Open: whether TLS should stay off by default, or the server refuse to start without it (existing-system map, Risk 10; `docs/initial-product-specs/product-intent.md`, section 8). A change would supersede this record. ADR-0030 proposes a NetworkPolicy by default in the chart instead, which keeps this record's TLS default.
 
 ## Sources
 

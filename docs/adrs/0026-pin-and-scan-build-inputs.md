@@ -40,6 +40,8 @@ run other code with the release secrets, and updates arrive as reviewable pull r
 * Good, because known vulnerabilities fail the build
 * Bad, because Dependabot pull requests to review weekly
 * Bad, because accepted findings need expiring exceptions (`.trivyignore`)
+* Neutral, because the same CI also fails when the unit tests cover less than 78% of the lines of `src/`
+  (`scripts/ci/check-coverage.sh`, set below the 79.4% measured on 2026-11-30), so that coverage cannot drop unnoticed
 
 ### Confirmation
 

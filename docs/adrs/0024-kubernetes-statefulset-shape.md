@@ -27,7 +27,7 @@ This record documents a decision the code already embodies (existing-system map,
 ## Considered Options
 
 * StatefulSet, parallel pods, separate storage and WAL volumes, PDB maxUnavailable 1
-* StatefulSet with ordered pod management and one volume (as up to chart 2.18.x, `docs/upgrading.md:69-113`)
+* StatefulSet with ordered pod management and one volume (as up to chart 2.18.x, `docs/upgrading.md:80-129`)
 * A Deployment without stable identities
 
 ## Decision Outcome

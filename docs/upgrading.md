@@ -121,7 +121,9 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
 * A NetworkPolicy is created by default (`networkPolicy.create`): the discovery and communication ports admit the
   release's pods only, as Ignite 2 does not authenticate nodes; the thin client and management ports (and REST) admit
   everyone unless `networkPolicy.ingress` narrows them. It restricts egress only with `networkPolicy.restrictEgress`: a
-  release that already had `networkPolicy.create` and relies on its egress rules sets `restrictEgress: true`.
+  release that already had `networkPolicy.create` and relies on its egress rules sets `restrictEgress: true`. Thick
+  clients (client nodes) outside the release need a rule of their own for the discovery and communication ports
+  ([Kubernetes](kubernetes.md)).
 * The default `networkPolicy.egress` allows the Kubernetes API server on port 16443 too (MicroK8s, where the nodes did
   not find each other).
 * The autoscaler (`autoscaling.create`) only scales up, on CPU only (`autoscaling.targetMemoryUtilizationPercentage` is

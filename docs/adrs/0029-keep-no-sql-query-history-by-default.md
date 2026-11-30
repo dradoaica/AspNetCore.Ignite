@@ -19,10 +19,10 @@ superseded-by: ""
 
 The node that applies a new `IGNITE_USER_PASSWORD` runs `ALTER USER … WITH PASSWORD '…'` (ADR-0010). Ignite keeps each
 node's recent SQL queries, statement text included, in `SYS.SQL_QUERIES_HISTORY`, which every authenticated user can
-read, until the node restarts (`docs/configuration.md`, Authentication). `SQL_QUERY_HISTORY_SIZE` is unset by default,
-so the server keeps Ignite's default of 1000 queries
-(`src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:91-92`). The Helm chart already sets it to 0; Docker and
-other deployments of the image do not. Should the server's default change? (Repository audit, finding 3;
+read, until the node restarts (`docs/configuration.md`, Authentication). `SQL_QUERY_HISTORY_SIZE` was unset by default,
+so the server kept Ignite's default of 1000 queries
+(`src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs:91-92`). The Helm chart already set it to 0; Docker and
+other deployments of the image did not. Should the server's default change? (Repository audit, finding 3;
 existing-system map, Risk 12.)
 
 ## Decision Drivers
@@ -48,10 +48,13 @@ default, matches the chart, and leaves the history one setting away for those wh
 * Good, because the image and the chart behave the same.
 * Bad, because deployments that read `SYS.SQL_QUERIES_HISTORY` must now set `SQL_QUERY_HISTORY_SIZE`: a changed
   default of the configuration contract (ADR-0006), so `docs/upgrading.md` and the release's change record list it.
+* Neutral, because the chart passes the setting always, an empty `sqlQueryHistorySize` as `SQL_QUERY_HISTORY_SIZE=""`,
+  which the server reads as unset: the chart's empty value keeps meaning Ignite's default (1000), as it documents.
 
 ### Confirmation
 
-A unit test that the default configuration has `SqlQueryHistorySize` 0; the existing integration test
+The unit tests `SqlQueryHistorySize_IsZeroByDefault_EmptyForIgnitesDefault_AndNotNegative` and
+`SqlQueryHistorySize_IsZeroByDefault_AndIgnitesDefaultWhenUnset`; the integration test
 `SqlQueryHistorySize_Zero_KeepsNoHistory`; `docs/configuration.md` states the new default.
 
 ## Pros and Cons of the Options

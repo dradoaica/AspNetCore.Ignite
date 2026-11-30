@@ -22,6 +22,9 @@ Line citations below refer to the recorded commit. Since then, on the same branc
 - ADR-0033 (`Proposed`, implemented): the client library retries without Polly, one dependency less (Risk 18).
 - Audit fixes: a missing `CONFIG_FILE` is a validation error; `DnsUtils` picks the address through a tested method;
   the JSON config files are no longer watched for changes.
+- Second audit: CI fails below 78% line coverage of `src/` (Risk 23); exit code 130 (Ignite halting the JVM after a
+  critical failure) is documented; `SECURITY.md` warns about heap dumps; thick clients' NetworkPolicy rule is
+  documented; the chart passes an empty `sqlQueryHistorySize` through, so that it keeps meaning Ignite's default.
 
 Everything here is observable by users of the image, the chart or the package, and so can break them when it changes.
 This inventory records what exists, with evidence; it authorizes no work and does not say which items are promised to

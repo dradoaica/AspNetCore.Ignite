@@ -27,7 +27,8 @@ The client logs through `Microsoft.Extensions.Logging` (category `Apache.Ignite`
 
 Without dependency injection, `IgniteClientFactory` builds the thin client configuration from the same options
 (`GetIgniteClientConfiguration`) and connects (`ConnectAsClient`, thin or thick), and `CacheFactory` creates caches
-with the defaults below.
+with the defaults below. A thick client is a client node: it joins the cluster through the discovery and communication
+ports, which the Helm chart's NetworkPolicy admits from the release's pods only (see [Kubernetes](kubernetes.md)).
 
 The options (`IgniteClientOptions`), each with the flat setting (e.g., an environment variable) that also sets it, where
 there is one:

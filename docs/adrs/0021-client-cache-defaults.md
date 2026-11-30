@@ -39,7 +39,7 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
 * Good, because survives the loss of one node
 * Good, because fewer partitions with many caches of one type
 * Bad, because caches of one group share partition maps, so a rebalance of one moves them all (unverified – please confirm)
-* Bad, because the defaults are durable: an existing cache keeps its group and backups, and the 2.19.0 group naming change puts new caches of some generic types in another group (`docs/upgrading.md:63-64`)
+* Bad, because the defaults are durable: an existing cache keeps its group and backups, and the 2.19.0 group naming change puts new caches of some generic types in another group (`docs/upgrading.md:74-75`)
 
 ### Confirmation
 

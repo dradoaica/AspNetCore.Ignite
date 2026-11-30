@@ -28,7 +28,7 @@ This record documents a decision the code already embodies (existing-system map,
 ## Considered Options
 
 * Poll the files and restart the node gracefully in the process, with jitter
-* Leave restarts to Kubernetes (e.g., a reloader) (`docs/configuration.md:268-272`)
+* Leave restarts to Kubernetes (e.g., a reloader) (`docs/configuration.md:277-281`)
 * Reload SSL contexts without a restart (unverified – please confirm Ignite 2 support)
 
 ## Decision Outcome

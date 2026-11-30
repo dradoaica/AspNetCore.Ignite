@@ -27,7 +27,7 @@ This record documents a decision the code already embodies (existing-system map,
 ## Considered Options
 
 * Ignite.NET embedded mode: a .NET host starts one node in its own process
-* The Apache Ignite binary distribution or its Java image, configured by Spring XML only (`apacheignite/ignite`, named in `docs/upgrading.md:129-130`)
+* The Apache Ignite binary distribution or its Java image, configured by Spring XML only (`apacheignite/ignite`, named in `docs/upgrading.md:145-146`)
 * A Java host (e.g., Spring Boot) around the Ignite Java API (unverified – please confirm)
 
 ## Decision Outcome
@@ -40,8 +40,8 @@ rotation) in the .NET stack that the client library and its users already use, w
 
 * Good, because the lifecycle, health, metrics and rotation logic is .NET code with unit tests that need no JVM (`INodeLauncher` and the fake launcher of the unit tests)
 * Good, because one image and one process per node, as Kubernetes expects
-* Bad, because two runtimes share one process and its memory budget (`docs/configuration.md:306-331`), and the image needs a runtime workaround (`COMPlus_EnableAlternateStackCheck`, `Dockerfile:35-37`)
-* Bad, because Ignite.NET defects reach the server directly (e.g., the baseline workaround of `src/AspNetCore.IgniteServer/ClusterActivator.cs:182-205`)
+* Bad, because two runtimes share one process and its memory budget (`docs/configuration.md:315-340`), and the image needs a runtime workaround (`COMPlus_EnableAlternateStackCheck`, `Dockerfile:35-37`)
+* Bad, because Ignite.NET defects reach the server directly (e.g., the baseline workaround of `src/AspNetCore.IgniteServer/ClusterActivator.cs:175-198`)
 * Bad, because every Ignite upgrade waits for the matching `Apache.Ignite` NuGet package
 
 ### Confirmation
