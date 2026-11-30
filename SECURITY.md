@@ -62,12 +62,11 @@ any shared or production environment:
   your own and never commit private keys.
 - **Secure the cluster ports.** Ignite 2 does not authenticate nodes: anyone reaching the discovery (47500) and
   communication (47100) ports can join the cluster. Enable `USE_SSL` (nodes need a certificate the trust store trusts)
-  and/or restrict these ports, e.g., with a Kubernetes NetworkPolicy (see the README). Keep `PEER_ASSEMBLY_LOADING`
-  off unless every node is trusted: it lets nodes run code on each other.
+  and/or restrict these ports, e.g., with a Kubernetes NetworkPolicy (see [Kubernetes](docs/kubernetes.md)). Keep
+  `PEER_ASSEMBLY_LOADING` off unless every node is trusted: it lets nodes run code on each other.
 - **Keep REST off** (`REST_ENABLED=false`, the default) unless needed: it is served over plain HTTP.
-- **Set all passwords.** `appsettings.json` ships with empty `IGNITE_USER_PASSWORD` and `SSL_*_PASSWORD` settings (the
-  default `ignite` user then keeps its well-known password `ignite`). Set them via environment variables or Kubernetes
-  secrets.
+- **Set all passwords.** No password is set by default (`IGNITE_USER_PASSWORD`, `SSL_*_PASSWORD`): the default
+  `ignite` user then keeps its well-known password `ignite`. Set them via environment variables or Kubernetes secrets.
 - **Keep authentication enabled and enable SSL** (`ENABLE_AUTHENTICATION` is on by default; `USE_SSL` and
   `USE_CLIENT_SSL` are off by default).
 - **Restrict network exposure.** The image exposes Ignite discovery/communication ports (`47500`, `47100`), the thin

@@ -401,3 +401,12 @@ FodyWeavers.xsd
 # TLC (docs/tlaplus): its state directory and the traces of violations
 docs/tlaplus/**/states/
 docs/tlaplus/**/*_TTrace_*
+
+# scripts/ssl/ssl.ps1 output, private keys among it (copy the stores it makes to src/AspNetCore.IgniteServer/config)
+scripts/ssl/*.key
+scripts/ssl/*.pem
+scripts/ssl/*.crt
+scripts/ssl/*.csr
+scripts/ssl/*.jks
+scripts/ssl/*.old
+scripts/ssl/*.attr
