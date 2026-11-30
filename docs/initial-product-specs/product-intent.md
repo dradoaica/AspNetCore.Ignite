@@ -155,7 +155,7 @@ Found in the code and docs (Inferred – confirm each is accepted):
 ## 12. Release and support
 
 As built (Inferred – confirm): releases follow Apache Ignite releases, plus patches; the image comes before the
-package and the chart (`docs/development.md:64-80`); the chart is released from its own repository (ADR-0023).
+package and the chart (`docs/development.md:66-83`); the chart is released from its own repository (ADR-0023).
 
 **Intent:**
 

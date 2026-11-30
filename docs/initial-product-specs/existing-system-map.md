@@ -1,8 +1,8 @@
 # Existing system map: AspNetCore.Ignite
 
-- **Commit:** e8e7cf30a72f312bba1accc737d12857a8a4a8ad (branch `release/2.19.0`); first mapped at
+- **Commit:** 0b377d4b0e9d0a6d41212f18f14a56115e0a9ee0 (branch `release/2.19.0`); first mapped at
   70533d57d3570ec087e3fe0d54ab643376c0c423, then refreshed (step 1 of the command) after each round of changes:
-  ADR-0028 to ADR-0033 and the fixes of two repository audits
+  ADR-0028 to ADR-0033 and the fixes of five repository audits
 - **Helm chart read at:** `dradoaica/helm-charts` local clone, branch `release/2.19.0`, commit
   68bb7d6252527c6a88d60a053a569d18c027ad56 (not fetched: the remote may be newer). Chart paths below are relative to
   that repository and start with `charts/aspnetcore-ignite-server/` unless they start with `templates/`, `values.yaml`
@@ -62,7 +62,7 @@ Paths in this section are under `src/AspNetCore.IgniteServer/` unless stated.
 | Management                              | `Management/*.cs`, `Program.cs:120-179`                 | Health checks and `System.Diagnostics.Metrics` instruments exported to Prometheus and optionally OTLP                          |
 | Logging bridge                          | `Utils/SerilogIgniteLogger.cs:13-57`                    | Ignite (Java and .NET) logs to Serilog, verbatim; Debug and Trace not forwarded (`:44-46`)                                     |
 | `IgniteNodeState`, `ServerExit`         | `IgniteNodeState.cs:7-27`, `ServerExit.cs:9-29`         | What health/metrics read; first-cause-wins exit code                                                                            |
-| Control utility wrapper                 | `control.sh:1-60`                                       | Runs Ignite's `CommandHandler` in its own JVM with the node's credentials from an argument file                                 |
+| Control utility wrapper                 | `control.sh:1-62`                                       | Runs Ignite's `CommandHandler` in its own JVM with the node's credentials from an argument file                                 |
 | Client library                          | `src/AspNetCore.Ignite`                                 | NuGet package `AspNetCore.Ignite`, `net10.0` (`AspNetCore.Ignite.csproj:4-5`)                                                   |
 | JVM / Ignite node                       | in-process                                              | Ignite jars from the `Apache.Ignite` package plus Maven modules in `/app/libs` (`JavaLibs.props:3-9`)                           |
 | Helm chart (other repository)           | `charts/aspnetcore-ignite-server/templates/`            | StatefulSet, two Services, Role, Secrets, ConfigMap, optional NetworkPolicy, PDB, HPA, Ingress, `helm test` pod                 |
@@ -74,12 +74,13 @@ under either. The node's stop is observed through an `ILifecycleHandler` registe
 before `Ignition.Start` returns is seen (`IgniteServerRunner.cs:546-559`).
 
 **Formal model** (`docs/tlaplus/ServerLifecycle/ServerLifecycle.tla`): every action is one `lock (gate)` block, one
-`NodeRun` call or one Ignite call (`:6-12`); threads are Run, Stop, up to two Restart callers, Dispose, one stop task
-per start, and Ignite (`:6-10`). Bounds: at most 1 + restarters runs, one own stop, the node either alone or with other
-server nodes (`:19-26`, `MC*.cfg`). Safety invariants and liveness properties are at `:497-533`; `Allowed` (`:30-36`)
-equals `IgniteServerRunner.AllowedTransitions`, which `tests/AspNetCore.Ignite.UnitTests/DocumentationTests.cs:29-46`
-enforces. All four configs hold, and eight mutations are each caught (`docs/tlaplus/README.md:65-93`). Not modeled:
-baseline, password, rebalancing, `WaitForServerNodes`, time (`docs/tlaplus/README.md:51-63`).
+`NodeRun` call or one Ignite call (`ServerLifecycle.tla:6-12`); threads are Run, Stop, up to two Restart callers,
+Dispose, one stop task per start, and Ignite (`ServerLifecycle.tla:6-10`). Bounds: at most 1 + restarters runs, one own
+stop, the node either alone or with other server nodes (`ServerLifecycle.tla:19-26`, `MC*.cfg`). Safety invariants and
+liveness properties are at `ServerLifecycle.tla:501-537`; `Allowed` (`ServerLifecycle.tla:30-36`) equals
+`IgniteServerRunner.AllowedTransitions`, which `tests/AspNetCore.Ignite.UnitTests/DocumentationTests.cs:29-46` enforces.
+All four configs hold, and eight mutations are each caught (`docs/tlaplus/README.md:65-93`). Not modeled: baseline,
+password, rebalancing, `WaitForServerNodes`, time (`docs/tlaplus/README.md:51-63`).
 
 Inferred: the only hard boundary between the two deliverables is the project reference from the server to the library
 (`AspNetCore.IgniteServer.csproj:54`) and `InternalsVisibleTo AspNetCore.IgniteServer` (`AspNetCore.Ignite.csproj:43`).
@@ -121,10 +122,10 @@ The server reuses the library's `IgniteClientFactory`, `CacheFactory` and `Ignit
 `-OffHeap`, `-OnHeap`, `-PersistenceEnabled`, `-SpiPort`, `-Help`; case-sensitive; invalid arguments exit 1
 (`tests/AspNetCore.Ignite.UnitTests/ServerCommandLineTests.cs:71-79`).
 
-**Control utility** (`control.sh:1-60`, `docs/configuration.md:216-236`): Ignite's `CommandHandler` in a separate JVM
+**Control utility** (`control.sh:1-62`, `docs/configuration.md:216-236`): Ignite's `CommandHandler` in a separate JVM
 (heap up to 256 MB). It passes the node's credentials and, with `USE_CLIENT_SSL`, its stores through a temporary
-argument file rather than the command line (`control.sh:12-52`); without `IGNITE_USER_PASSWORD` it uses the default
-password (`control.sh:44-46`). Snapshots go to `/app/work/snapshots` (`docs/configuration.md:232-236`).
+argument file rather than the command line (`control.sh:12-54`); without `IGNITE_USER_PASSWORD` it uses the default
+password (`control.sh:46-48`). Snapshots go to `/app/work/snapshots` (`docs/configuration.md:232-236`).
 
 **Configuration contract** (`Program.cs:43-49`): `appsettings.json` < `serilog.config.json` < environment < command
 line. `appsettings.json` is `{}` (`src/AspNetCore.IgniteServer/appsettings.json:1`); defaults live in code. List
@@ -156,7 +157,7 @@ failure handler halts the JVM, and so the process, after a critical failure (e.g
 **Files**: templates `config/spring-config.xml` and `config/spring-config-client-with-ssl.xml` (chosen by
 `USE_CLIENT_SSL`, `IgniteServerHostedService.cs:57`); sample `-ConfigFile`s `config/default-config.xml` (empty) and
 `config/persistent-config.xml` (persistence on); `config/jvm-add-opens.args` (Java 17 `--add-opens`, read by the server
-and `control.sh`, `IgniteConfigurationFactory.cs:310-313`, `control.sh:55-57`); `serilog.config.json` (level
+and `control.sh`, `IgniteConfigurationFactory.cs:310-313`, `control.sh:57-59`); `serilog.config.json` (level
 Information, Microsoft at Warning, machine and thread enrichers,
 `src/AspNetCore.IgniteServer/serilog.config.json:1-25`).
 
@@ -225,7 +226,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
   is an `emptyDir` (`templates/stateful-set.yaml:227-230`).
 - **Upgrade data compatibility**: the `chart-upgrade` job writes data through REST on chart 2.18.2 (image 2.18.0),
   recreates the StatefulSet with the old claim name and no WAL volume, and reads the data back
-  (`.github/workflows/tests.yml:294-403`); on demand only (`:23-26`). The documented steps are
+  (`.github/workflows/tests.yml:315-423`); on demand only (`:23-26`). The documented steps are
   `docs/upgrading.md:83-133`.
 
 ## Dependencies and runtimes
@@ -265,13 +266,14 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
   `scripts/ignite-run-inmem.cmd:1-3`.
 - **Image**: multi-stage `Dockerfile` (build on the build platform, runtime for linux/amd64 and linux/arm64,
   `Dockerfile:1-4`); non-root user 1001 (`:49`); Docker `HEALTHCHECK` on `/health/liveness` (`:53-54`).
-- **Unit tests** (`tests/AspNetCore.Ignite.UnitTests`, no Docker, no JVM): 175 test methods in 25 files. Lifecycle
+- **Unit tests** (`tests/AspNetCore.Ignite.UnitTests`, no Docker, no JVM): 177 test methods in 25 files. Lifecycle
   orderings on `FakeNodeLauncher`, whose starts, stops, cluster reads and activations a test can hold back
   (`FakeNodeLauncher.cs:11-17`; `IgniteServerLifecycleTests.cs`: restarts, own stops, stops during start and activation,
-  the TLA+-found restart race at `:403-431`, last-node deactivation waiting for activation at `:433-462`). Settings and
-  validation (`IgniteServerSettingsTests.cs`), configuration factory including that every scalar property Ignite writes
-  to XML is applied from `-ConfigFile` (`IgniteConfigurationFactoryTests.cs:74-100`), listeners, metrics, password
-  endpoint selection (`IgniteUserPasswordManagerTests.cs:42-104`), Kubernetes secret symlink swaps seen by the watcher
+  the TLA+-found restart race at `IgniteServerLifecycleTests.cs:403-431`, last-node deactivation waiting for activation
+  at `IgniteServerLifecycleTests.cs:433-462`). Settings and validation (`IgniteServerSettingsTests.cs`), configuration
+  factory including that every scalar property Ignite writes to XML is applied from `-ConfigFile`
+  (`IgniteConfigurationFactoryTests.cs:74-100`), listeners, metrics, password endpoint selection
+  (`IgniteUserPasswordManagerTests.cs:42-104`), Kubernetes secret symlink swaps seen by the watcher
   (`FileChangeWatcherTests.cs:87-118`), client retries and shared connection and the retry helpers
   (`IgniteManagerTests.cs`), the address of `DnsUtils` (`DnsUtilsTests.cs`), and tie-ins to docs: settings documented,
   TLA+ transitions equal, log texts present (`DocumentationTests.cs`, `ServerLogTests.cs:44-47`).
@@ -287,21 +289,23 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
   they skip locally but fail in CI or with `IGNITE_SERVER_IMAGE` (`IgniteServerFixture.cs:29-57`,
   `DockerSupport.cs:8-12`).
 - **Tests workflow** (`.github/workflows/tests.yml`): `docs` (architecture names, Mermaid with mermaid-cli 11.4.2,
-  release-tag script cases, `:43-53`, `scripts/ci/check-docs.sh:1-45`, `scripts/ci/test-release-tags.sh:23-32`),
-  `tla` (`:55-63`), `image` (build once, Trivy HIGH/CRITICAL with a fix, a CRITICAL fails, `:65-118`), `image-arm64`
-  (native build and smoke test, `:120-156`), `tests` (unit with coverage, a coverage gate, dependency scan,
-  integration, `:158-227`), `chart` (2-node persistent cluster in kind, paired versions, `helm test`, `:228-293`,
-  `scripts/test-chart.sh:1-53`), `chart-upgrade` (on demand, `:294-403`). Coverage is reported to the job summary, and
-  the build fails below 78% of the lines of `src/` (`.github/workflows/tests.yml:215-217`,
+  release-tag script cases, the governance checker and its tests on Python 3.13; `tests.yml:41-73`,
+  `scripts/ci/check-docs.sh:1-45`, `scripts/ci/test-release-tags.sh:23-32`), `tla` (`tests.yml:75-83`), `image` (build
+  once, Trivy HIGH/CRITICAL with a fix, a CRITICAL fails, `tests.yml:85-138`), `image-arm64` (native build and smoke
+  test, `tests.yml:140-177`), `tests` (unit with coverage, a coverage gate, dependency scan, integration,
+  `tests.yml:179-246`), `chart` (2-node persistent cluster in kind, paired versions, `helm test`, `tests.yml:248-310`,
+  `scripts/test-chart.sh:1-53`), `chart-upgrade` (on demand, `tests.yml:312-423`). Coverage is reported to the job
+  summary, and the build fails below 78% of the lines of `src/` (`tests.yml:236-238`,
   `scripts/ci/check-coverage.sh:1-23`).
-- **Release workflow** (`.github/workflows/release.yml`): on a published GitHub release, reruns Tests (`:24-25`);
-  validates the tag as a semver before it reaches jobs holding tokens (`:37-47`); moves `latest`/`<major>`/
-  `<major>.<minor>` only for the highest release of a line (`:57-66`, `scripts/ci/release-tags.sh:1-28`); builds
-  per-arch images pushed by digest with SBOM and provenance (`:137-200`) and merges them into one tagged index
-  (`:202-257`); then packs and pushes NuGet to GitHub Packages and, with `NUGET_API_KEY`, nuget.org, only after the
-  image pushed (`:83-133`); for a patch release opens a chart PR with `HELM_CHARTS_TOKEN` (`:259-330`,
-  `scripts/ci/bump-chart.sh:1-49`). Manual dispatch is a dry run (`:3-13`). Package and image share one version
-  (`src/Directory.Build.props:5-7`). Release steps: `docs/development.md:64-80`.
+- **Release workflow** (`.github/workflows/release.yml`): on a published GitHub release, reruns Tests
+  (`release.yml:24-25`); validates the tag as a semver before it reaches jobs holding tokens (`release.yml:37-47`);
+  moves `latest`/`<major>`/`<major>.<minor>` only for the highest release of a line (`release.yml:57-66`,
+  `scripts/ci/release-tags.sh:1-28`); builds per-arch images pushed by digest with SBOM and provenance
+  (`release.yml:136-200`) and merges them into one tagged index (`release.yml:202-253`); then packs and pushes NuGet to
+  GitHub Packages and, with `NUGET_API_KEY`, nuget.org, only after the image pushed (`release.yml:81-134`); for a final
+  patch release (not a prerelease) opens a chart PR with `HELM_CHARTS_TOKEN` (`release.yml:255-332`,
+  `scripts/ci/bump-chart.sh:1-49`). Manual dispatch is a dry run (`release.yml:3-13`). Package and image share one
+  version (`src/Directory.Build.props:5-7`). Release steps: `docs/development.md:66-83`.
 - **Ignite Upgrade workflow**: regenerates `JavaLibs.props` on Dependabot's `Apache.Ignite` PRs and pushes to them
   (`.github/workflows/ignite-upgrade.yml:1-35`).
 - **Deploy (chart)**: StatefulSet `<fullname>-cluster`, `podManagementPolicy: Parallel`, `RollingUpdate`,
@@ -376,8 +380,8 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
   the run ends or the host is disposed (`Utils/SpringConfigRenderer.cs:13-15`, `:50-97`,
   `IgniteServerHostedService.cs:17-21`, `:141-145`). The chart mounts an `emptyDir` at `/tmp`
   (`templates/stateful-set.yaml:202-203`, `:222-223`).
-- `control.sh` writes the node's passwords to a `mktemp` argument file and removes it afterward, so they do not appear
-  in `/proc/<pid>/cmdline` (`control.sh:12-26`, `:58-60`).
+- `control.sh` writes the node's passwords to a `mktemp` argument file and removes it afterward (also on INT, TERM and
+  HUP), so they do not appear in `/proc/<pid>/cmdline` (`control.sh:12-28`, `:60-62`).
 - An out-of-memory heap dump at `/tmp/heapdump.hprof`, as large as the heap, can contain passwords held by the JVM
   (`IgniteConfigurationFactory.cs:131-134`, `docs/configuration.md:344-348`); `SECURITY.md:71-73` says how to move it
   or turn it off.
@@ -421,9 +425,9 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
   Release builds and the image (`AspNetCore.IgniteServer.csproj:42-51`, `SECURITY.md:59-62`). The password value is
   not copied here. The Debug launch profile also sets `IGNITE_USER_PASSWORD` to the default password
   (`Properties/launchSettings.json:8-20`).
-- `scripts/ssl/ssl.ps1` writes CA, server and client private keys into `scripts/ssl/` (`:5-20`), which `.gitignore`
-  ignores (`.gitignore:405-412`); `thin-client-cert.pfx` is tracked despite the `*.pfx` rule (`.gitignore:239`, added
-  by force).
+- `scripts/ssl/ssl.ps1` writes CA, server and client private keys into `scripts/ssl/` (`scripts/ssl/ssl.ps1:5-20`),
+  which `.gitignore` ignores (`.gitignore:405-412`); `thin-client-cert.pfx` is tracked despite the `*.pfx` rule
+  (`.gitignore:239`, added by force).
 
 **CI and supply chain**
 
@@ -513,8 +517,8 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
 | D19 (ADR-0019). Security-sensitive features off by default: TLS (node and client), REST, peer loading                             | `docs/upgrading.md:16-19`, `IgniteServerSettings.cs:77-82`, `:270-272`                                           | Medium                |
 | D20 (ADR-0020). Client library: lazy shared connection, three retry levels (connect, operation, thin-client read)                | `IgniteManager.cs:155-201`, `:216-273`, `IgniteClientFactory.cs:62-73`                                           | Medium (public API)   |
 | D21 (ADR-0021). Client cache defaults: partitioned, 1 backup, SQL query entity, one cache group per value type                    | `CacheFactory.cs:93-108`, `:142-163`, `Options/IgniteCacheOptions.cs:6-21`                                       | Yes (data layout)     |
-| D22 (ADR-0022). One version for package and image; distribution via GHCR (multi-arch) and NuGet (GitHub Packages, nuget.org)      | `src/Directory.Build.props:5-7`, `.github/workflows/release.yml:83-257`                                          | Medium                |
-| D23 (ADR-0023). Helm chart in a separate repository, paired by branch and version, tested from this CI                            | `README.md:27-28`, `.github/workflows/tests.yml:227-289`, `scripts/ci/check-paired-versions.sh:1-25`             | Medium                |
+| D22 (ADR-0022). One version for package and image; distribution via GHCR (multi-arch) and NuGet (GitHub Packages, nuget.org)      | `src/Directory.Build.props:5-7`, `.github/workflows/release.yml:81-253`                                          | Medium                |
+| D23 (ADR-0023). Helm chart in a separate repository, paired by branch and version, tested from this CI                            | `README.md:27-28`, `.github/workflows/tests.yml:248-310`, `scripts/ci/check-paired-versions.sh:1-25`             | Medium                |
 | D24 (ADR-0024). Kubernetes shape: StatefulSet, Parallel pods, separate storage and WAL PVCs, PDB maxUnavailable 1, 300 s grace    | `values.yaml:69-84`, `:202-247`, `:307-313`                                                                      | Medium                |
 | D25 (ADR-0025). Chart autoscaling is scale-up only, on CPU (removing nodes can lose data)                                         | `templates/horizontal-pod-autoscaler.yaml:1-40`, `values.yaml:315-336`                                           | Low                   |
 | D26 (ADR-0026). Supply-chain pinning: images by digest, actions by SHA, central package versions, warnings as errors              | `Dockerfile:3-4`, `.github/dependabot.yml:53-54`, `Directory.Packages.props:2-4`, `Directory.Build.props:4-9`    | Low                   |

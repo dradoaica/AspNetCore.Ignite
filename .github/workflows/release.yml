@@ -252,10 +252,10 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: docker buildx imagetools inspect "${IMAGE}:${VERSION}"
 
-  # opens a pull request on dradoaica/helm-charts that moves the chart to the released image (a patch release): on the
-  # chart branch released with the image (release/<version>) if there is one, otherwise main; a chart of another minor
-  # version is left to its own release. Needs a HELM_CHARTS_TOKEN secret (a token that can push branches and open pull
-  # requests there), and is skipped without it
+  # opens a pull request on dradoaica/helm-charts that moves the chart to the released image (a final patch release; a
+  # prerelease is skipped): on the chart branch released with the image (release/<version>) if there is one, otherwise
+  # main; a chart of another minor version is left to its own release. Needs a HELM_CHARTS_TOKEN secret (a token that
+  # can push branches and open pull requests there), and is skipped without it
   chart:
     needs: [ image-manifest, version ]
     runs-on: ubuntu-24.04

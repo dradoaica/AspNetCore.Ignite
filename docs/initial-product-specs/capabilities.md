@@ -1,6 +1,6 @@
 # Capabilities as built: AspNetCore.Ignite
 
-- **Commit:** e8e7cf30a72f312bba1accc737d12857a8a4a8ad (branch `release/2.19.0`), the commit of
+- **Commit:** 0b377d4b0e9d0a6d41212f18f14a56115e0a9ee0 (branch `release/2.19.0`), the commit of
   [existing-system-map.md](existing-system-map.md)
 - **Date:** 2026-11-30
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
@@ -22,7 +22,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   build output with Java 17 (`CONTRIBUTING.md:41-46`). Ports: `public-contracts.md` § 4.
 - **Defaults and limits:** linux/amd64 and linux/arm64 images; .NET 10, Java 17; one node per process.
 - **Decisions:** ADR-0001, ADR-0002, ADR-0004, ADR-0027.
-- **Verified by:** every integration test (the image); the arm64 smoke test (`.github/workflows/tests.yml:120-156`).
+- **Verified by:** every integration test (the image); the arm64 smoke test (`.github/workflows/tests.yml:140-177`).
 
 ### C2. Configure the node and fail fast on invalid settings
 
@@ -218,7 +218,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### R1. Released artifacts
 
 - **What:** a GitHub release publishes the multi-platform image to GHCR and the NuGet package, under one version, with
-  floating image tags moved only forward (`docs/development.md:64-80`).
+  floating image tags moved only forward (`docs/development.md:66-83`).
 - **Decisions:** ADR-0022, ADR-0026.
 - **Verified by:** release dry run; `scripts/ci/test-release-tags.sh` in every build.
 
@@ -231,7 +231,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   versions.
 - **Decisions:** ADR-0023, ADR-0024, ADR-0025, ADR-0030.
 - **Verified by:** the `chart` job (two-node persistent cluster in kind) and the on-demand `chart-upgrade` job
-  (`.github/workflows/tests.yml:227-403`).
+  (`.github/workflows/tests.yml:248-423`).
 
 ### R3. Upgrade from 2.18.x
 

@@ -1,6 +1,6 @@
 # Public contracts: AspNetCore.Ignite
 
-- **Commit:** e8e7cf30a72f312bba1accc737d12857a8a4a8ad (branch `release/2.19.0`), the commit of
+- **Commit:** 0b377d4b0e9d0a6d41212f18f14a56115e0a9ee0 (branch `release/2.19.0`), the commit of
   [existing-system-map.md](existing-system-map.md)
 - **Date:** 2026-11-30
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
@@ -217,7 +217,7 @@ The alert rules in `docs/kubernetes.md:88-120` depend on `ignite_cluster_lost_pa
 
 Ignite's `CommandHandler` in its own JVM (heap up to 256 MB), connecting to the node of its container with the node's
 user and password and, with `USE_CLIENT_SSL`, its stores, unless `--user` or `--keystore` are given; without
-`IGNITE_USER_PASSWORD`, it uses the default password (`control.sh:1-60`, `docs/configuration.md:216-236`).
+`IGNITE_USER_PASSWORD`, it uses the default password (`control.sh:1-62`, `docs/configuration.md:216-236`).
 
 ## 11. Client library (`AspNetCore.Ignite`)
 
