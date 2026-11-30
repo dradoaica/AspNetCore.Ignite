@@ -97,6 +97,10 @@ plugin does is unverified – please confirm).
 The management port (9464) keeps its exposure: reachable from anywhere, as probes and scrapers need. Independent of
 the Apache Ignite version.
 
+The helm-charts repository's `ignite` chart (Apache Ignite's own image) follows the same default from its 2.19.5: an
+ingress-only NetworkPolicy that admits the cluster ports from the release's pods only, and its thin client, REST (which
+the kubelet probes) and TCP binary ports, and metrics, from anywhere; egress only with `networkPolicy.restrictEgress`.
+
 Implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's.
 
 ## Sources
