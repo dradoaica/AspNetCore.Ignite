@@ -1,5 +1,5 @@
 ---
-id: ADR-0027
+id: ADR-0026
 status: Proposed
 date: 2026-11-30
 decides: "runtime user and file-system permissions of the server image"
@@ -21,8 +21,8 @@ The image runs as user 1001; only `/app/work` is writable by it (and by group 0,
 ids), and the application stays read-only (`Dockerfile`). The chart adds a read-only root file system, dropped
 capabilities and a `RuntimeDefault` seccomp profile, with `emptyDir` volumes at `/tmp` and the data volumes mounted.
 
-This record documents a decision the code already embodies (existing-system map, D27); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D27); accepting it
+makes it binding.
 
 ## Considered Options
 

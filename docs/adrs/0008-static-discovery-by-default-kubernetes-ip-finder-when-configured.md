@@ -24,8 +24,8 @@ finder reads the endpoints of a headless Service (`IgniteServerSettings.UsesKube
 `IgniteConfigurationFactory.ApplyDiscovery`, `discoverySpi` in `src/AspNetCore.IgniteServer/config/spring-config.xml`).
 Multicast is refused (`IgniteServerSettings.ValidateCluster`).
 
-This record documents a decision the code already embodies (existing-system map, D8); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D8); accepting it
+makes it binding.
 
 ## Considered Options
 

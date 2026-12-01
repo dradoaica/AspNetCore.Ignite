@@ -1,5 +1,5 @@
 ---
-id: ADR-0026
+id: ADR-0025
 status: Proposed
 date: 2026-11-30
 decides: "how build inputs are pinned, and which checks gate a build"
@@ -24,8 +24,8 @@ vulnerabilities with a fix (Trivy), fails when the unit tests cover less than 78
 (`scripts/ci/check-coverage.sh`), fails on a finding of the governance checker or of its tests
 (`scripts/govern_check.py`, `.agents/rules/02-governance-checks.md`), and releases attach SBOM and provenance.
 
-This record documents a decision the code already embodies (existing-system map, D26); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D26); accepting it
+makes it binding.
 
 ## Considered Options
 
@@ -40,14 +40,10 @@ run other code with the release secrets, and updates arrive as reviewable pull r
 ### Consequences
 
 * Good, because reproducible builds and reviewable updates
-* Good, because known vulnerabilities fail the build
-* Bad, because Dependabot pull requests to review weekly
-* Bad, because accepted findings need expiring exceptions (`.trivyignore`)
-* Good, because a build also fails when the unit tests cover less than 78% of the lines of `src/`
-  (`scripts/ci/check-coverage.sh`, set below the 79.6% that CI's ReportGenerator computed on 2026-11-30), so that
-  coverage cannot drop unnoticed
-* Good, because a pull request that breaks a governance rule the checker covers (e.g., an approved record changed
-  beyond its status) fails, whoever opened it
+* Good, because known vulnerabilities, a coverage drop (the 78% gate sits below the 79.6% that CI's ReportGenerator
+  computed on 2026-11-30), and a broken governance rule the checker covers (e.g., an approved record changed beyond its
+  status) fail the build, whoever opened the pull request
+* Bad, because Dependabot pull requests to review weekly, and accepted findings need expiring exceptions (`.trivyignore`)
 * Bad, because CI sets up Python 3.13 for the checker (the runner has 3.12): one more pinned action
 
 ### Confirmation

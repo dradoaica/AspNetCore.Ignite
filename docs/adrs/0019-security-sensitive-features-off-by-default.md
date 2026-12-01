@@ -2,18 +2,18 @@
 id: ADR-0019
 status: Proposed
 date: 2026-11-30
-decides: "defaults of TLS, REST and peer code loading in the server"
+decides: "defaults of TLS, REST, peer code loading and the SQL query history in the server"
 owner: "dradoaica"
 approved-by: [ ]            # set by a human only
 decision-makers: [ "dradoaica" ]
 consulted: [ ]
 informed: [ ]
-depends-on: [ ]
+depends-on: [ ADR-0006, ADR-0010 ]
 supersedes: [ ]
 superseded-by: ""
 ---
 
-# Keep TLS, REST and peer code loading off by default
+# Keep TLS, REST, peer code loading and the SQL query history off by default
 
 ## Context and Problem Statement
 
@@ -21,39 +21,66 @@ Since 2.19.0, node-to-node TLS (`USE_SSL`) and thin-client TLS (`USE_CLIENT_SSL`
 no sample keystores; REST and the TCP binary protocol (`REST_ENABLED`) and peer assembly and class loading are off
 (Security and defaults in `docs/upgrading.md`, `IgniteServerSettings.PeerClassLoadingEnabled`,
 `IgniteServerSettings.PeerAssemblyLoading`, `IgniteServerSettings.ToSpringConfigXmlPlaceholders`). The server logs a
-warning when `USE_SSL` is off or peer assembly loading is on (`IgniteServerHostedService.LogSecurityWarnings`).
+warning when `USE_SSL` is off or peer assembly loading is on (`IgniteServerHostedService.LogSecurityWarnings`). This
+part documents a decision the code already embodies (existing-system map, D19).
 
-This record documents a decision the code already embodies (existing-system map, D19); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+The SQL query history is new in 2.19.0. The node that applies a new `IGNITE_USER_PASSWORD` runs
+`ALTER USER … WITH PASSWORD '…'` (ADR-0010), and Ignite keeps each node's recent SQL statements in
+`SYS.SQL_QUERIES_HISTORY`, readable by every authenticated user until the node restarts. The server kept Ignite's
+default of 1000 queries; only the Helm chart set 0 (existing-system map, Risk 12).
 
 ## Considered Options
 
-* TLS off (no default certificates), REST and peer loading off, with warnings
-* TLS on with bundled sample certificates (as before 2.19.0)
-* TLS required: the server refuses to start without stores
+* TLS, REST, peer loading and the SQL history off, with warnings
+* TLS on with bundled sample certificates (as before 2.19.0): shipped sample keys are public keys in production
+* TLS required, the server refusing to start without stores: breaks the quick start
+* Ignite's default SQL history (until 2.19.0): the password stays readable until the next restart, outside the chart
+* The SQL history kept, and the node restarted after each password change: relies on an operator step, and the password
+  is readable until then
 
 ## Decision Outcome
 
-Chosen option: "TLS off, REST and peer loading off, with warnings", because shipped sample keys would
-be public keys in production, a required TLS would break the quick start, and REST (plain HTTP, Jetty 11) and peer
-loading (remote code execution between nodes) are attack surface most deployments do not need.
+Chosen option: "TLS, REST, peer loading and the SQL history off, with warnings", because REST (plain HTTP, Jetty 11)
+and peer loading (remote code execution between nodes) are attack surface most deployments do not need, and no history
+(`SQL_QUERY_HISTORY_SIZE` defaults to 0, new in 2.19.0) closes the password leak for every deployment with one default,
+as the chart already did, leaving the history one setting away.
 
 ### Consequences
 
-* Good, because no publicly known keys in the image
-* Good, because less exposed surface by default
-* Bad, because by default nodes join and clients connect unencrypted, and any host reaching 47500/47100 can join (Network security in `docs/configuration.md`): the Helm chart restricts those ports with a NetworkPolicy by default; other deployments must enable TLS or restrict them
+* Good, because no publicly known keys in the image, and less exposed surface by default
+* Good, because no new password stays readable in `SYS.SQL_QUERIES_HISTORY`, and the image and the chart behave the same
+* Bad, because by default nodes join and clients connect unencrypted, and any host reaching 47500/47100 can join
+  (Network security in `docs/configuration.md`): the Helm chart restricts those ports with a NetworkPolicy by default;
+  other deployments must enable TLS or restrict them
 * Bad, because outside the chart, secure deployment depends on operators heeding warnings
+* Bad, because deployments that read `SYS.SQL_QUERIES_HISTORY` must now set `SQL_QUERY_HISTORY_SIZE`: a changed default
+  of the configuration contract (ADR-0006), listed in `docs/upgrading.md` and the release's change record
+* Neutral, because the chart always passes the setting, an empty `sqlQueryHistorySize` as `SQL_QUERY_HISTORY_SIZE=""`,
+  which the server reads as unset: the chart's empty value keeps meaning Ignite's default (1000), as it documents
 
 ### Confirmation
 
-`IgniteServerSettingsTests.Defaults_SecureAndObservable`; integration tests
-`Rest_IsOffByDefault_AndServesRequestsWhenEnabled` and `PeerClassLoading_IsOffByDefault`.
+`IgniteServerSettingsTests.Defaults_SecureAndObservable`,
+`SqlQueryHistorySize_IsZeroByDefault_EmptyForIgnitesDefault_AndNotNegative` and
+`SqlQueryHistorySize_IsZeroByDefault_AndIgnitesDefaultWhenUnset`; the integration tests
+`Rest_IsOffByDefault_AndServesRequestsWhenEnabled`, `PeerClassLoading_IsOffByDefault` and
+`SqlQueryHistorySize_Zero_KeepsNoHistory`.
+
+## More Information
+
+The SQL history default was implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized
+implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward.
+Acceptance remains the maintainer's. Independent of the Apache Ignite version.
 
 ## Sources
 
-- `docs/initial-product-specs/existing-system-map.md` (D19)
+- `docs/initial-product-specs/existing-system-map.md` (D19; Risks, 12)
+- `docs/initial-product-specs/product-intent.md` (section 8)
 - `docs/upgrading.md` (Security and defaults)
+- `docs/configuration.md` (Authentication)
 - `src/AspNetCore.IgniteServer/IgniteServerSettings.cs`
 - `src/AspNetCore.IgniteServer/IgniteServerHostedService.cs`
+- `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs`
 - `SECURITY.md` (Securing Your Deployment)
+- ADR-0006
+- ADR-0010

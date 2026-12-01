@@ -22,8 +22,8 @@ on disk, so authentication needs a persistent data region. `ENABLE_AUTHENTICATIO
 turns persistence on whenever authentication or `PERSISTENCE_ENABLED` is set, never off
 (`IgniteServerSettings.EnableAuthentication`, `IgniteConfigurationFactory.ApplyStorage`).
 
-This record documents a decision the code already embodies (existing-system map, D9); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D9); accepting it
+makes it binding.
 
 ## Considered Options
 

@@ -347,7 +347,7 @@ public sealed class IgniteServerLifecycleTests
     }
 
     /// <summary>
-    ///     A node must not become ready with another password than IGNITE_USER_PASSWORD (docs/adrs/0028): the run fails,
+    ///     A node must not become ready with another password than IGNITE_USER_PASSWORD (docs/adrs/0010): the run fails,
     ///     so the hosted service stops the server with exit code 1, and the stop that follows stops the node.
     /// </summary>
     [Fact]

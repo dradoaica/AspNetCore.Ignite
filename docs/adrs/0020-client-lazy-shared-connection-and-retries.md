@@ -2,72 +2,110 @@
 id: ADR-0020
 status: Proposed
 date: 2026-11-30
-decides: "connection and retry model of the client library"
+decides: "connection, retry and blocking model of the client library"
 owner: "dradoaica"
 approved-by: [ ]            # set by a human only
 decision-makers: [ "dradoaica" ]
 consulted: [ ]
 informed: [ ]
-depends-on: [ ADR-0003 ]
+depends-on: [ ADR-0003, ADR-0025 ]
 supersedes: [ ]
 superseded-by: ""
 ---
 
-# Connect the client lazily, share one connection attempt, and retry at three levels
+# Connect the client lazily with one shared attempt and its own retries, and deprecate the blocking members
 
 ## Context and Problem Statement
 
-Applications resolve `IIgniteManager` at start, possibly before the cluster is up. `IgniteManager`
-connects on first use, shares one connection attempt among concurrent callers, and retries at three levels:
-connecting (`ConnectRetryCount`), its own operations on transient failures (`OperationRetryCount`), and the thin
-client's reads (`RetryLimit`); waits grow 2, 4, 8, 16, then 30 seconds (`IgniteManager`,
-`IgniteClientFactory.GetIgniteClientConfiguration`). The retries are the library's own (`IgniteManager.Retry` and
-`RetryAsync`); the blocking `GetOrCreateCacheClient` and `DestroyCache` are obsolete in favor of their async members.
-The options come from a configuration section, a delegate, or the flat `ASPNETCORE_IGNITE_*` keys; a true/false key
-takes only `true` or `false` (or nothing), and another value fails when the options are first read, naming the key, as
-an invalid server setting does (`IgniteClientOptions.ApplyConfigurationKeys`).
+Applications resolve `IIgniteManager` at start, possibly before the cluster is up. `IgniteManager` connects on first
+use, shares one connection attempt among concurrent callers, and retries at three levels: connecting
+(`ConnectRetryCount`), its own operations on transient failures (`OperationRetryCount`), and the thin client's reads
+(`RetryLimit`); waits grow 2, 4, 8, 16, then 30 seconds (`IgniteManager`,
+`IgniteClientFactory.GetIgniteClientConfiguration`). The options come from a configuration section, a delegate, or the
+flat `ASPNETCORE_IGNITE_*` keys (`IgniteClientOptions.ApplyConfigurationKeys`). This documents a decision the code
+already embodies (existing-system map, D20).
 
-This record documents a decision the code already embodies (existing-system map, D20); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+Three changes came in 2.19.0:
+
+* The retries used Polly 8 through its v7-style API, the library's only dependency beyond Apache.Ignite and
+  Microsoft.Extensions, for a fixed number of attempts, a delay function and a transient-error predicate (existing-system
+  map, Risk 18).
+* `GetOrCreateCacheClient` and `DestroyCache` block the calling thread on the shared connection attempt, up to about 90
+  seconds by default while the cluster is unreachable (`docs/client.md`): in an ASP.NET Core application that starts
+  before the cluster, every request that uses them holds a thread-pool thread that long.
+* A mistyped true/false key (e.g., `ASPNETCORE_IGNITE_USE_SSL=1`) left the setting off until a connection failed after
+  its retries.
 
 ## Considered Options
 
-* Lazy shared connection, three retry levels
-* Connect during dependency injection, no library retries
-* Retries left to the application
+* Lazy shared connection, three retry levels, with a retry helper of the library's own
+* Connect during dependency injection, no library retries: the application cannot start before the cluster
+* Retries left to the application: every application rewrites them
+* Polly kept, through its v7-style API (until 2.19.0) or its v8 API (`ResiliencePipeline`): the dependency stays, and
+  v8 rejects a retry count of 0, which the options allow (unverified – please confirm)
+
+For the blocking members:
+
+* Kept and documented (until 2.19.0): the trap stays for every new user
+* `[Obsolete]` in 2.19.0, with `DestroyCacheAsync` added, removed in the next major version
+* A shorter connection budget for them only: fails more first calls, and threads still block
+* Removed in 2.19.0: existing code stops compiling without a warning period
 
 ## Decision Outcome
 
-Chosen option: "Lazy shared connection, three retry levels", because an application can
-start before the cluster, a cluster that is not active yet is a transient state, and other server errors surface at
-once instead of after retries.
+Chosen options: "Lazy shared connection, three retry levels, with a retry helper of the library's own", because an
+application can start before the cluster, a cluster that is not active yet is a transient state, other server errors
+surface at once, and a counted retry is a few dozen lines with the existing `RetryDelay` and `IsTransient`
+(`IgniteManager.Retry`, `IgniteManager.RetryAsync`); and "`[Obsolete]` in 2.19.0, removed in the next major version",
+because the compiler then points every caller to the async member, which follows the deprecation policy already used
+for `CacheFactory` (`docs/upgrading.md`). `Client`, added on this branch and never released, is removed instead;
+`GetClientAsync` replaces it. A true/false key takes only `true` or `false` (or nothing); another value fails when the
+options are first read, naming the key, as an invalid server setting does.
 
 ### Consequences
 
 * Good, because no thread per waiting caller in async code; the health check shares the attempt
 * Good, because only transient failures are retried (`IgniteManager.IsTransient`)
-* Good, because a mistyped true/false key (e.g., `ASPNETCORE_IGNITE_USE_SSL=1`) fails at once with the key named,
-  instead of leaving the setting off until a connection fails after its retries
-* Bad, because the obsolete blocking members still block for up to about 90 s by default until their removal in the next major version (`docs/client.md`)
-* Bad, because a health check that gives up after its timeout leaves its thread-pool thread waiting for the cluster's answer up to the socket timeout (`IgniteHealthCheck.CheckHealthAsync`): a few threads while a cluster hangs
+* Good, because one dependency less, and no exposure to Polly's API changes
+* Good, because callers of the blocking members get a compiler warning naming the async member to use
+* Good, because a mistyped true/false key fails at once, with the key named
+* Bad, because the library owns its retry loop, which its tests must cover (attempts, delays, predicate, cancellation)
+* Bad, because the removed Polly package and the obsolete members are listed in `docs/upgrading.md` (Client library):
+  applications that used Polly only through this library must reference it, and builds that treat warnings as errors
+  fail until they switch or suppress `CS0618`
+* Bad, because `IIgniteManager` gains `DestroyCacheAsync`, which implementations outside the library must add
+* Bad, because the obsolete members still block for up to about 90 s by default until their removal
+* Bad, because a health check that gives up after its timeout leaves its thread-pool thread waiting for the cluster's
+  answer up to the socket timeout (`IgniteHealthCheck.CheckHealthAsync`): a few threads while a cluster hangs
 
 ### Confirmation
 
-`IgniteManagerTests` (transient classification, delays, shared connection, the retry helpers),
-`IgniteHealthCheckTests`, `IgniteClientOptionsTests` (flat keys, invalid true/false values); integration test
-`IgniteManager_CreatesUsesAndDestroysCaches`.
+`IgniteManagerTests` (transient classification, delays, shared connection, no retry of a failed connection,
+cancellation, and the helper: `Retry_RetriesTransientFailures_UpToTheRetryCount`,
+`Retry_ThrowsTheLastFailure_OnceTheRetriesAreUsedUp`, `Retry_DoesNotRetryAFailureThatIsNotTransient`,
+`RetryAsync_RetriesTransientFailures_UpToTheRetryCount`, `RetryAsync_StopsWaitingWhenCancelled`);
+`IgniteClientFactoryTests.ObsoleteMembers_AreRemovedInTheNextMajorVersion`; `IgniteHealthCheckTests`;
+`IgniteClientOptionsTests` (flat keys, invalid true/false values); the integration test
+`IgniteManager_CreatesUsesAndDestroysCaches` (async members, a cache destroyed twice with `DestroyCacheAsync`). `Polly`
+is gone from `Directory.Packages.props` and the library's project.
 
 ## More Information
 
-The refusal of invalid true/false keys was added on `release/2.19.0` while this record is `Proposed`: the maintainer
-authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main`
-onward. Acceptance remains the maintainer's.
+The retry helper, the deprecation and the refusal of invalid true/false keys were implemented on `release/2.19.0` while
+this record is `Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the
+decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's. Independent of the
+Apache Ignite version.
 
 ## Sources
 
-- `docs/initial-product-specs/existing-system-map.md` (D20)
+- `docs/initial-product-specs/existing-system-map.md` (D20; Risks, 18)
 - `src/AspNetCore.Ignite/IgniteManager.cs`
+- `src/AspNetCore.Ignite/Abstractions/IIgniteManager.cs`
 - `src/AspNetCore.Ignite/Options/IgniteClientOptions.cs`
+- `src/AspNetCore.Ignite/AspNetCore.Ignite.csproj`
+- `Directory.Packages.props`
 - `docs/client.md`
+- `docs/upgrading.md` (Client library)
 - `docs/architecture.md` (Client library)
 - ADR-0003
+- ADR-0025

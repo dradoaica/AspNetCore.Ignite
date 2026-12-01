@@ -245,7 +245,7 @@ the first cause: a failure stops the server, and that stop is then not graceful 
   most likely current password first (the default one on a new cluster, `IGNITE_USER_PREVIOUS_PASSWORD` otherwise), and
   a password another node applied first counts as applied. A password that cannot be applied fails the run, so the
   server stops with exit code `1` rather than serve with another password
-  ([ADR-0028](adrs/0028-stop-the-server-when-the-user-password-cannot-be-applied.md)).
+  ([ADR-0010](adrs/0010-node-applies-the-user-password-through-its-own-connector.md)).
 * **Lost partitions** (`LostPartitionsListener`): every node logs and remembers the caches that lost partitions; the
   oldest server node resets them, once per batch of events and again on every topology change. A persistent cluster
   waits for a node that owns them to return; an in-memory one drops the departed nodes from the baseline first, and that

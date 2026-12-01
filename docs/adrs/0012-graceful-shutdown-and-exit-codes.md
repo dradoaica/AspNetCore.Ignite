@@ -27,8 +27,8 @@ that cannot be applied included), `2` when the stop was not graceful (`src/AspNe
 critical failure (e.g., a full data region), Ignite's own failure handler halts the JVM, and so the process, with exit
 code 130, before the server can set its code (`docs/configuration.md`, Exit codes).
 
-This record documents a decision the code already embodies (existing-system map, D12); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D12); accepting it
+makes it binding.
 
 ## Considered Options
 

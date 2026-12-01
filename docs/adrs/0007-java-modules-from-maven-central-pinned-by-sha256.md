@@ -22,8 +22,8 @@ utility. `src/AspNetCore.IgniteServer/JavaLibs.props` lists those modules and th
 hashes; an MSBuild target downloads, verifies and copies them to `libs/` (`src/AspNetCore.IgniteServer/JavaLibs.props`).
 `scripts/update-java-libs.py` derives the list from the modules' POMs after an Ignite upgrade.
 
-This record documents a decision the code already embodies (existing-system map, D7); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D7); accepting it
+makes it binding.
 
 ## Considered Options
 

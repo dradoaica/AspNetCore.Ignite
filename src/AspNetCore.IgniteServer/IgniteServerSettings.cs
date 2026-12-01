@@ -69,7 +69,7 @@ internal sealed partial class IgniteServerSettings
     /// <summary>
     ///     SQL queries each node keeps in SYS.SQL_QUERIES_HISTORY: none by default, because the node that applies a new
     ///     IGNITE_USER_PASSWORD would keep its ALTER USER statement there, password included, readable by every SQL user
-    ///     until it restarts (docs/adrs/0029). Empty for Ignite's default (1000).
+    ///     until it restarts (docs/adrs/0019). Empty for Ignite's default (1000).
     /// </summary>
     [ConfigurationKeyName("SQL_QUERY_HISTORY_SIZE")]
     public int? SqlQueryHistorySize { get; set; } = 0;

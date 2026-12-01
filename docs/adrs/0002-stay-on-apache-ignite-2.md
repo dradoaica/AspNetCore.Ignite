@@ -22,8 +22,8 @@ Apache Ignite has two product lines, 2.x and 3.x, whose clients even share the `
 image the version of the Ignite release they target (Supported Versions in `SECURITY.md`, Upgrading Apache Ignite in
 `CONTRIBUTING.md`).
 
-This record documents a decision the code already embodies (existing-system map, D2); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D2); accepting it
+makes it binding.
 
 ## Considered Options
 

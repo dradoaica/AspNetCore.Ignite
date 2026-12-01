@@ -23,8 +23,8 @@ threads. `IgniteServerRunner` moves through the phases of its `Phase` enum, refu
 once (`IgniteServerRunner`, `IgniteServerRunner.AllowedTransitions`, `NodeRun`). A TLA+ spec checks every interleaving
 in CI (`docs/tlaplus/README.md`).
 
-This record documents a decision the code already embodies (existing-system map, D15); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D15); accepting it
+makes it binding.
 
 ## Considered Options
 

@@ -23,8 +23,8 @@ the server version, and a final patch release opens a pull request that moves th
 prerelease does not move the chart (job `chart` of `.github/workflows/tests.yml`, `scripts/ci/check-paired-versions.sh`,
 job `chart` of `.github/workflows/release.yml`, `scripts/ci/bump-chart.sh`).
 
-This record documents a decision the code already embodies (existing-system map, D23); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D23); accepting it
+makes it binding.
 
 ## Considered Options
 
@@ -39,10 +39,10 @@ publishes several charts together, while pairing keeps the server and chart rele
 ### Consequences
 
 * Good, because one chart repository and index for all the maintainer's charts
-* Good, because every server change is tested with its chart
-* Bad, because two repositories to keep in step; CI depends on the other one and a token for release pull requests
+* Good, because every server change is tested with its chart, and the chart follows final releases only: a prerelease
+  image can be tried without the chart moving to it
+* Bad, because two repositories to keep in step; CI depends on the other one, and release pull requests need a token
 * Bad, because a chart can point at an image that is not published yet (existing-system map, Risk 2)
-* Good, because the chart follows final releases only: a prerelease image can be tried without the chart moving to it
 
 ### Confirmation
 
@@ -51,10 +51,10 @@ workflow skips a prerelease with a notice.
 
 ## More Information
 
-Prereleases skip the chart: before, `scripts/ci/bump-chart.sh` compared `2.19.1-rc.1` as minor version `2.19.1-rc`,
-and the workflow warned that the chart was on another minor version. This was added on `release/2.19.0` while this
-record is `Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record
-gate binds from the move to `main` onward. Acceptance remains the maintainer's.
+Before prereleases skipped the chart, `scripts/ci/bump-chart.sh` read `2.19.1-rc.1` as minor version `2.19.1-rc` and
+warned that the chart was on another minor version. The skip was implemented on `release/2.19.0` while this record is
+`Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds
+from the move to `main` onward. Acceptance remains the maintainer's.
 
 ## Sources
 

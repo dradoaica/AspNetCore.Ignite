@@ -12,7 +12,7 @@ public sealed class IgniteClientFactoryTests
     /// <summary>docs/upgrading.md promises that the next major version removes them: this test remembers it.</summary>
     [Theory]
     [InlineData(typeof(CacheFactory), "their test (CacheFactory_ForwardsItsObsoleteClientMembers)")]
-    // docs/adrs/0032: the blocking members of the client
+    // docs/adrs/0020: the blocking members of the client
     [InlineData(typeof(IIgniteManager), "their implementations in IgniteManager and the test fakes")]
     [InlineData(typeof(IgniteManager), "the test of the blocking member (OperationRetries_DoNotRetryAFailedConnection)")]
     public void ObsoleteMembers_AreRemovedInTheNextMajorVersion(Type type, string alsoRemove)

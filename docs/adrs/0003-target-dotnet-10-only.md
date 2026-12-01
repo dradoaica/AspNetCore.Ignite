@@ -22,8 +22,8 @@ The server and the client library are built for `net10.0` with the .NET 10 SDK (
 `docs/upgrading.md`). Raising the target framework needs a discussion first (Library compatibility in
 `CONTRIBUTING.md`).
 
-This record documents a decision the code already embodies (existing-system map, D3); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D3); accepting it
+makes it binding.
 
 ## Considered Options
 

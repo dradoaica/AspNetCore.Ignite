@@ -2,7 +2,8 @@
 
 - **Commit:** 836cff5247710384abf2fb1c1d6dd7d0b7631878 (branch `release/2.19.0`); first mapped at
   70533d57d3570ec087e3fe0d54ab643376c0c423, then refreshed (step 1 of the command) after each round of changes:
-  ADR-0028 to ADR-0033 and the fixes of the repository audits
+  the decisions made since (recorded in ADR-0010, ADR-0016, ADR-0019, ADR-0020 and ADR-0027) and the fixes of the
+  repository audits
 - **Helm chart read at:** `dradoaica/helm-charts` local clone, branch `release/2.19.0`, commit
   68bb7d6252527c6a88d60a053a569d18c027ad56 (not fetched: the remote may be newer). Chart paths below are relative to
   that repository and start with `charts/aspnetcore-ignite-server/` unless they start with `templates/`, `values.yaml`
@@ -10,8 +11,8 @@
 - **Date:** 2026-11-30 (overview, deep dive, full read), 2026-12-01 (refresh)
 - **Companion files:** [public-contracts.md](public-contracts.md) (every setting, endpoint, metric and API member),
   [capabilities.md](capabilities.md) (features as built), [product-intent.md](product-intent.md) (intent, for the
-  maintainer), and the `Proposed` ADR-0001 to ADR-0033 in `docs/adrs/` (ADR-0001 to ADR-0027: one per decision
-  D1–D27)
+  maintainer), and the `Proposed` ADR-0001 to ADR-0027 in `docs/adrs/` (D1–D27 in ADR-0001 to ADR-0026, D24 and D25
+  together in ADR-0024)
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
 - **Read:** every tracked file of `src/`, `docs/`, `scripts/`, `.github/`, the root build and container files, the
   vendor adapter files, and every file of the chart.
@@ -461,9 +462,9 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
 9. **Java 17 pinned** (`.github/dependabot.yml:45-47`); 24 `--add-opens` (`config/jvm-add-opens.args`). Inferred: a JVM
    upgrade needs this list revalidated.
 10. **Transport without TLS by default, and an unauthenticated management port** (see Security): both recorded
-    decisions (ADR-0019, ADR-0031); the charts restrict the cluster ports with a NetworkPolicy by default (ADR-0030).
-11. **Resolved: a password that cannot be applied stops the server** (exit code 1; ADR-0028).
-12. **Resolved: no SQL history by default**, so a new password does not stay readable there (ADR-0029).
+    decisions (ADR-0016, ADR-0019); the charts restrict the cluster ports with a NetworkPolicy by default (ADR-0027).
+11. **Resolved: a password that cannot be applied stops the server** (exit code 1; ADR-0010).
+12. **Resolved: no SQL history by default**, so a new password does not stay readable there (ADR-0019).
 13. **IPv4 assumption**: `-Djava.net.preferIPv4Stack=true` (`IgniteConfigurationFactory.cs:126`), the static
     self-endpoint takes the alphabetically first IPv4 address and throws without one (`Utils/DnsUtils.cs:11-23`,
     tested by `DnsUtilsTests`), and
@@ -475,8 +476,8 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
 16. **Obsolete public API** still shipped until the next major (`CacheFactory.cs:21-76`, `docs/upgrading.md:79-81`).
 17. **Sync-over-async** in the client: the obsolete `GetOrCreateCacheClient` and `DestroyCache` block on the connection
     task (`IgniteManager.cs:159`), up to about 90 s by default (`docs/client.md:52-57`), until their removal in the next
-    major version (ADR-0032).
-18. **Resolved: no more Polly**: the client library retries on its own (ADR-0033).
+    major version (ADR-0020).
+18. **Resolved: no more Polly**: the client library retries on its own (ADR-0020).
 19. **Metrics cost with many caches**: each snapshot (at most once per second) reads lost partitions of every cache,
     also without `METRICS_PER_CACHE` (`IgniteNodeMetrics.cs:24`, `:264-283`). Measured: a scrape took 9 ms without
     caches and 18 ms with 100 (ADR-0016).
@@ -520,28 +521,29 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
 | D22 (ADR-0022). One version for package and image; distribution via GHCR (multi-arch) and NuGet (GitHub Packages, nuget.org)      | `src/Directory.Build.props:5-7`, `.github/workflows/release.yml:81-253`                                          | Medium                |
 | D23 (ADR-0023). Helm chart in a separate repository, paired by branch and version, tested from this CI                            | `README.md:27-28`, `.github/workflows/tests.yml:248-310`, `scripts/ci/check-paired-versions.sh:1-25`             | Medium                |
 | D24 (ADR-0024). Kubernetes shape: StatefulSet, Parallel pods, separate storage and WAL PVCs, PDB maxUnavailable 1, 300 s grace    | `values.yaml:69-84`, `:202-247`, `:307-313`                                                                      | Medium                |
-| D25 (ADR-0025). Chart autoscaling is scale-up only, on CPU (removing nodes can lose data)                                         | `templates/horizontal-pod-autoscaler.yaml:1-40`, `values.yaml:315-336`                                           | Low                   |
-| D26 (ADR-0026). Supply-chain pinning: images by digest, actions by SHA, central package versions, warnings as errors              | `Dockerfile:3-4`, `.github/dependabot.yml:53-54`, `Directory.Packages.props:2-4`, `Directory.Build.props:4-9`    | Low                   |
-| D27 (ADR-0027). Non-root container (uid 1001, group 0) with a writable `/app/work`; chart adds a read-only root file system       | `Dockerfile:44-49`, `values.yaml:86-110`                                                                         | Low                   |
+| D25 (ADR-0024). Chart autoscaling is scale-up only, on CPU (removing nodes can lose data)                                         | `templates/horizontal-pod-autoscaler.yaml:1-40`, `values.yaml:315-336`                                           | Low                   |
+| D26 (ADR-0025). Supply-chain pinning: images by digest, actions by SHA, central package versions, warnings as errors              | `Dockerfile:3-4`, `.github/dependabot.yml:53-54`, `Directory.Packages.props:2-4`, `Directory.Build.props:4-9`    | Low                   |
+| D27 (ADR-0026). Non-root container (uid 1001, group 0) with a writable `/app/work`; chart adds a read-only root file system       | `Dockerfile:44-49`, `values.yaml:86-110`                                                                         | Low                   |
 
 Already recorded: the ADR format itself (`docs/adrs/0000-use-markdown-architectural-decision-records.md`, Accepted).
-D1–D27 are recorded, in the same order, as the `Proposed` ADR-0001 to ADR-0027 in `docs/adrs/`; ADR-0028 to ADR-0033
-(`Proposed`, implemented) record the decisions made since.
+D1–D27 are recorded, in the same order, as the `Proposed` ADR-0001 to ADR-0026 in `docs/adrs/` (D24 and D25 together
+in ADR-0024, so D26 and D27 are ADR-0025 and ADR-0026). The decisions made since (`Proposed`, implemented) are recorded
+with the decision they change, in ADR-0010, ADR-0016, ADR-0019 and ADR-0020, and on their own in ADR-0027.
 
 ## Open questions
 
-1. Do ADR-0001 to ADR-0027 record D1–D27 as they are (review before setting them `Accepted`)?
+1. Do ADR-0001 to ADR-0026 record D1–D27 as they are (review before setting them `Accepted`)?
 2. Should the chart keep `appVersion: "2.19.0"` while that image is unpublished (Risk 2)? Is the local chart clone
    current?
 3. For the move to Ignite 2.19: is `ignite-calcite` to be added to `JavaLibs.props`, and is the full-cluster-stop
    upgrade path accepted (Risks 3–4)?
-4. Resolved: a password that cannot be applied stops the server (ADR-0028, `Proposed`).
-5. Resolved: the management port stays open and read-only, its exposure documented (ADR-0031, `Proposed`).
+4. Resolved: a password that cannot be applied stops the server (ADR-0010, `Proposed`).
+5. Resolved: the management port stays open and read-only, its exposure documented (ADR-0016, `Proposed`).
 6. Is "authentication forces persistence" (D9) intended product behavior to state explicitly to users of the image?
 7. Is the 70-key environment contract, and its pass-through in the chart, governed as a public configuration schema
    (Tier 1 per `.agents/AGENTS.md` → Tier classification rules)?
 8. Is IPv4-only (Risk 13) a stated constraint?
-9. Resolved: the server keeps no SQL history by default (ADR-0029, `Proposed`).
+9. Resolved: the server keeps no SQL history by default (ADR-0019, `Proposed`).
 10. Resolved: the stale `SECURITY.md` lines are fixed and the `ssl.ps1` output is ignored (Risks 14 and 15).
 11. Resolved: CI fails below 78% line coverage (Risk 23); keep or raise it (`product-intent.md`, section 10)?
 12. No user stories, threat model, or SDP exist (`docs/user-stories/`, `docs/threat-models/`, `docs/sdps/` hold only

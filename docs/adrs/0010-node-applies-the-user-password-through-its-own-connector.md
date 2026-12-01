@@ -2,63 +2,98 @@
 id: ADR-0010
 status: Proposed
 date: 2026-11-30
-decides: "how the password of the ignite user is set and rotated"
+decides: "how the password of the ignite user is set and rotated, and what the server does when it cannot be applied"
 owner: "dradoaica"
 approved-by: [ ]            # set by a human only
 decision-makers: [ "dradoaica" ]
 consulted: [ ]
 informed: [ ]
-depends-on: [ ADR-0009 ]
+depends-on: [ ADR-0009, ADR-0012, ADR-0015 ]
 supersedes: [ ]
 superseded-by: ""
 ---
 
-# Let each node apply IGNITE_USER_PASSWORD through a thin client to its own connector
+# Let each node apply IGNITE_USER_PASSWORD through its own connector, and stop the server when it cannot
 
 ## Context and Problem Statement
 
-With authentication, Ignite's `ignite` user starts with the password `ignite`. The server makes `IGNITE_USER_PASSWORD`
-its password after activation: it connects as a thin client to its own connector only (loopback, or an address of this
-machine), and runs `ALTER USER` through a temporary cache; it tries the most likely current password first, with
-`IGNITE_USER_PREVIOUS_PASSWORD` for rotation (`IgniteUserPasswordManager.Apply`,
-`IgniteUserPasswordManager.GetThinClientEndpoint`). A password that cannot be applied stops the server with exit code 1
-(`ClusterActivator.ActivateAsync`), and the server keeps no SQL query history by default, so that the `ALTER USER`
-statement does not stay readable.
+With authentication, Ignite's `ignite` user starts with the password `ignite`. After activation, the server makes
+`IGNITE_USER_PASSWORD` its password: it connects as a thin client to its own connector only (loopback, or an address of
+this machine) and runs `ALTER USER` through a temporary cache. It tries the most likely current password first, with
+`IGNITE_USER_PREVIOUS_PASSWORD` for rotation, and a password another node applied first counts as applied
+(`IgniteUserPasswordManager.Apply`, `IgniteUserPasswordManager.GetThinClientEndpoint`).
 
-This record documents a decision the code already embodies (existing-system map, D10); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+Who should apply the password, and what should happen when it cannot be applied: none of the configured, previous or
+default passwords is accepted, or the connection or the `ALTER USER` fails? Until 2.19.0 the server logged that failure
+and became ready anyway, possibly with the well-known default password (existing-system map, D10 and Risk 11).
+
+## Decision Drivers
+
+* Rotation follows the deployment's secret, with no extra step.
+* The password never reaches another host: the connection to the node itself does not validate certificates.
+* A ready cluster uses the configured password, never silently the default one, and a rollout stops at the first
+  failing node.
+* The least new code and state in the node lifecycle (ADR-0015).
 
 ## Considered Options
 
-* The node applies the password through its own connector
-* An operator applies it (e.g., with the control utility or SQL)
-* A separate job or init container applies it (unverified – please confirm)
+Who applies it:
+
+* The node, through its own connector
+* An operator, with the control utility or SQL: a manual step at every rotation
+* A separate job or init container (unverified – please confirm): one more component that must reach a running node
+
+What happens when it cannot be applied:
+
+* Log only (until 2.19.0): the cluster can serve with the default password, noticed only in the logs
+* Stop the server with exit code 1
+* Stay up but unready, and retry periodically: a retry loop and a new readiness condition, and an unready node of a
+  persistent cluster holds data that clients cannot reach
 
 ## Decision Outcome
 
-Chosen option: "The node applies the password through its own connector", because the password then
-follows the deployment's secret with no extra step, and connecting only to the node itself keeps the password away from
-other nodes, whose certificates the self-connection does not validate.
+Chosen options: "The node, through its own connector", because rotation is then a configuration change and the password
+stays on the machine; and "Stop the server with exit code 1" (new in 2.19.0), because it reuses the failure path the
+server has: a run that throws fails the hosted service, which exits with 1 (ADR-0012), so the container restarts and
+retries, the pod never becomes ready, and a rolling update stops at that pod while the others keep serving
+(`ClusterActivator.ActivateAsync`).
 
 ### Consequences
 
-* Good, because password rotation is a configuration change
-* Good, because the password never travels to another host
-* Bad, because a misconfigured password (e.g., a wrong `IGNITE_USER_PREVIOUS_PASSWORD`) stops every node that starts with it, until the secret is fixed
-* Bad, because with a SQL history (`SQL_QUERY_HISTORY_SIZE` above 0), the `ALTER USER` statement stays readable in `SYS.SQL_QUERIES_HISTORY` until the node restarts (`docs/configuration.md`, Authentication)
+* Good, because password rotation is a configuration change, and the password never travels to another host
+* Good, because a misconfigured password can no longer leave a ready cluster on the default password; the failure shows
+  as a restarting pod, with the error message
+* Bad, because a misconfigured password (e.g., a wrong `IGNITE_USER_PREVIOUS_PASSWORD`) restarts every node that starts
+  with it, in a loop, until the secret is fixed (by design: during a rolling update the old pods keep serving)
+* Bad, because a password changed by hand (e.g., with SQL) must be put in the secret before the next start
 * Bad, because clients must switch password with the rollout
+* Bad, because with a SQL query history (`SQL_QUERY_HISTORY_SIZE` above 0; none by default, ADR-0019) the `ALTER USER`
+  statement stays readable in `SYS.SQL_QUERIES_HISTORY` until the node restarts
+* Bad, because the lifecycle has a failure after activation, which `IgniteServerRunner`, its tests and the TLA+ spec
+  (`RunThrowsOnlyOnFailure`) must cover, as `CONTRIBUTING.md` requires for lifecycle changes
 
 ### Confirmation
 
-`IgniteUserPasswordManagerTests`; the integration tests `DefaultUserPassword_IsChangedOnStartup`,
-`PasswordRotation_ReplacesThePreviousPassword`, `PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` and
-`SqlQueryHistorySize_Zero_KeepsNoHistory`.
+`IgniteUserPasswordManagerTests`; the lifecycle unit test `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`;
+the integration tests `DefaultUserPassword_IsChangedOnStartup`, `PasswordRotation_ReplacesThePreviousPassword` and
+`PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` (a wrong `IGNITE_USER_PREVIOUS_PASSWORD`: exit code 1); the
+TLA+ spec, whose `Configure` action fails the run (all four configurations hold).
+
+## More Information
+
+The stop on failure was implemented on `release/2.19.0` while this record is `Proposed`: the maintainer authorized
+implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward.
+Acceptance remains the maintainer's. Independent of the Apache Ignite version.
 
 ## Sources
 
-- `docs/initial-product-specs/existing-system-map.md` (D10)
+- `docs/initial-product-specs/existing-system-map.md` (D10; Risks, 11)
+- `docs/initial-product-specs/product-intent.md` (section 8)
 - `src/AspNetCore.IgniteServer/IgniteUserPasswordManager.cs`
 - `src/AspNetCore.IgniteServer/ClusterActivator.cs`
 - `docs/configuration.md` (Authentication)
 - `docs/architecture.md` (Cluster maintenance on the node)
+- `CONTRIBUTING.md` (Contribution Guidelines, Node lifecycle)
 - ADR-0009
+- ADR-0012
+- ADR-0015

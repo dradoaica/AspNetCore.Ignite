@@ -217,7 +217,7 @@ ActivateExit ==
 
 \* The rest of ActivateAsync (baseline, password): a stopped node throws, caught when stopping. A password that cannot
 \* be applied throws on a running node too, unless it is being stopped (which skips the password): the run fails with
-\* its node still up, as a failed activation does, and the stop that follows stops the node (docs/adrs/0028).
+\* its node still up, as a failed activation does, and the stop that follows stops the node (docs/adrs/0010).
 Configure ==
     /\ runPc = "configure"
     /\ IF jvm[runI] = "up"

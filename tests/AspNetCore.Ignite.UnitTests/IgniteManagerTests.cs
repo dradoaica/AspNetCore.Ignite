@@ -99,7 +99,7 @@ public sealed class IgniteManagerTests
         );
         var stopwatch = Stopwatch.StartNew();
 
-        // the blocking member, obsolete until its removal in the next major version (docs/adrs/0032)
+        // the blocking member, obsolete until its removal in the next major version (docs/adrs/0020)
 #pragma warning disable CS0618
         Assert.ThrowsAny<Exception>(() => igniteManager.GetOrCreateCacheClient<string, string>("c"));
 #pragma warning restore CS0618

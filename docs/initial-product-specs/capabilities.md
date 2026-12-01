@@ -21,7 +21,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **What:** one Apache Ignite 2 server node per process, as a container (`docker run`, `README.md:12-20`) or from the
   build output with Java 17 (`CONTRIBUTING.md:41-46`). Ports: `public-contracts.md` § 4.
 - **Defaults and limits:** linux/amd64 and linux/arm64 images; .NET 10, Java 17; one node per process.
-- **Decisions:** ADR-0001, ADR-0002, ADR-0004, ADR-0027.
+- **Decisions:** ADR-0001, ADR-0002, ADR-0004, ADR-0026.
 - **Verified by:** every integration test (the image); the arm64 smoke test (`.github/workflows/tests.yml:140-177`).
 
 ### C2. Configure the node and fail fast on invalid settings
@@ -67,7 +67,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **Defaults and limits:** on; one user (`ignite`), no per-cache authorization; without a password, the default one
   stays (warning); a password that cannot be applied stops the server with exit code `1`; no SQL history is kept by
   default (`SQL_QUERY_HISTORY_SIZE=0`), so that the `ALTER USER` statement does not stay readable.
-- **Decisions:** ADR-0009, ADR-0010, ADR-0028, ADR-0029.
+- **Decisions:** ADR-0009, ADR-0010, ADR-0019.
 - **Verified by:** unit `IgniteUserPasswordManagerTests`, `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`;
   integration `DefaultUserPassword_IsChangedOnStartup`, `PasswordRotation_ReplacesThePreviousPassword`,
   `PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne`, `SqlQueryHistorySize_Zero_KeepsNoHistory`,
@@ -80,7 +80,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **Defaults and limits:** both off; no certificates in the image; nodes are never authenticated, only encrypted and
   trusted by certificate (`docs/configuration.md:245-255`); the Helm chart's NetworkPolicy, on by default, admits the
   discovery and communication ports from the release's pods only (`docs/kubernetes.md`).
-- **Decisions:** ADR-0019, ADR-0030.
+- **Decisions:** ADR-0019, ADR-0027.
 - **Verified by:** unit `ClientSsl_WithoutClientAuth_NeedsNoClientCertificate`,
   `SpringExpressions_AreRejectedInTheSpringConfiguration`;
   integration `ClientCertificate_IsRequired_ServerCertificateIsValidated_AndRotationRestartsTheNode`.
@@ -129,7 +129,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   documented (`docs/kubernetes.md:88-120`).
 - **Defaults and limits:** on (`MANAGEMENT_ENABLED`); plain HTTP without authentication; per-cache series can be
   turned off (`METRICS_PER_CACHE`).
-- **Decisions:** ADR-0016, ADR-0031.
+- **Decisions:** ADR-0016.
 - **Verified by:** unit `IgniteNodeMetricsTests`, `IgniteNodeHealthCheckTests`; integration
   `ManagementEndpoints_ReportHealthAndMetrics`, `Metrics_ArePushedToAnOpenTelemetryCollector`.
 
@@ -179,7 +179,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   `IIgniteManager` for the thin client and caches (`GetClientAsync`, `GetOrCreateCacheClientAsync`,
   `DestroyCacheAsync`) (`docs/client.md:13-31`).
 - **Defaults and limits:** endpoint `127.0.0.1`; cluster discovery (partition awareness) on; .NET 10 only.
-- **Decisions:** ADR-0003, ADR-0020, ADR-0032.
+- **Decisions:** ADR-0003, ADR-0020.
 - **Verified by:** unit `IgniteClientOptionsTests`; integration `IgniteManager_CreatesUsesAndDestroysCaches`.
 
 ### L2. Connect resiliently
@@ -189,7 +189,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **Defaults and limits:** 6 connect retries (about 90 s), 3 operation retries, 5 read retries; the obsolete blocking
   members (`GetOrCreateCacheClient`, `DestroyCache`) block while connecting, until their removal in the next major
   version.
-- **Decisions:** ADR-0020, ADR-0032, ADR-0033.
+- **Decisions:** ADR-0020.
 - **Verified by:** unit `IgniteManagerTests` (including the retry helpers).
 
 ### L3. Create caches with safe defaults
@@ -219,7 +219,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 - **What:** a GitHub release publishes the multi-platform image to GHCR and the NuGet package, under one version, with
   floating image tags moved only forward (`docs/development.md:66-83`).
-- **Decisions:** ADR-0022, ADR-0026.
+- **Decisions:** ADR-0022, ADR-0025.
 - **Verified by:** release dry run; `scripts/ci/test-release-tags.sh` in every build.
 
 ### R2. Deploy on Kubernetes with the Helm chart
@@ -229,7 +229,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **Defaults and limits:** one replica; persistence on; SSL off; an ingress-only NetworkPolicy on (cluster ports for
   the release's pods only; thick clients need a rule of their own); refuses rolling upgrades across Ignite minor
   versions.
-- **Decisions:** ADR-0023, ADR-0024, ADR-0025, ADR-0030.
+- **Decisions:** ADR-0023, ADR-0024, ADR-0027.
 - **Verified by:** the `chart` job (two-node persistent cluster in kind) and the on-demand `chart-upgrade` job
   (`.github/workflows/tests.yml:248-423`).
 

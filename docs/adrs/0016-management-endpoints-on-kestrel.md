@@ -2,18 +2,18 @@
 id: ADR-0016
 status: Proposed
 date: 2026-11-30
-decides: "health and metrics interface of the server"
+decides: "health and metrics interface of the server and its network exposure"
 owner: "dradoaica"
 approved-by: [ ]            # set by a human only
 decision-makers: [ "dradoaica" ]
 consulted: [ ]
 informed: [ ]
-depends-on: [ ]
+depends-on: [ ADR-0027 ]
 supersedes: [ ]
 superseded-by: ""
 ---
 
-# Serve health probes and Prometheus metrics on a separate Kestrel port, with optional OTLP
+# Serve health probes and Prometheus metrics on a separate, open, read-only Kestrel port, with optional OTLP
 
 ## Context and Problem Statement
 
@@ -22,39 +22,59 @@ Kubernetes needs startup, liveness and readiness probes, and operators need metr
 `/health/readiness` and Prometheus `/metrics`, and pushes the same instruments over OTLP when
 `OTEL_EXPORTER_OTLP_ENDPOINT` is set (`BuildWithManagement` in `src/AspNetCore.IgniteServer/Program.cs`,
 `IgniteNodeMetrics`). It replaces the OpenCensus metrics of earlier versions (Security and defaults in
-`docs/upgrading.md`).
+`docs/upgrading.md`). This documents a decision the code already embodies (existing-system map, D16).
 
-This record documents a decision the code already embodies (existing-system map, D16); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+The port is plain HTTP, without authentication, on all interfaces (`ListenAnyIP`): any pod that reaches it reads the
+cluster's topology and cache names (label `cache`). The endpoints only read. Should the server restrict the port
+(existing-system map, Risk 10)?
 
 ## Considered Options
 
-* Kestrel endpoints on a management port, Prometheus plus optional OTLP
-* Ignite's own REST API or JMX for health and metrics
-* TCP probes only
+* Kestrel endpoints on a management port, Prometheus plus optional OTLP, open and read-only
+* Ignite's own REST API or JMX for health and metrics: cannot express joined, active and caught up
+* TCP probes only: the same, and no metrics
+* A bind-address setting (e.g., `MANAGEMENT_HOST`), default all interfaces: probes come from outside the pod, so it
+  only helps outside Kubernetes, with a new setting
+* Authentication on `/metrics` (e.g., a bearer token), health left open: every scraper must carry a token that needs
+  rotation
+* Two ports, health open and metrics on a second one: a second listener and port in the image, the chart and the docs
 
 ## Decision Outcome
 
-Chosen option: "Kestrel endpoints on a management port", because the probes can then express Ignite
-states (joined, active, caught up) that TCP probes and Ignite's REST API cannot, and Prometheus and OTLP are what
-monitoring stacks consume.
+Chosen option: "Kestrel endpoints on a management port, open and read-only", because the probes can then express Ignite
+states that TCP probes and Ignite's REST API cannot, Prometheus and OTLP are what monitoring stacks consume, probes and
+scrapers expect the port open, and the chart's `networkPolicy.ingress` (ADR-0027) narrows port 9464 where cache names
+are sensitive.
 
 ### Consequences
 
-* Good, because probes reflect the cluster state
-* Good, because metrics need no JMX exporter
-* Bad, because the port is plain HTTP without authentication, on all interfaces (`ListenAnyIP` in `BuildWithManagement`), and `/metrics` shows the topology and cache names; it stays so on purpose, for probes and scrapers, and `SECURITY.md` and `docs/configuration.md` say how to narrow it
-* Bad, because a scrape reads the lost partitions of every cache while it holds the snapshot lock (`IgniteNodeMetrics.GetSnapshot`, `NodeSnapshot.Take`): when Ignite answers slowly, scrapes wait behind each other. Measured on one node (2026-11-30): a scrape took a median of 9 ms without caches and 18 ms with 100; the default data region (1 GiB) ran out at about 200 caches before the scrape cost mattered
+* Good, because probes reflect the cluster state, and metrics need no JMX exporter
+* Good, because nothing to configure for probes and scrapers; no credential to manage
+* Bad, because cache names and topology are readable by any pod that reaches 9464 unless the operator narrows it;
+  `SECURITY.md` and `docs/configuration.md` say how
+* Bad, because a scrape reads the lost partitions of every cache while it holds the snapshot lock
+  (`IgniteNodeMetrics.GetSnapshot`, `NodeSnapshot.Take`): when Ignite answers slowly, scrapes wait behind each other.
+  Measured on one node (2026-11-30): a median of 9 ms without caches and 18 ms with 100; the default data region (1 GiB)
+  ran out at about 200 caches before the scrape cost mattered
 * Bad, because a second listener per pod
 
 ### Confirmation
 
-Integration tests `ManagementEndpoints_ReportHealthAndMetrics` and
-`Metrics_ArePushedToAnOpenTelemetryCollector`; `IgniteNodeMetricsTests`.
+Integration tests `ManagementEndpoints_ReportHealthAndMetrics` and `Metrics_ArePushedToAnOpenTelemetryCollector`;
+`IgniteNodeMetricsTests`; `SECURITY.md` (Securing Your Deployment) and `docs/configuration.md` (Management) say what
+the port exposes and how to narrow it.
+
+## More Information
+
+The documentation of the exposure was added on `release/2.19.0` while this record is `Proposed`: the maintainer
+authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main`
+onward. Acceptance remains the maintainer's.
 
 ## Sources
 
-- `docs/initial-product-specs/existing-system-map.md` (D16)
+- `docs/initial-product-specs/existing-system-map.md` (D16; Risks, 10)
 - `src/AspNetCore.IgniteServer/Program.cs`
 - `src/AspNetCore.IgniteServer/Management/IgniteNodeMetrics.cs`
 - `docs/configuration.md` (Management (health and metrics))
+- `SECURITY.md` (Securing Your Deployment)
+- ADR-0027

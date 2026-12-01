@@ -47,7 +47,7 @@ Candidates found in the code and docs (Inferred – confirm or strike each):
 - Authorization beyond Ignite's single `ignite` user (no per-user or per-cache rights exist).
 - IPv6 or dual-stack clusters (the JVM prefers IPv4; the chart's Service is IPv4 single-stack).
 - Node authentication (Ignite 2 has none; TLS and network policy are the only controls).
-- Automatic scale-down (the chart's autoscaler only scales up, ADR-0025).
+- Automatic scale-down (the chart's autoscaler only scales up, ADR-0024).
 - Recovering in-memory data lost with departed nodes (ADR-0014).
 - Running the server on Windows (a Windows example script exists, `scripts/ignite-run-inmem.cmd`, but no Windows
   image or test).
@@ -98,7 +98,7 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 
 As built: authentication on by default, and a password that cannot be applied stops the server; no SQL history by
 default; TLS, REST and peer loading off by default, with warnings; the charts restrict the cluster ports with a
-NetworkPolicy by default; the management port open and read-only (ADR-0009, ADR-0016, ADR-0019, ADR-0028 to ADR-0031,
+NetworkPolicy by default; the management port open and read-only (ADR-0009, ADR-0010, ADR-0016, ADR-0019, ADR-0027,
 all `Proposed`).
 
 Questions:

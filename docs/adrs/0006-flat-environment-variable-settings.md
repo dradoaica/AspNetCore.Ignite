@@ -24,8 +24,8 @@ read from `src/AspNetCore.IgniteServer/appsettings.json` (empty as shipped),
 `OTEL_EXPORTER_OTLP_ENDPOINT`, read for the OTLP exporter, `docs/configuration.md` documents 71 settings; all errors are
 listed before the server exits with `1` (`IgniteServerSettings.Validate`).
 
-This record documents a decision the code already embodies (existing-system map, D6); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D6); accepting it
+makes it binding.
 
 ## Considered Options
 

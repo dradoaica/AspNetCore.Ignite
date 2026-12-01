@@ -22,8 +22,8 @@ With `AUTO_RESET_LOST_PARTITIONS` (default `true`), every node logs the loss, an
 caches: a persistent cluster once a node that owns them returns, an in-memory cluster after dropping the departed nodes
 from the baseline, so their data is gone (`LostPartitionsListener`, its `Reset` and `DropDepartedBaselineNodes`).
 
-This record documents a decision the code already embodies (existing-system map, D14); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D14); accepting it
+makes it binding.
 
 ## Considered Options
 

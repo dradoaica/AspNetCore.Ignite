@@ -22,8 +22,8 @@ backup, a `QueryEntity` from the key and value types, and puts every cache of th
 named after the type without assembly versions (`CacheFactory.GetOrCreateCache`, `CacheFactory.GetOrCreateCacheClient`,
 `CacheFactory.GetGroupName`, `IgniteCacheOptions`). Platform caches are opt-in and refused for thin clients.
 
-This record documents a decision the code already embodies (existing-system map, D21); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D21); accepting it
+makes it binding.
 
 ## Considered Options
 

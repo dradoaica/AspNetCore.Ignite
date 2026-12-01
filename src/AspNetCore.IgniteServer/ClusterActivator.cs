@@ -47,7 +47,7 @@ internal sealed class ClusterActivator(
     /// <summary>
     ///     Activates the cluster (a persistent one once enough server nodes have joined), lets its baseline follow the
     ///     topology and applies IGNITE_USER_PASSWORD. Returns false when the node began to stop before its cluster was
-    ///     activated; throws when the password cannot be applied, which fails the server (docs/adrs/0028).
+    ///     activated; throws when the password cannot be applied, which fails the server (docs/adrs/0010).
     /// </summary>
     /// <param name="node">The node that has started.</param>
     /// <param name="reactivate">
@@ -92,7 +92,7 @@ internal sealed class ClusterActivator(
         cluster.SetBaselineAutoAdjustTimeout((long)settings.GetBaselineAutoAdjustTimeout(persistent).TotalMilliseconds);
         // Only with authentication are there users, and so a password to set. A node that is being stopped skips
         // this; its next start sets the password. A failure is not caught: a node must not become ready with another
-        // password than the configured one, possibly the default one (docs/adrs/0028).
+        // password than the configured one, possibly the default one (docs/adrs/0010).
         if (authenticationEnabled && !string.IsNullOrWhiteSpace(settings.IgniteUserPassword) && !stopping.IsCompleted)
         {
             new IgniteUserPasswordManager(settings, logger).Apply(node, settings.IgniteUserPassword, newCluster);

@@ -538,7 +538,7 @@ public sealed class IgniteServerSettingsTests
     [Fact]
     public void SqlQueryHistorySize_IsZeroByDefault_EmptyForIgnitesDefault_AndNotNegative()
     {
-        // no history by default: it would keep the ALTER USER statement of a password change (docs/adrs/0029)
+        // no history by default: it would keep the ALTER USER statement of a password change (docs/adrs/0019)
         Assert.Equal(0, Load([]).SqlQueryHistorySize);
         Assert.Null(
             Load(

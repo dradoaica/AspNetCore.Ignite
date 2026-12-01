@@ -23,8 +23,8 @@ files (polling sees Kubernetes Secret updates), waits 10 seconds without changes
 container restarts (`SslFileRestarter.OnFilesChanged`, `FileChangeWatcher`). `RESTART_ON_SSL_FILE_CHANGE`
 turns it off.
 
-This record documents a decision the code already embodies (existing-system map, D11); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D11); accepting it
+makes it binding.
 
 ## Considered Options
 

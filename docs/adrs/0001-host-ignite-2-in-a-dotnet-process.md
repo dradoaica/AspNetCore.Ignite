@@ -22,8 +22,8 @@ node, read its settings, report health and metrics, rotate passwords and certifi
 code runs one node per process, started by a .NET generic host through Ignite.NET's `Ignition.Start`, which loads a
 JVM into the process (`README.md`, `docs/architecture.md`, `IgnitionNodeLauncher`).
 
-This record documents a decision the code already embodies (existing-system map, D1); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D1); accepting it
+makes it binding.
 
 ## Considered Options
 

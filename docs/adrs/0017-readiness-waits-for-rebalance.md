@@ -24,8 +24,8 @@ rebalances of two caches is still the catch-up), or `REBALANCE_READINESS_MAX_WAI
 most; later rebalances do not make it unready (`RebalanceTracker.CatchUpSettleTime`,
 `RebalanceTracker.ObserveCatchingUp`, `IgniteServerRunner.CheckReady`).
 
-This record documents a decision the code already embodies (existing-system map, D17); it changes nothing. Accepting it
-makes the decision binding, so that a later change to it needs a superseding record.
+This record documents a decision the code already embodies (existing-system map, D17); accepting it
+makes it binding.
 
 ## Considered Options
 

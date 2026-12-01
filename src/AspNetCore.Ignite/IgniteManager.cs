@@ -18,7 +18,7 @@ namespace AspNetCore.Ignite;
 /// <summary>The thin client connection (connected on first use, with retries) and its caches.</summary>
 public class IgniteManager : IIgniteManager, IDisposable
 {
-    // The blocking members tie up a thread for the whole connection retry (docs/adrs/0032); removed in the next major
+    // The blocking members tie up a thread for the whole connection retry (docs/adrs/0020); removed in the next major
     // version, as the obsolete members of CacheFactory.
     internal const string BlockingGetOrCreateCacheClientObsolete =
         "Blocks the calling thread while it connects or waits between retries; use GetOrCreateCacheClientAsync.";
