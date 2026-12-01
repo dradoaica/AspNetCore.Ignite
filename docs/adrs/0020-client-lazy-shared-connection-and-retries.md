@@ -28,8 +28,8 @@ already embodies (existing-system map, D20).
 Three problems were addressed in 2.19.0:
 
 * The retries used Polly 8 through its v7-style API, the library's only dependency beyond Apache.Ignite and
-  Microsoft.Extensions, for a fixed number of attempts, a delay function and a transient-error predicate (existing-system
-  map, Risk 18).
+  Microsoft.Extensions, for a fixed number of attempts, a delay function and a transient-error predicate
+  (existing-system map, Risk 18).
 * `GetOrCreateCacheClient` and `DestroyCache` block the calling thread on the shared connection attempt, up to about 90
   seconds by default while the cluster is unreachable (`docs/client.md`): in an ASP.NET Core application that starts
   before the cluster, every request that uses them holds a thread-pool thread that long.
@@ -91,10 +91,10 @@ is gone from `Directory.Packages.props` and the library's project.
 
 ## More Information
 
-The retry helper, the deprecation and the refusal of invalid true/false keys were implemented on `release/2.19.0` while
-this record is `Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the
-decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's. Independent of the
-Apache Ignite version.
+The retry helper, the deprecation and the refusal of invalid true/false keys were implemented in 2.19.0, before this
+record reached `main`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record
+gate binds from the move to `main` onward. Acceptance remains the maintainer's. Independent of the Apache Ignite
+version.
 
 ## Sources
 

@@ -1,6 +1,6 @@
 # Public contracts: AspNetCore.Ignite
 
-- **Commit:** 836cff5247710384abf2fb1c1d6dd7d0b7631878 (branch `release/2.19.0`), the commit of
+- **Commit:** `main` at the 2.19.0 squash-merge (the code of 836cff5247710384abf2fb1c1d6dd7d0b7631878), the commit of
   [existing-system-map.md](existing-system-map.md)
 - **Date:** 2026-12-01
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
@@ -196,7 +196,7 @@ The alert rules in `docs/kubernetes.md:88-120` depend on `ignite_cluster_lost_pa
 | Entry point | `dotnet AspNetCore.IgniteServer.dll` in `/app` | `Dockerfile:41`, `:56` |
 | User | 1001 (group 0 may write `/app/work`) | `Dockerfile:44-49` |
 | Data | `/app/work` (persistence, WAL; `snapshots/` for snapshots) | `Dockerfile:44-46`, `docs/configuration.md:232-236` |
-| Java | `/usr/lib/jvm/java-17` (`JAVA_HOME`); Ignite jars in `/app/libs` | `Dockerfile:33-34`, `docs/upgrading.md:49-51` |
+| Java | `/usr/lib/jvm/java-17` (`JAVA_HOME`); Ignite jars in `/app/libs` | `Dockerfile:33-34`, `docs/upgrading.md:43-45` |
 | Shipped `-ConfigFile`s | `config/default-config.xml`, `config/persistent-config.xml` | `ManagementAndLifecycleTests.cs:72-75` (integration tests) |
 | Control utility | `control.sh` on `PATH` | `Dockerfile:46-47` |
 | Temporary files | `/tmp/aspnetcore-ignite-server-<pid>/` (rendered Spring file); `/tmp/heapdump.hprof` on out-of-memory | `Utils/SpringConfigRenderer.cs:13-15`, `IgniteConfigurationFactory.cs:131-134` |
@@ -232,7 +232,7 @@ Package `AspNetCore.Ignite`, `net10.0`, MIT, published to GitHub Packages and, w
 | `IgniteClientOptions` | `Endpoints`, `UserName`, `Password`, `UseSsl`, `SslCertificatePath`, `SslCertificatePassword`, `SslSkipServerCertificateValidation`, `SslCheckCertificateRevocation` (true), `EnableClusterDiscovery` (true), `RetryLimit` (5), `SocketTimeout` (30 s), `ConnectRetryCount` (6), `OperationRetryCount` (3), `Cache`, `ApplyConfigurationKeys` | `Options/IgniteClientOptions.cs:9-98` |
 | `IgniteCacheOptions` | `Backups` (1), `EnablePlatformCache` (false), `GroupByValueType` (true) | `Options/IgniteCacheOptions.cs:4-22` |
 | `IgniteClientFactory` | `DefaultEndpoint` (`127.0.0.1`), `GetIgniteClientConfiguration` (two overloads), `ConnectAsClient` (thin; thick: starts a JVM in the process) | `IgniteClientFactory.cs:14-113` |
-| `CacheFactory` | `GetOrCreateCache` (thick), `GetOrCreateCacheClient` (thin); obsolete: `DefaultEndpoint`, `GetIgniteClientConfiguration`, `ConnectAsClient` (removal planned for the next major version) | `CacheFactory.cs:18-160`, `docs/upgrading.md:79-81` |
+| `CacheFactory` | `GetOrCreateCache` (thick), `GetOrCreateCacheClient` (thin); obsolete: `DefaultEndpoint`, `GetIgniteClientConfiguration`, `ConnectAsClient` (removal planned for the next major version) | `CacheFactory.cs:18-160`, `docs/upgrading.md:73-75` |
 | `IgniteHealthCheck` | `DefaultTimeout` (10 s), constructors, `CheckHealthAsync` | `HealthChecks/IgniteHealthCheck.cs:10-62` |
 | `IgniteLoggerAdapter` | `CategoryName` (`Apache.Ignite`), constructors, `Log`, `IsEnabled` | `Logging/IgniteLoggerAdapter.cs:9-55` |
 | `SystemExtensions` | `FullNameWithoutAssemblyInfo(Type)` (cache group names) | `Utils/SystemExtensions.cs:7-20` |
@@ -259,8 +259,8 @@ Behavior users rely on (`docs/client.md:20-63`):
 
 ## 12. Helm chart (other repository)
 
-The `aspnetcore-ignite-server` chart, in the maintainer's helm-charts repository, read from a local clone (branch
-`release/2.19.0`, commit 68bb7d6, chart 2.19.4). Its contracts are its values and the resources it creates:
+The `aspnetcore-ignite-server` chart, in the maintainer's helm-charts repository, read from a local clone (its 2.19.0
+branch, to be merged into `main`; commit 68bb7d6, chart 2.19.4). Its contracts are its values and its resources:
 
 - Top-level values: `global`, `image`, `igniteVersion`, `serviceAccount`, `rbac`, `podManagementPolicy`,
   `updateStrategy`, `terminationGracePeriodSeconds`, security contexts, `resources`, the three probes, `container`,

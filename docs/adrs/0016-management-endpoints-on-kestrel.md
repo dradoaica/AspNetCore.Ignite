@@ -66,7 +66,7 @@ the port exposes and how to narrow it.
 
 ## More Information
 
-The documentation of the exposure was added on `release/2.19.0` while this record is `Proposed`: the maintainer
+The documentation of the exposure was added in 2.19.0, before this record reached `main`: the maintainer
 authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main`
 onward. Acceptance remains the maintainer's.
 

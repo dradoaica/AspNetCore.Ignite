@@ -66,7 +66,7 @@ Question: which of these are guaranteed, and which only happen to work?
 ## 6. Compatibility and deprecation
 
 As built (Inferred – confirm): the version follows Ignite's; breaking changes are listed in `docs/upgrading.md`;
-obsolete client members stay until the next major version (`docs/upgrading.md:79-81`); only the latest release gets
+obsolete client members stay until the next major version (`docs/upgrading.md:73-75`); only the latest release gets
 security fixes (`SECURITY.md:3-16`).
 
 Questions:
@@ -121,8 +121,8 @@ are documented today (Inferred – confirm which need a runbook):
 | Rotate certificates | `docs/configuration.md:275-289` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
 | Take, copy and restore snapshots | `docs/configuration.md:232-236` |
-| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:83-133` |
-| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:140-144` |
+| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:77-127` |
+| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:133-137` |
 | Size memory and volumes | `docs/configuration.md:323-348`, chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?

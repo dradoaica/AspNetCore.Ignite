@@ -1,13 +1,7 @@
 # Upgrading to 2.19.0
 
 2.19.0 changes defaults, settings and the image layout (below), so it is a minor version rather than a patch. It targets
-Apache Ignite 2.19.0 and is built on Apache Ignite 2.18.0 until 2.19.0 is released (`IgniteVersion` in
-`Directory.Packages.props`); the data format, the client protocol and the cluster are those of Ignite 2.18.0.
-
-The image 2.18.0 on GHCR (also tagged `2.18`, `2` and `latest`) was republished on 2026-11-29. The image first
-published under these tags did not start: its JVM options included `-server`, which the JVM embedded in the server
-rejects (`Unrecognized option: -server`, `JNI_CreateJavaVM failed`).
-A copy pulled before that date still fails that way; pulling the tag again gets the fixed image.
+Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
 
 ## Server
 
@@ -134,8 +128,7 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
 
 ## Moving to Apache Ignite 2.19.0
 
-Once Apache Ignite 2.19.0 is released, `IgniteVersion` moves to it (with `scripts/update-java-libs.py`), and its upgrade
-notes apply. From its `ignite-2.19` branch:
+Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
 
 * Ignite 2.19 nodes cannot join a cluster of 2.18 nodes: the discovery protocol header changes (IGNITE-28601), so 2.18
   nodes drop the connections of 2.19 ones, and a 2.19 node of a Kubernetes cluster starts a second cluster beside them.
@@ -146,12 +139,8 @@ notes apply. From its `ignite-2.19` branch:
   `IndexingQueryEngineConfiguration` as the default engine of `SqlConfiguration`); the package has to bring the
   `ignite-calcite` module.
 * `IGNITE_USER_PASSWORD` is applied with an `ALTER USER` statement (`IgniteUserPasswordManager`), which then runs on
-  Calcite. On Ignite 2.18.0 with Calcite as its only engine (`apacheignite/ignite:2.18.0` with
-  `OPTION_LIBS=ignite-calcite`), the statement, sent as the server sends it (a thin client's `SqlFieldsQuery` through a
-  temporary cache), changes the password; checked on 2026-11-29. A failure there would stop the server with exit code
-  `1` ("IGNITE_USER_PASSWORD was not applied"), as any password that cannot be applied does. The integration tests
-  `DefaultUserPassword_IsChangedOnStartup` and `PasswordRotation_ReplacesThePreviousPassword` (`IgniteServerTests`) fail
-  in that case.
+  Calcite. A failure there stops the server with exit code `1` ("IGNITE_USER_PASSWORD was not applied"), as any
+  password that cannot be applied does.
 * The REST API moves to Jetty 12.1, which removes the reason for the REST caveat of the chart's Ingress.
 * `MemoryConfiguration` and the OpenCensus tracing are removed (the server uses neither), and the `namespace` and
   `serviceName` properties of the Kubernetes IP finder are deprecated (`KubernetesConnectionConfiguration` replaces

@@ -43,7 +43,8 @@ run other code with the release secrets, and updates arrive as reviewable pull r
 * Good, because known vulnerabilities, a coverage drop (the 78% gate sits below the 79.6% that CI's ReportGenerator
   computed on 2026-11-30), and a broken governance rule the checker covers (e.g., an approved record changed beyond its
   status) fail the build, whoever opened the pull request
-* Bad, because Dependabot pull requests to review weekly, and accepted findings need expiring exceptions (`.trivyignore`)
+* Bad, because Dependabot pull requests to review weekly, and accepted findings need expiring exceptions
+  (`.trivyignore`)
 * Bad, because CI sets up Python 3.13 for the checker (the runner has 3.12): one more pinned action
 
 ### Confirmation
@@ -52,7 +53,7 @@ The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`; the govern
 
 ## More Information
 
-The governance check in CI was added on `release/2.19.0` while this record is `Proposed`: the maintainer authorized
+The governance check in CI was added in 2.19.0, before this record reached `main`: the maintainer authorized
 implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward.
 Acceptance remains the maintainer's.
 

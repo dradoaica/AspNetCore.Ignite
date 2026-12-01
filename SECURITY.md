@@ -2,8 +2,8 @@
 
 ## Supported Versions
 
-AspNetCore.Ignite versions track the Apache Ignite version they target (e.g. `2.19.0` targets Apache Ignite `2.19.0`,
-and is built on Apache Ignite `2.18.0` until `2.19.0` is released). Only the latest release receives security fixes.
+AspNetCore.Ignite versions track the Apache Ignite version they target (e.g. `2.19.0` targets Apache Ignite `2.19.0`).
+Only the latest release receives security fixes.
 This applies to all artifacts produced by this repository:
 
 | Artifact                                                       | Supported     |

@@ -7,8 +7,6 @@ auto-discovery clustering capabilities. Usually, every node runs one or more ins
 The repository also contains `AspNetCore.Ignite`, a thin client library for ASP.NET Core applications (see
 [Client library](docs/client.md)).
 
-This version (2.19.0) runs Apache Ignite 2.18.0 until Apache Ignite 2.19.0 is released.
-
 ## Quick start
 
 ```

@@ -1,6 +1,6 @@
 # Capabilities as built: AspNetCore.Ignite
 
-- **Commit:** 836cff5247710384abf2fb1c1d6dd7d0b7631878 (branch `release/2.19.0`), the commit of
+- **Commit:** `main` at the 2.19.0 squash-merge (the code of 836cff5247710384abf2fb1c1d6dd7d0b7631878), the commit of
   [existing-system-map.md](existing-system-map.md)
 - **Date:** 2026-12-01
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
@@ -18,7 +18,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 ### C1. Run an Ignite 2 server node
 
-- **What:** one Apache Ignite 2 server node per process, as a container (`docker run`, `README.md:12-20`) or from the
+- **What:** one Apache Ignite 2 server node per process, as a container (`docker run`, `README.md:10-18`) or from the
   build output with Java 17 (`CONTRIBUTING.md:41-46`). Ports: `public-contracts.md` § 4.
 - **Defaults and limits:** linux/amd64 and linux/arm64 images; .NET 10, Java 17; one node per process.
 - **Decisions:** ADR-0001, ADR-0002, ADR-0004, ADR-0026.

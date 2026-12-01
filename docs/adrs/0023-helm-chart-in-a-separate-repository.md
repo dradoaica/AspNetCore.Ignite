@@ -52,9 +52,9 @@ workflow skips a prerelease with a notice.
 ## More Information
 
 Before prereleases skipped the chart, `scripts/ci/bump-chart.sh` read `2.19.1-rc.1` as minor version `2.19.1-rc` and
-warned that the chart was on another minor version. The skip was implemented on `release/2.19.0` while this record is
-`Proposed`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds
-from the move to `main` onward. Acceptance remains the maintainer's.
+warned that the chart was on another minor version. The skip was implemented in 2.19.0, before this record reached
+`main`: the maintainer authorized implementation before acceptance on 2026-11-30, as the decision-record gate binds from
+the move to `main` onward. Acceptance remains the maintainer's.
 
 ## Sources
 

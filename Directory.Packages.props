@@ -3,8 +3,7 @@
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
         <!-- the Apache Ignite version the server, the client library and the Java modules (src/AspNetCore.IgniteServer/JavaLibs.props)
-                 are built on: 2.19.0 of this repository targets Apache Ignite 2.19.0, and uses 2.18.0 until 2.19.0 is released
-                 (then set it here and run scripts/update-java-libs.py) -->
+                 are built on (when it changes, run scripts/update-java-libs.py) -->
         <IgniteVersion>2.18.0</IgniteVersion>
     </PropertyGroup>
     <ItemGroup>
