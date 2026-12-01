@@ -3,6 +3,7 @@ using AspNetCore.Ignite.Options;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
+using System.Net;
 using System.Runtime.InteropServices;
 using Xunit;
 
@@ -153,6 +154,27 @@ public sealed class IgniteServerFixture : IgniteNodesFixture
 
     public static Uri GetManagementUri(IContainer node, string path) =>
         new($"http://{node.Hostname}:{node.GetMappedPublicPort(ManagementPort)}{path}");
+
+    /// <summary>
+    ///     Reads the readiness of <paramref name="node" /> every second until it is ready or <paramref name="timeout" />
+    ///     has passed, and returns the last status. A started node is ready only once it has caught up: at least 10
+    ///     seconds after its first readiness read in the baseline.
+    /// </summary>
+    public static async Task<HttpStatusCode> WaitUntilReadyAsync(IContainer node, TimeSpan timeout)
+    {
+        using HttpClient http = new();
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            var status = (await http.GetAsync(GetManagementUri(node, "/health/readiness"))).StatusCode;
+            if (status == HttpStatusCode.OK || DateTime.UtcNow >= deadline)
+            {
+                return status;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(1));
+        }
+    }
 }
 
 /// <summary>For the tests that start clusters of their own: they run beside those of the shared node.</summary>

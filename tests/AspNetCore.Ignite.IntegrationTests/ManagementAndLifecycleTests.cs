@@ -27,12 +27,12 @@ public sealed class ManagementAndLifecycleTests(IgniteServerFixture fixture)
 
         var live = await Http.GetAsync(IgniteServerFixture.GetManagementUri(fixture.Node, "/health/liveness"));
         var started = await Http.GetAsync(IgniteServerFixture.GetManagementUri(fixture.Node, "/health/startup"));
-        var ready = await Http.GetAsync(IgniteServerFixture.GetManagementUri(fixture.Node, "/health/readiness"));
+        var ready = await IgniteServerFixture.WaitUntilReadyAsync(fixture.Node, TimeSpan.FromSeconds(60));
         var metrics = await Http.GetStringAsync(IgniteServerFixture.GetManagementUri(fixture.Node, "/metrics"));
 
         Assert.Equal(HttpStatusCode.OK, live.StatusCode);
         Assert.Equal(HttpStatusCode.OK, started.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, ready.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, ready);
         Assert.Contains("ignite_node_ready 1", metrics);
         Assert.Contains("ignite_cluster_active 1", metrics);
         Assert.Contains("ignite_cluster_server_nodes 1", metrics);
@@ -83,8 +83,7 @@ public sealed class ManagementAndLifecycleTests(IgniteServerFixture fixture)
 
         await node.StartAsync();
 
-        var ready = await Http.GetAsync(IgniteServerFixture.GetManagementUri(node, "/health/readiness"));
-        Assert.Equal(HttpStatusCode.OK, ready.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, await IgniteServerFixture.WaitUntilReadyAsync(node, TimeSpan.FromSeconds(60)));
     }
 
     /// <summary>

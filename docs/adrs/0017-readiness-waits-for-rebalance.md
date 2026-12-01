@@ -19,9 +19,10 @@ superseded-by: ""
 
 A rolling restart moves on when the restarted pod is ready. If readiness meant only "the cluster is
 active", the next node could stop while the previous one still receives its partitions. With `READY_WHEN_REBALANCED`
-(default), a node is ready once it is in the baseline and has not rebalanced for 10 seconds, or after
-`REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (600) at most; later rebalances do not make it unready
-(`RebalanceTracker.CatchUpSettleTime`, `RebalanceTracker.ObserveCatchingUp`, `IgniteServerRunner.CheckReady`).
+(default), a node is ready once it is in the baseline and has not rebalanced for 10 seconds (a pause between the
+rebalances of two caches is still the catch-up), or `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (600) after it runs at
+most; later rebalances do not make it unready (`RebalanceTracker.CatchUpSettleTime`,
+`RebalanceTracker.ObserveCatchingUp`, `IgniteServerRunner.CheckReady`).
 
 This record documents a decision the code already embodies (existing-system map, D17); it changes nothing. Accepting it
 makes the decision binding, so that a later change to it needs a superseding record.
@@ -40,11 +41,22 @@ keeps every partition's copies, and the cap keeps a node from being unready fore
 
 * Good, because rolling restarts and drains wait for data, not only for processes
 * Bad, because rollouts are slower; `helm upgrade --wait` needs a long timeout (`docs/kubernetes.md`)
+* Bad, because every start is ready no sooner than 10 seconds after the node is first seen in the baseline, even with nothing to rebalance
 * Bad, because the catch-up is advanced by readiness reads, so it depends on probes or the `node_ready` gauge being read
 
 ### Confirmation
 
-`RebalanceTrackerTests`; integration test `JoiningNode_RebalancesBeforeItIsReady`.
+`RebalanceTrackerTests` (among them `ARebalanceRightAfterAnother_IsStillTheCatchUp`,
+`InTheBaseline_TheNodeIsReadyOnlyAfterTheSettleTime` and
+`InTheBaseline_ContinualRebalances_DelayReadinessAtMostTheMaxWait`); integration test
+`JoiningNode_RebalancesBeforeItIsReady`.
+
+## More Information
+
+On `release/2.19.0`, while this record is `Proposed`, the code was brought in line with it: a node in the baseline had
+been reported ready whenever no cache was rebalancing at that moment, so a probe in the pause between two caches'
+rebalances, or before the first one began, let a rolling restart move on. A bug fix (Tier 3) within this decision;
+acceptance remains the maintainer's.
 
 ## Sources
 

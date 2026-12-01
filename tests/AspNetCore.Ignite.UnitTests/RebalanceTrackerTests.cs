@@ -110,13 +110,51 @@ public sealed class RebalanceTrackerTests
         tracker.OnRunning();
         tracker.OnStarted("a");
         tracker.OnStopped("a");
-        Assert.False(tracker.ObserveCatchingUp(InBaseline));
+        // the pause before the next cache's rebalance is still the catch-up: a probe then must not find it ready
+        Assert.True(tracker.ObserveCatchingUp(InBaseline));
         time.Advance(RebalanceTracker.CatchUpSettleTime - TimeSpan.FromSeconds(1));
 
         // Ignite rebalances the caches one after another
         tracker.OnStarted("b");
 
         Assert.True(tracker.ObserveCatchingUp(InBaseline));
+        tracker.OnStopped("b");
+        time.Advance(RebalanceTracker.CatchUpSettleTime);
+        Assert.False(tracker.ObserveCatchingUp(InBaseline));
+    }
+
+    [Fact]
+    public void InTheBaseline_TheNodeIsReadyOnlyAfterTheSettleTime()
+    {
+        FakeTimeProvider time = new();
+        RebalanceTracker tracker = new(Logger.None, MaxWait, time);
+        tracker.OnRunning();
+
+        // no rebalance has started yet: it may still start
+        Assert.True(tracker.ObserveCatchingUp(InBaseline));
+        time.Advance(RebalanceTracker.CatchUpSettleTime);
+
+        Assert.False(tracker.ObserveCatchingUp(InBaseline));
+    }
+
+    [Fact]
+    public void InTheBaseline_ContinualRebalances_DelayReadinessAtMostTheMaxWait()
+    {
+        FakeTimeProvider time = new();
+        RebalanceTracker tracker = new(Logger.None, MaxWait, time);
+        tracker.OnRunning();
+
+        // e.g., nodes keep joining: a rebalance every 5 seconds, so the node never settles
+        var elapsed = TimeSpan.Zero;
+        for (; elapsed < MaxWait; elapsed += TimeSpan.FromSeconds(5))
+        {
+            Assert.True(tracker.ObserveCatchingUp(InBaseline));
+            tracker.OnStarted("a");
+            tracker.OnStopped("a");
+            time.Advance(TimeSpan.FromSeconds(5));
+        }
+
+        Assert.False(tracker.ObserveCatchingUp(InBaseline));
     }
 
     [Fact]
@@ -174,7 +212,7 @@ public sealed class RebalanceTrackerTests
         tracker.OnStarted("a");
         Assert.True(tracker.ObserveCatchingUp(InBaseline));
         tracker.OnStopped("a");
-        Assert.False(tracker.ObserveCatchingUp(InBaseline));
+        Assert.True(tracker.ObserveCatchingUp(InBaseline));
         time.Advance(RebalanceTracker.CatchUpSettleTime);
         tracker.OnStarted("b");
 
@@ -188,7 +226,7 @@ public sealed class RebalanceTrackerTests
         tracker.OnStarted("a");
         tracker.OnRunning();
         tracker.OnStopped("a");
-        Assert.False(tracker.ObserveCatchingUp(InBaseline));
+        Assert.True(tracker.ObserveCatchingUp(InBaseline));
         time.Advance(RebalanceTracker.CatchUpSettleTime);
         Assert.False(tracker.ObserveCatchingUp(InBaseline));
         return tracker;

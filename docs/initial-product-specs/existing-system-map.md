@@ -106,7 +106,7 @@ The server reuses the library's `IgniteClientFactory`, `CacheFactory` and `Ignit
   (`Management/IgniteNodeHealthCheck.cs:23-35`).
 - `/health/readiness`: healthy when the node runs, the cluster is active, and, with `READY_WHEN_REBALANCED`, the node
   has caught up (`IgniteNodeHealthCheck.cs:7-20`, `IgniteServerRunner.cs:183-202`); later rebalances do not make a
-  ready node unready (`Listeners/RebalanceTracker.cs:110-111`).
+  ready node unready (`Listeners/RebalanceTracker.cs:111-112`).
 - `/metrics`: Prometheus. Instruments of meter `Ignite`, exported with the `ignite_` prefix
   (`Management/IgniteNodeMetrics.cs:21-22`): `node_ready`, `node_rebalancing_caches`, `cluster_active`,
   `cluster_server_nodes`, `cluster_baseline_nodes`, `cluster_lost_partitions`, JVM heap/CPU/GC/thread/job/message
@@ -266,7 +266,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
   `scripts/ignite-run-inmem.cmd:1-3`.
 - **Image**: multi-stage `Dockerfile` (build on the build platform, runtime for linux/amd64 and linux/arm64,
   `Dockerfile:1-4`); non-root user 1001 (`:49`); Docker `HEALTHCHECK` on `/health/liveness` (`:53-54`).
-- **Unit tests** (`tests/AspNetCore.Ignite.UnitTests`, no Docker, no JVM): 177 test methods in 25 files. Lifecycle
+- **Unit tests** (`tests/AspNetCore.Ignite.UnitTests`, no Docker, no JVM): 179 test methods in 25 files. Lifecycle
   orderings on `FakeNodeLauncher`, whose starts, stops, cluster reads and activations a test can hold back
   (`FakeNodeLauncher.cs:11-17`; `IgniteServerLifecycleTests.cs`: restarts, own stops, stops during start and activation,
   the TLA+-found restart race at `IgniteServerLifecycleTests.cs:403-431`, last-node deactivation waiting for activation
@@ -278,15 +278,15 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
   (`IgniteManagerTests.cs`), the address of `DnsUtils` (`DnsUtilsTests.cs`), and tie-ins to docs: settings documented,
   TLA+ transitions equal, log texts present (`DocumentationTests.cs`, `ServerLogTests.cs:44-47`).
 - **Integration tests** (`tests/AspNetCore.Ignite.IntegrationTests`, Docker via Testcontainers): 24 test methods in two
-  parallel collections, one shared node and clusters of their own (`IgniteServerFixture.cs:161-171`). The shared node
-  uses a password with quotes and XML/SQL special characters (`IgniteServerFixture.cs:92-93`). Scenarios: password
+  parallel collections, one shared node and clusters of their own (`IgniteServerFixture.cs:183-193`). The shared node
+  uses a password with quotes and XML/SQL special characters (`IgniteServerFixture.cs:93-94`). Scenarios: password
   change, rotation and refusal (exit code 1), client library and health check, no secrets in node attributes, SQL
   history off (`IgniteServerTests.cs`); activation after minimum nodes, rebalance before readiness, lost partitions in
   memory and persistent (`ClusterActivationTests.cs`); endpoints and metrics, REST off by default, shipped config files,
   Spring sections, control utility, OTLP push, peer class loading off, exit codes 0/1, last-node deactivation
   (`ManagementAndLifecycleTests.cs`); client certificates required, server certificate validated, rotation restarts,
   last-node rotation (`SslScenarioTests.cs`). Tests wait for log texts listed in `ServerLog.cs:1-23`. Without Docker
-  they skip locally but fail in CI or with `IGNITE_SERVER_IMAGE` (`IgniteServerFixture.cs:29-57`,
+  they skip locally but fail in CI or with `IGNITE_SERVER_IMAGE` (`IgniteServerFixture.cs:30-58`,
   `DockerSupport.cs:8-12`).
 - **Tests workflow** (`.github/workflows/tests.yml`): `docs` (architecture names, Mermaid with mermaid-cli 11.4.2,
   release-tag script cases, the governance checker and its tests on Python 3.13; `tests.yml:41-73`,
@@ -421,7 +421,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
 - Sample key stores and a client certificate (`src/AspNetCore.IgniteServer/config/server.jks`, `trust.jks`,
   `thin-client-cert.pfx`); their password in `src/AspNetCore.IgniteServer/Properties/launchSettings.json:13-18`,
   `scripts/ssl/ssl.ps1:1-2`, `docs/configuration.md:189-192` and
-  `tests/AspNetCore.Ignite.IntegrationTests/IgniteServerFixture.cs:102`. Documented as public samples, excluded from
+  `tests/AspNetCore.Ignite.IntegrationTests/IgniteServerFixture.cs:103`. Documented as public samples, excluded from
   Release builds and the image (`AspNetCore.IgniteServer.csproj:42-51`, `SECURITY.md:59-62`). The password value is
   not copied here. The Debug launch profile also sets `IGNITE_USER_PASSWORD` to the default password
   (`Properties/launchSettings.json:8-20`).
@@ -512,7 +512,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:98-108`), `LostPartit
 | D14 (ADR-0014). Automatic lost-partition reset by the oldest server node; in-memory clusters drop departed nodes (data lost)      | `Listeners/LostPartitionsListener.cs:13-30`, `:200-209`, `:264-289`                                              | Medium                |
 | D15 (ADR-0015). Explicit node lifecycle state machine, one lock, never held across Ignite calls, verified in TLA+ in CI           | `IgniteServerRunner.cs:14-60`, `docs/tlaplus/ServerLifecycle/ServerLifecycle.tla:1-36`, `CONTRIBUTING.md:98-102` | Medium                |
 | D16 (ADR-0016). Management endpoints on Kestrel 9464: startup/readiness/liveness, Prometheus `/metrics`, optional OTLP            | `Program.cs:120-179`, `Management/IgniteNodeMetrics.cs:13-22`                                                    | Medium                |
-| D17 (ADR-0017). Readiness waits for catch-up: in baseline and 10 s without rebalance, capped at 600 s                             | `Listeners/RebalanceTracker.cs:22`, `:115-140`, `IgniteServerSettings.Management.cs:12-16`                       | Low                   |
+| D17 (ADR-0017). Readiness waits for catch-up: in baseline and 10 s without rebalance, capped at 600 s                             | `Listeners/RebalanceTracker.cs:22`, `:116-141`, `IgniteServerSettings.Management.cs:12-16`                       | Low                   |
 | D18 (ADR-0018). Serilog, console only, JSON lines in the image; Ignite logs routed through Serilog at Info and above              | `Dockerfile:38-39`, `serilog.config.json:1-25`, `Utils/SerilogIgniteLogger.cs:44-46`                             | Low                   |
 | D19 (ADR-0019). Security-sensitive features off by default: TLS (node and client), REST, peer loading                             | `docs/upgrading.md:16-19`, `IgniteServerSettings.cs:77-82`, `:270-272`                                           | Medium                |
 | D20 (ADR-0020). Client library: lazy shared connection, three retry levels (connect, operation, thin-client read)                | `IgniteManager.cs:155-201`, `:216-273`, `IgniteClientFactory.cs:62-73`                                           | Medium (public API)   |

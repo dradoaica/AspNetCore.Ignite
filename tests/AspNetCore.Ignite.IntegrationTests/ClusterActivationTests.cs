@@ -79,15 +79,8 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         // the new node receives its partitions (and their backups) and reports when it is done
         await TestContainerLogs.WaitForMessageAsync(nodeB, ServerLog.RebalancingOfCache, 1, TimeSpan.FromSeconds(60));
         await TestContainerLogs.WaitForMessageAsync(nodeB, ServerLog.RebalancingFinished, 1, TimeSpan.FromSeconds(120));
+        Assert.Equal(HttpStatusCode.OK, await IgniteServerFixture.WaitUntilReadyAsync(nodeB, TimeSpan.FromSeconds(60)));
         using HttpClient http = new();
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(60);
-        HttpStatusCode status;
-        do
-        {
-            status = (await http.GetAsync(IgniteServerFixture.GetManagementUri(nodeB, "/health/readiness"))).StatusCode;
-        } while (status != HttpStatusCode.OK && DateTime.UtcNow < deadline && await Delay());
-
-        Assert.Equal(HttpStatusCode.OK, status);
         var metrics = await http.GetStringAsync(IgniteServerFixture.GetManagementUri(nodeB, "/metrics"));
         Assert.Matches(@"ignite_cache_local_entries\{cache=""rebalanced""\} [1-9]", metrics);
         Assert.Contains("ignite_node_rebalancing_caches 0", metrics);
@@ -231,12 +224,6 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
 
             await Task.Delay(TimeSpan.FromSeconds(1));
         }
-    }
-
-    private static async Task<bool> Delay()
-    {
-        await Task.Delay(TimeSpan.FromSeconds(1));
-        return true;
     }
 
     private ContainerBuilder PersistentNode(INetwork network, string alias, string clusterEndpoints, IVolume? volume)

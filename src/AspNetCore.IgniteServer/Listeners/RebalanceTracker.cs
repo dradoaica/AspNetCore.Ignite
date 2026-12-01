@@ -102,8 +102,9 @@ internal sealed class RebalanceTracker(ILogger logger, TimeSpan maxWait, TimePro
     ///         catching up while it is not in the baseline, for at most <c>maxWait</c> after it runs.
     ///     </para>
     ///     <para>
-    ///         In the baseline, it is catching up while a cache rebalances. A rebalance that started more than
-    ///         <c>maxWait</c> ago is ignored: one that never reports its end must not keep the node unready forever.
+    ///         In the baseline, it is catching up until the catch-up ends (below), so a pause between the rebalances of two
+    ///         caches does not make it ready; again for at most <c>maxWait</c> after it runs. A rebalance that started
+    ///         more than <c>maxWait</c> ago is ignored: one that never reports its end must not delay the end.
     ///     </para>
     ///     <para>
     ///         The catch-up ends for good once the node, running and in the baseline, has not rebalanced for
@@ -136,7 +137,7 @@ internal sealed class RebalanceTracker(ILogger logger, TimeSpan maxWait, TimePro
 
             inBaselineSince ??= now;
             UpdateCaughtUp(now);
-            return !caughtUp && IsRebalancing(now);
+            return !caughtUp && now - running < maxWait;
         }
     }
 
