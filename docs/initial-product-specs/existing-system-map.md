@@ -1,13 +1,13 @@
 # Existing system map: AspNetCore.Ignite
 
-- **Commit:** 0b377d4b0e9d0a6d41212f18f14a56115e0a9ee0 (branch `release/2.19.0`); first mapped at
+- **Commit:** 836cff5247710384abf2fb1c1d6dd7d0b7631878 (branch `release/2.19.0`); first mapped at
   70533d57d3570ec087e3fe0d54ab643376c0c423, then refreshed (step 1 of the command) after each round of changes:
-  ADR-0028 to ADR-0033 and the fixes of five repository audits
+  ADR-0028 to ADR-0033 and the fixes of the repository audits
 - **Helm chart read at:** `dradoaica/helm-charts` local clone, branch `release/2.19.0`, commit
   68bb7d6252527c6a88d60a053a569d18c027ad56 (not fetched: the remote may be newer). Chart paths below are relative to
   that repository and start with `charts/aspnetcore-ignite-server/` unless they start with `templates/`, `values.yaml`
   or `README.md` (then the same folder is meant).
-- **Date:** 2026-11-30 (overview, deep dive, full read, refresh)
+- **Date:** 2026-11-30 (overview, deep dive, full read), 2026-12-01 (refresh)
 - **Companion files:** [public-contracts.md](public-contracts.md) (every setting, endpoint, metric and API member),
   [capabilities.md](capabilities.md) (features as built), [product-intent.md](product-intent.md) (intent, for the
   maintainer), and the `Proposed` ADR-0001 to ADR-0033 in `docs/adrs/` (ADR-0001 to ADR-0027: one per decision

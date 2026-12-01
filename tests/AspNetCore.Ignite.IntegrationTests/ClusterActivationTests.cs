@@ -98,12 +98,7 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         await nodeX.StartAsync();
         await nodeY.StartAsync();
         // ready once the baseline auto-adjust added it: it then holds a share of the partitions
-        using HttpClient http = new();
-        await WaitUntilAsync(
-            () => http.GetAsync(IgniteServerFixture.GetManagementUri(nodeY, "/health/readiness")).Result.StatusCode ==
-                  HttpStatusCode.OK,
-            TimeSpan.FromSeconds(90)
-        );
+        Assert.Equal(HttpStatusCode.OK, await IgniteServerFixture.WaitUntilReadyAsync(nodeY, TimeSpan.FromSeconds(90)));
         using var igniteClient = IgniteClientFactory.ConnectAsClient(
             IgniteServerFixture.ClientConfiguration(IgniteServerFixture.GetEndpoint(nodeX))
         );

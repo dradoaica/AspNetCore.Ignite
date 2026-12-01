@@ -1,8 +1,8 @@
 # Public contracts: AspNetCore.Ignite
 
-- **Commit:** 0b377d4b0e9d0a6d41212f18f14a56115e0a9ee0 (branch `release/2.19.0`), the commit of
+- **Commit:** 836cff5247710384abf2fb1c1d6dd7d0b7631878 (branch `release/2.19.0`), the commit of
   [existing-system-map.md](existing-system-map.md)
-- **Date:** 2026-11-30
+- **Date:** 2026-12-01
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
 
 

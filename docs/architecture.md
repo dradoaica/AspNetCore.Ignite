@@ -162,8 +162,8 @@ its node, the signals of its start and stop, and its one stop. The states inside
   (`RebalanceTracker`). A rolling restart therefore moves on only once the restarted node holds its data again. The
   catch-up advances when readiness is read (the probe, the `node_ready` gauge), because the baseline is read from
   Ignite on each read. So that a node is never unready for good, it is ready anyway
-  `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (600 by default) after it runs when it is still not in the baseline, and a
-  rebalance that started longer ago than that is ignored.
+  `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (600 by default) after it runs, in the baseline or not, and a rebalance
+  that started longer ago than that does not delay the end of its catch-up.
 * **Restart and stop requests** move the run to `Restarting` or `Stopping`: a stop always wins over a restart, and a
   restart is taken by the next start. A request that comes during the activation means the cluster is not activated.
   `Restart` returns `Restarting`, `NotRunning` or `TimedOut`.
