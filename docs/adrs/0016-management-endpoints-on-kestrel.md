@@ -41,10 +41,10 @@ cluster's topology and cache names (label `cache`). The endpoints only read. Sho
 
 ## Decision Outcome
 
-Chosen option: "Kestrel endpoints on a management port, open and read-only", because the probes can then express Ignite
-states that TCP probes and Ignite's REST API cannot, Prometheus and OTLP are what monitoring stacks consume, probes and
-scrapers expect the port open, and the chart's `networkPolicy.ingress` (ADR-0027) narrows port 9464 where cache names
-are sensitive.
+Chosen option: "Kestrel endpoints on a management port, Prometheus plus optional OTLP, open and read-only", because the
+probes can then express Ignite states that TCP probes and Ignite's REST API cannot, Prometheus and OTLP are what
+monitoring stacks consume, probes and scrapers expect the port open, and the chart's `networkPolicy.ingress`
+(ADR-0027) narrows port 9464 where cache names are sensitive.
 
 ### Consequences
 

@@ -25,7 +25,7 @@ use, shares one connection attempt among concurrent callers, and retries at thre
 flat `ASPNETCORE_IGNITE_*` keys (`IgniteClientOptions.ApplyConfigurationKeys`). This documents a decision the code
 already embodies (existing-system map, D20).
 
-Three changes came in 2.19.0:
+Three problems were addressed in 2.19.0:
 
 * The retries used Polly 8 through its v7-style API, the library's only dependency beyond Apache.Ignite and
   Microsoft.Extensions, for a fixed number of attempts, a delay function and a transient-error predicate (existing-system
@@ -56,7 +56,7 @@ For the blocking members:
 Chosen options: "Lazy shared connection, three retry levels, with a retry helper of the library's own", because an
 application can start before the cluster, a cluster that is not active yet is a transient state, other server errors
 surface at once, and a counted retry is a few dozen lines with the existing `RetryDelay` and `IsTransient`
-(`IgniteManager.Retry`, `IgniteManager.RetryAsync`); and "`[Obsolete]` in 2.19.0, removed in the next major version",
+(`IgniteManager.Retry`, `IgniteManager.RetryAsync`); and "`[Obsolete]` in 2.19.0, with `DestroyCacheAsync` added",
 because the compiler then points every caller to the async member, which follows the deprecation policy already used
 for `CacheFactory` (`docs/upgrading.md`). `Client`, added on this branch and never released, is removed instead;
 `GetClientAsync` replaces it. A true/false key takes only `true` or `false` (or nothing); another value fails when the

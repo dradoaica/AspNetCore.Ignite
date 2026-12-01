@@ -24,7 +24,7 @@ no sample keystores; REST and the TCP binary protocol (`REST_ENABLED`) and peer 
 warning when `USE_SSL` is off or peer assembly loading is on (`IgniteServerHostedService.LogSecurityWarnings`). This
 part documents a decision the code already embodies (existing-system map, D19).
 
-The SQL query history is new in 2.19.0. The node that applies a new `IGNITE_USER_PASSWORD` runs
+The SQL query history's default is new in 2.19.0. The node that applies a new `IGNITE_USER_PASSWORD` runs
 `ALTER USER … WITH PASSWORD '…'` (ADR-0010), and Ignite keeps each node's recent SQL statements in
 `SYS.SQL_QUERIES_HISTORY`, readable by every authenticated user until the node restarts. The server kept Ignite's
 default of 1000 queries; only the Helm chart set 0 (existing-system map, Risk 12).

@@ -35,7 +35,7 @@ binding.
   cluster waiting for `ACTIVATION_MIN_SERVER_NODES` never starts its later pods
 * A Deployment without stable identities: persistent nodes lose their data and consistent ids
 * An autoscaler that also scales down: removing a node can lose data
-* No autoscaler: no response to load
+* No autoscaler in the chart: no way to add nodes under load, even where wanted (it stays off by default)
 
 ## Decision Outcome
 
