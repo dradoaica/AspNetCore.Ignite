@@ -127,6 +127,28 @@ public sealed class IgniteManagerTests
     }
 
     [Fact]
+    public async Task Dispose_EndsTheConnectionRetries()
+    {
+        // the connection retries would take 2 + 4 + 8 + ... s (about 90 s); Dispose ends them
+        IgniteManager igniteManager = new(
+            new IgniteClientOptions
+            {
+                Endpoints = ["127.0.0.1:1",],
+                ConnectRetryCount = 6,
+                SocketTimeout = TimeSpan.FromSeconds(1),
+            }
+        );
+        var attempt = igniteManager.GetClientAsync();
+        await Task.Delay(200);
+        var stopwatch = Stopwatch.StartNew();
+
+        igniteManager.Dispose();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => attempt);
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"took {stopwatch.Elapsed}");
+    }
+
+    [Fact]
     public async Task GetOrCreateCacheClientAsync_StopsWaitingWhenCancelled()
     {
         // the connection retries would take 2 + 4 + 8 + ... s; cancelling ends the wait, not the shared attempt

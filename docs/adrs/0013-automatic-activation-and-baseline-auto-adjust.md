@@ -42,16 +42,28 @@ deployment then needs no operator step to start, scale out or replace nodes.
 * Good, because a node that restarts within 5 minutes keeps its place and data
 * Bad, because `ACTIVATION_MIN_SERVER_NODES` must match the replicas, and pods must start in parallel (`docs/kubernetes.md`)
 * Bad, because a persistent node that never returns has to be removed from the baseline by hand
+* Neutral, because the cluster counts as persistent when any data region is (`IgniteConfigurationFactory.IsPersistent`),
+  also one that only a `-ConfigFile` makes persistent
 
 ### Confirmation
 
-`IgniteServerLifecycleTests`; integration tests
-`PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` and the last-node rotation tests.
+`IgniteServerLifecycleTests`; `IgniteConfigurationFactoryTests.Persistent_WhenAnyDataRegionIsPersistent`; integration
+tests `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` and the last-node rotation tests.
+
+## More Information
+
+Until the repository review of 2026-12-05, "persistent" meant the default data region only: a cluster whose
+`-ConfigFile` kept the default region in memory and made another one persistent (with `ENABLE_AUTHENTICATION=false`) was
+activated without waiting for `ACTIVATION_MIN_SERVER_NODES`, and its baseline followed the topology after 30 s instead
+of 300 s. A bug fix (Tier 3) within this decision. Implemented in 2.19.0, before this record reached `main`: the
+maintainer authorized implementation before acceptance on 2026-12-05, as the decision-record gate binds from the move to
+`main` onward. Acceptance remains the maintainer's.
 
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D13)
 - `src/AspNetCore.IgniteServer/ClusterActivator.cs`
+- `src/AspNetCore.IgniteServer/IgniteServerRunner.cs`
 - `docs/configuration.md` (Persistent Mode)
 - `docs/architecture.md` (Cluster maintenance on the node)
 - ADR-0009

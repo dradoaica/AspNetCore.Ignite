@@ -44,6 +44,12 @@ internal sealed class FakeNodeLauncher : INodeLauncher
     /// <summary>The server nodes of the cluster, this node included: with one, a stopping node deactivates it.</summary>
     public int ServerNodes { get; set; } = 2;
 
+    /// <summary>
+    ///     The consistent ids of the baseline, or null for none (a persistent cluster that was never activated). The
+    ///     server nodes online are this node (its name) and <c>server-1</c>, <c>server-2</c>, ...
+    /// </summary>
+    public IReadOnlyList<string>? Baseline { get; set; }
+
     /// <summary>Makes the nodes stop on their own before their start returns (e.g., segmented at once).</summary>
     public bool StopsWhileStarting { get; set; }
 
@@ -75,7 +81,11 @@ internal sealed class FakeNodeLauncher : INodeLauncher
         var servers = Fake.Of<IClusterGroup>((member, _) => member switch
             {
                 nameof(IClusterGroup.GetNodes) => Enumerable.Range(0, ServerNodes)
-                    .Select(_ => Fake.Of<IClusterNode>((other, _) => throw new NotSupportedException(other)))
+                    .Select(index => Fake.Of<IClusterNode>((other, _) => other == nameof(IClusterNode.ConsistentId)
+                            ? index == 0 ? name : $"server-{index}"
+                            : throw new NotSupportedException(other)
+                        )
+                    )
                     .ToList(),
                 _ => throw new NotSupportedException(member),
             }
@@ -87,8 +97,13 @@ internal sealed class FakeNodeLauncher : INodeLauncher
                 nameof(ICluster.ForServers) => servers,
                 nameof(ICluster.SetBaselineAutoAdjustEnabledFlag)
                     or nameof(ICluster.SetBaselineAutoAdjustTimeout) => null,
-                // a persistent cluster that was never activated has no baseline yet
-                nameof(ICluster.GetBaselineTopology) => null,
+                // null: a persistent cluster that was never activated has no baseline yet
+                nameof(ICluster.GetBaselineTopology) => Baseline?.Select(consistentId => Fake.Of<IBaselineNode>(
+                            (other, _) => other == nameof(IBaselineNode.ConsistentId) ? consistentId
+                                : throw new NotSupportedException(other)
+                        )
+                    )
+                    .ToList(),
                 nameof(ICluster.GetLocalNode) => Fake.Of<IClusterNode>((other, _) => other switch
                     {
                         nameof(IClusterNode.ConsistentId) => name,

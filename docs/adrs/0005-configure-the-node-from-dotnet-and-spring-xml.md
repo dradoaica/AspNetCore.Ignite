@@ -44,12 +44,23 @@ set, while keeping the settings an environment-variable contract.
 * Bad, because two configuration sources with a precedence to understand: .NET wins for what it sets (`SPRING_EXTRA_PROPERTIES_FILE` in `docs/configuration.md`)
 * Bad, because values inserted into XML need guards: XML escaping and refusing `#{` (SpEL) (`SpringConfigRenderer.Render`, `IgniteServerSettings.ValidateSpringConfig`)
 * Bad, because the rendered file can hold keystore passwords, so it is private and deleted after the run (`SpringConfigRenderer.RenderToFile`)
+* Bad, because the rendered template always replaces a `springConfigUrl` that a `-ConfigFile` sets
+  (`IgniteConfigurationFactory.ApplyConfigurationFile` skips it with a warning that names `SPRING_EXTRA_BEANS_FILE` and
+  `SPRING_EXTRA_PROPERTIES_FILE`)
 
 ### Confirmation
 
 Unit tests render both templates and check that every placeholder is filled
 (`tests/AspNetCore.Ignite.UnitTests/IgniteServerSettingsTests.cs`); an integration test configures a node through the
-Spring sections (`ManagementAndLifecycleTests.SpringConfigurationSections_ConfigureTheNode`).
+Spring sections (`ManagementAndLifecycleTests.SpringConfigurationSections_ConfigureTheNode`);
+`IgniteConfigurationFactoryTests.ConfigurationFile_SpringConfigUrl_IsReplacedWithAWarning`.
+
+## More Information
+
+Until the repository review of 2026-12-05, a `springConfigUrl` of a `-ConfigFile` was replaced without a word, so that
+file's Spring beans were silently not loaded; the warning is a bug fix (Tier 3) within this decision. Implemented in
+2.19.0, before this record reached `main`: the maintainer authorized implementation before acceptance on 2026-12-05, as
+the decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's.
 
 ## Sources
 

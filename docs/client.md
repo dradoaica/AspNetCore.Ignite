@@ -18,7 +18,8 @@ services.AddHealthChecks().AddIgnite();                       // healthy when th
 ```
 
 `IIgniteManager` connects on first use (with retries), not when the service is resolved; concurrent callers share one
-connection attempt (`GetClientAsync` waits for it without blocking a thread, which the health check relies on). It
+connection attempt (`GetClientAsync` waits for it without blocking a thread, which the health check relies on, and no
+thread waits between its retries; `Dispose` ends them). It
 creates and destroys caches (`GetOrCreateCacheClientAsync`, `DestroyCacheAsync`) and gives the thin client
 (`GetClientAsync`) for SQL, compute, transactions, etc., without blocking a thread while it connects. The blocking
 `GetOrCreateCacheClient` and `DestroyCache` are obsolete, and removed in the next major version.

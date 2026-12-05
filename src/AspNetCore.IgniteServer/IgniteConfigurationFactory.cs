@@ -191,6 +191,17 @@ internal static class IgniteConfigurationFactory
                 continue;
             }
 
+            // The rendered Spring configuration takes its place (Create).
+            if (property.Name == nameof(IgniteConfiguration.SpringConfigUrl))
+            {
+                logger.Warning(
+                    "The configuration file sets {Property}, which the server's own Spring configuration replaces: " +
+                    "put those beans in SPRING_EXTRA_BEANS_FILE and SPRING_EXTRA_PROPERTIES_FILE.",
+                    property.Name
+                );
+                continue;
+            }
+
             property.SetValue(igniteConfiguration, property.GetValue(fileConfiguration));
         }
     }
@@ -397,6 +408,15 @@ internal static class IgniteConfigurationFactory
     }
 
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    /// <summary>
+    ///     Whether a data region is persistent: the default one, or another one of a -ConfigFile. A cluster with any
+    ///     persistent region starts inactive, records its baseline and keeps its data across restarts.
+    /// </summary>
+    internal static bool IsPersistent(IgniteConfiguration igniteConfiguration) =>
+        igniteConfiguration.DataStorageConfiguration is { } dataStorage &&
+        (dataStorage.DefaultDataRegionConfiguration?.PersistenceEnabled == true ||
+         dataStorage.DataRegionConfigurations?.Any(region => region.PersistenceEnabled) == true);
 
     /// <summary>
     ///     Configures static discovery from .NET, unless <see cref="IgniteServerSettings.UsesKubernetesDiscovery" />. It

@@ -41,15 +41,27 @@ an operator, and data loss is always logged and reported as a metric for alertin
 * Good, because persistent data is waited for, not discarded
 * Bad, because in-memory clusters drop the lost data for good
 * Bad, because a reset hides the loss from applications that only read; alerting must watch the metric (`docs/kubernetes.md`, Alerts)
+* Neutral, because the cluster counts as persistent when any data region is (`IgniteConfigurationFactory.IsPersistent`),
+  so a region that only a `-ConfigFile` makes persistent has its lost partitions waited for, not dropped
 
 ### Confirmation
 
-`LostPartitionsListenerTests`; integration tests `LostPartitions_AreReset_AndTheCacheIsUsableAgain`
-and `LostPersistentPartitions_AreResetOnceTheirNodeReturns_WithTheirData`.
+`LostPartitionsListenerTests`; `IgniteConfigurationFactoryTests.Persistent_WhenAnyDataRegionIsPersistent`; integration
+tests `LostPartitions_AreReset_AndTheCacheIsUsableAgain` and `LostPersistentPartitions_AreResetOnceTheirNodeReturns_WithTheirData`.
+
+## More Information
+
+Until the repository review of 2026-12-05, "persistent" meant the default data region only: when a `-ConfigFile` made
+only another region persistent (with `ENABLE_AUTHENTICATION=false`), the oldest node treated the cluster as in-memory,
+dropped the departed nodes from the baseline and reset their partitions, discarding that region's data instead of
+waiting for it. A bug fix (Tier 3) within this decision. Implemented in 2.19.0, before this record reached `main`: the
+maintainer authorized implementation before acceptance on 2026-12-05, as the decision-record gate binds from the move to
+`main` onward. Acceptance remains the maintainer's.
 
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D14)
 - `src/AspNetCore.IgniteServer/Listeners/LostPartitionsListener.cs`
+- `src/AspNetCore.IgniteServer/IgniteServerRunner.cs`
 - `docs/configuration.md` (Persistence, activation and partitions)
 - ADR-0013

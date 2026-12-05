@@ -34,7 +34,8 @@ makes it binding.
 ## Decision Outcome
 
 Chosen option: "An MSBuild target with a pinned list", because the .NET build stays the only build, the
-image carries only the jars it uses, and every jar is verified against a reviewed hash.
+image carries only the jars it uses, and every jar is verified against a pinned hash whose changes are reviewed as a
+diff.
 
 ### Consequences
 
@@ -42,6 +43,9 @@ image carries only the jars it uses, and every jar is verified against a reviewe
 * Good, because overrides (e.g., Jackson for CVEs) are explicit, with reasons
 * Bad, because builds need Maven Central (cached in CI)
 * Bad, because an Ignite upgrade needs the script run and its diff reviewed
+* Bad, because the hashes are trust on first use: `scripts/update-java-libs.py` writes the SHA-256 of whatever Maven
+  Central serves at that moment, and the Ignite Upgrade workflow commits it; a reviewer cannot check a hash by eye, so
+  nothing verifies the first download of a new version (no signature is checked)
 
 ### Confirmation
 
@@ -52,6 +56,11 @@ regenerates the list on Dependabot's pull requests (`.github/workflows/ignite-up
 
 Open: Ignite 2.19 makes Calcite the default SQL engine, which needs the `ignite-calcite` module; `JavaLibs.props` does
 not list it (Moving to Apache Ignite 2.19.0 in `docs/upgrading.md`; existing-system map, Risk 4).
+
+Open: when `scripts/update-java-libs.py` adds or changes an entry, verify the `.asc` signature that Maven Central
+requires for every artifact against the publisher's pinned key (Apache's `KEYS` for the Ignite modules; the Jackson
+and Jetty keys pinned too), and fail on a missing or wrong signature (the effort of pinning the other publishers' keys
+is unverified – please confirm). Found by the repository review of 2026-12-05.
 
 ## Sources
 

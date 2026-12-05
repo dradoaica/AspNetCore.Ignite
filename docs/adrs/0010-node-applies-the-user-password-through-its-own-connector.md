@@ -71,6 +71,12 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
   statement stays readable in `SYS.SQL_QUERIES_HISTORY` until the node restarts
 * Bad, because the lifecycle has a failure after activation, which `IgniteServerRunner`, its tests and the TLA+ spec
   (`RunThrowsOnlyOnFailure`) must cover, as `CONTRIBUTING.md` requires for lifecycle changes
+* Bad, because on a new cluster the default password is valid from the activation until the first node has run
+  `ALTER USER` (a thin client connection, a cache creation and one statement later), while the thin-client connector
+  already listens on every interface (`IgniteUserPasswordManager.GetThinClientEndpoint`): a client that reaches port
+  10800 in that window can log in as `ignite`, as the server itself does, and create a user of its own, which the
+  password change does not remove. The documentation tells operators to keep 10800 reachable only from the cluster's
+  pods for a cluster's first start (Authentication in `docs/configuration.md`, `SECURITY.md`); nothing enforces it
 
 ### Confirmation
 
@@ -84,6 +90,19 @@ TLA+ spec, whose `Configure` action fails the run (all four configurations hold)
 The stop on failure was implemented in 2.19.0, before this record reached `main`: the maintainer authorized
 implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward.
 Acceptance remains the maintainer's. Independent of the Apache Ignite version.
+
+The window between activation and the first `ALTER USER` was found by reading `ClusterActivator.ActivateAsync` and
+`IgniteUserPasswordManager.Apply` in the repository review of 2026-12-05; its length was not measured. Options:
+
+* Keep port 10800 unreachable from outside the cluster's pods until the first password change: an install-time network
+  rule, documented in `docs/configuration.md` (Authentication) and `SECURITY.md`; no code (chosen)
+* After the change on a new cluster, list the users and log an error for any other than `ignite` (whether Ignite 2
+  exposes its users to SQL is unverified – please confirm): detects the intrusion, does not prevent it
+* Have Ignite create the default user with the configured password (no such Ignite 2 setting is known, unverified –
+  please confirm)
+
+The documentation was added in 2.19.0, before this record reached `main`: the maintainer authorized implementation
+before acceptance on 2026-12-05. Acceptance remains the maintainer's.
 
 ## Sources
 

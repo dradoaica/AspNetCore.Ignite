@@ -27,7 +27,7 @@ namespace AspNetCore.IgniteServer;
 /// </summary>
 /// <param name="settings">The server settings.</param>
 /// <param name="logger">Where the activation logs.</param>
-/// <param name="persistent">Whether the default data region of the nodes is persistent.</param>
+/// <param name="persistent">Whether a data region of the nodes is persistent (IgniteConfigurationFactory.IsPersistent).</param>
 /// <param name="authenticationEnabled">Whether the nodes have authentication (and so users with passwords).</param>
 internal sealed class ClusterActivator(
     IgniteServerSettings settings,

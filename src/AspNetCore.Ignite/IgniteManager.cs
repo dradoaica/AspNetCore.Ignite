@@ -29,6 +29,8 @@ public class IgniteManager : IIgniteManager, IDisposable
     /// <summary>The longest wait between two retries.</summary>
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
 
+    // Cancelled by Dispose: ends the connection retries in progress.
+    private readonly CancellationTokenSource disposeCancellation = new();
     private readonly IgniteClientConfiguration igniteClientConfiguration;
     private readonly IgniteClientOptions options;
     private readonly Lock syncRoot = new();
@@ -138,6 +140,13 @@ public class IgniteManager : IIgniteManager, IDisposable
 
             disposed = true;
         }
+
+        if (disposing)
+        {
+            // Outside the lock: the cancellation may run the end of the connection attempt, which takes it.
+            disposeCancellation.Cancel();
+            disposeCancellation.Dispose();
+        }
     }
 
     private static void DestroyCache(IIgniteClient client, string cacheName)
@@ -171,21 +180,34 @@ public class IgniteManager : IIgniteManager, IDisposable
 
             if (connecting is not { IsFaulted: false, IsCanceled: false, })
             {
-                // One background thread runs the connection retries, however many callers wait for the result.
-                connecting = Task.Run(Connect);
+                // One attempt runs the connection retries, however many callers wait for the result; no thread
+                // waits between the retries.
+                connecting = Task.Run(ConnectAsync);
             }
 
             return connecting;
         }
     }
 
-    private IIgniteClient Connect()
+    private async Task<IIgniteClient> ConnectAsync()
     {
-        var client = Retry(
-            options.ConnectRetryCount,
-            () => IgniteClientFactory.ConnectAsClient(igniteClientConfiguration),
-            RetryDelay
-        );
+        IIgniteClient client;
+        try
+        {
+            client = await RetryAsync(
+                    options.ConnectRetryCount,
+                    () => IgniteClientFactory.ConnectAsClient(igniteClientConfiguration),
+                    RetryDelay,
+                    disposeCancellation.Token
+                )
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException ex)
+        {
+            // only Dispose cancels the retries
+            throw new ObjectDisposedException(nameof(IgniteManager), ex);
+        }
+
         lock (syncRoot)
         {
             if (disposed)

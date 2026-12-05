@@ -1,4 +1,5 @@
 using AspNetCore.IgniteServer;
+using Microsoft.Extensions.Time.Testing;
 using Serilog.Core;
 using Xunit;
 
@@ -8,6 +9,7 @@ namespace AspNetCore.Ignite.UnitTests;
 public sealed class SslFileRestarterTests : IDisposable
 {
     private readonly FakeNodeLauncher launcher = new();
+    private readonly FakeTimeProvider time = new();
     private readonly IgniteServerRunner runner;
     private bool failed;
     private bool stopping;
@@ -18,10 +20,12 @@ public sealed class SslFileRestarterTests : IDisposable
         _ = runner.Run();
     }
 
+    // Without the catch-up after the start: the fake node is never in a baseline (unless a test sets one).
     private static IgniteServerSettings Settings => new()
     {
         EnableAuthentication = false,
         GracefulStopTimeoutInSeconds = 1,
+        ReadyWhenRebalanced = false,
     };
 
     public void Dispose() => runner.Dispose();
@@ -64,6 +68,63 @@ public sealed class SslFileRestarterTests : IDisposable
         Assert.False(failed);
     }
 
+    [Fact]
+    public async Task OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay()
+    {
+        using var restarter = CreateRestarter();
+        await FakeNodeLauncher.Eventually(() => runner.Node != null);
+        // server-1 is online, server-9 (e.g., restarting) is not
+        launcher.Baseline = ["node-1", "server-1", "server-9",];
+        await FakeNodeLauncher.Eventually(() => runner.GetRestartBlocker() != null);
+
+        restarter.OnFilesChanged();
+        time.Advance(SslFileRestarter.MaxRestartDelay - TimeSpan.FromSeconds(1));
+        restarter.OnFilesChanged();
+
+        Assert.Equal(1, launcher.Started);
+        Assert.Equal(0, launcher.Stops);
+
+        time.Advance(TimeSpan.FromSeconds(1));
+        restarter.OnFilesChanged();
+
+        await FakeNodeLauncher.Eventually(() => launcher.Started == 2 && runner.Node != null);
+        Assert.False(failed);
+    }
+
+    [Fact]
+    public async Task BaselineNodesOnline_DoNotDelayTheRestart()
+    {
+        using var restarter = CreateRestarter();
+        launcher.Baseline = ["node-1", "server-1",];
+        await FakeNodeLauncher.Eventually(() => runner.Node != null);
+
+        Assert.Null(runner.GetRestartBlocker());
+        restarter.OnFilesChanged();
+
+        await FakeNodeLauncher.Eventually(() => launcher.Started == 2 && runner.Node != null);
+    }
+
+    [Fact]
+    public async Task NodeCatchingUp_DelaysTheRestart()
+    {
+        using IgniteServerRunner catchingUp = new(
+            new IgniteServerSettings
+            {
+                EnableAuthentication = false,
+                GracefulStopTimeoutInSeconds = 1,
+            },
+            Logger.None,
+            () => "127.0.0.1",
+            null,
+            launcher
+        );
+        _ = catchingUp.Run();
+        // running, but not in the (missing) baseline: it catches up for REBALANCE_READINESS_MAX_WAIT_IN_SECONDS
+        await FakeNodeLauncher.Eventually(() => catchingUp.CurrentPhase == IgniteServerRunner.Phase.Running);
+
+        Assert.Equal("this node is still catching up after its start", catchingUp.GetRestartBlocker());
+    }
+
     [Theory]
     [InlineData(false, false, 0)]
     [InlineData(true, false, 2)]
@@ -103,5 +164,5 @@ public sealed class SslFileRestarterTests : IDisposable
 
     // no files: the tests call OnFilesChanged themselves
     private SslFileRestarter CreateRestarter() =>
-        new(Settings, Logger.None, runner, [], () => stopping, () => failed = true);
+        new(Settings, Logger.None, runner, [], () => stopping, () => failed = true, time);
 }

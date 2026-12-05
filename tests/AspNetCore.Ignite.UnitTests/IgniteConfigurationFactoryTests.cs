@@ -71,6 +71,51 @@ public sealed class IgniteConfigurationFactoryTests
         );
     }
 
+    [Fact]
+    public void ConfigurationFile_SpringConfigUrl_IsReplacedWithAWarning()
+    {
+        var configuration = IgniteConfigurationFactory.CreateDefault();
+        CollectingSink sink = new();
+        using var logger = new LoggerConfiguration().WriteTo.Sink(sink).CreateLogger();
+
+        IgniteConfigurationFactory.ApplyConfigurationFile(
+            configuration,
+            "<igniteConfiguration springConfigUrl='beans.xml'/>",
+            logger
+        );
+
+        Assert.Null(configuration.SpringConfigUrl);
+        Assert.Contains(
+            sink.Events,
+            logEvent => logEvent.Level == LogEventLevel.Warning &&
+                        logEvent.RenderMessage().Contains("SPRING_EXTRA_BEANS_FILE")
+        );
+    }
+
+    [Theory]
+    [InlineData("<igniteConfiguration/>", false)]
+    [InlineData(
+        "<igniteConfiguration><dataStorageConfiguration><defaultDataRegionConfiguration name='default' persistenceEnabled='true'/></dataStorageConfiguration></igniteConfiguration>",
+        true
+    )]
+    // the default region in memory, another one persistent: still a persistent cluster
+    [InlineData(
+        "<igniteConfiguration><dataStorageConfiguration><defaultDataRegionConfiguration name='default'/><dataRegionConfigurations><dataRegionConfiguration name='durable' persistenceEnabled='true'/></dataRegionConfigurations></dataStorageConfiguration></igniteConfiguration>",
+        true
+    )]
+    [InlineData(
+        "<igniteConfiguration><dataStorageConfiguration><dataRegionConfigurations><dataRegionConfiguration name='cache'/></dataRegionConfigurations></dataStorageConfiguration></igniteConfiguration>",
+        false
+    )]
+    public void Persistent_WhenAnyDataRegionIsPersistent(string xml, bool persistent)
+    {
+        var configuration = IgniteConfigurationFactory.CreateDefault();
+
+        IgniteConfigurationFactory.ApplyConfigurationFile(configuration, xml, Logger.None);
+
+        Assert.Equal(persistent, IgniteConfigurationFactory.IsPersistent(configuration));
+    }
+
     /// <summary>
     ///     ApplyConfigurationFile copies the properties whose names the file's XML uses. This fails when Ignite.NET's XML
     ///     names and property names ever differ, which would make a -ConfigFile setting be skipped without a word.
@@ -84,7 +129,8 @@ public sealed class IgniteConfigurationFactoryTests
         {
             if (property is not { CanRead: true, CanWrite: true, } ||
                 property.GetCustomAttribute<ObsoleteAttribute>() != null ||
-                property.Name == nameof(IgniteConfiguration.PeerAssemblyLoadingMode) ||
+                property.Name is nameof(IgniteConfiguration.PeerAssemblyLoadingMode)
+                    or nameof(IgniteConfiguration.SpringConfigUrl) ||
                 NonDefaultValue(property.PropertyType) is not { } value)
             {
                 continue;

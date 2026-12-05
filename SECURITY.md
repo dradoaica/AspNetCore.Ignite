@@ -68,6 +68,9 @@ any shared or production environment:
 - **Keep REST off** (`REST_ENABLED=false`, the default) unless needed: it is served over plain HTTP.
 - **Set all passwords.** No password is set by default (`IGNITE_USER_PASSWORD`, `SSL_*_PASSWORD`): the default
   `ignite` user then keeps its well-known password `ignite`. Set them via environment variables or Kubernetes secrets.
+  On a new cluster, the default password is accepted for a moment after the activation: keep the thin client port
+  (10800) closed to everything but the cluster's pods until the password has been changed (see
+  [Authentication](docs/configuration.md#authentication)).
 - **Mind heap dumps.** A JVM that runs out of memory writes a heap dump, as large as the heap and possibly holding
   passwords, to `/tmp/heapdump.hprof` (in the Helm chart, an `emptyDir` of the pod). Point it elsewhere with
   `EXTRA_JVM_OPTS=-XX:HeapDumpPath=<path>`, or turn it off with `EXTRA_JVM_OPTS=-XX:-HeapDumpOnOutOfMemoryError`.

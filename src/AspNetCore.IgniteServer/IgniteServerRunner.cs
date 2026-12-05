@@ -1,4 +1,5 @@
 using Apache.Ignite.Core;
+using Apache.Ignite.Core.Common;
 using Apache.Ignite.Core.Discovery.Tcp;
 using Apache.Ignite.Core.Events;
 using Apache.Ignite.Core.Lifecycle;
@@ -6,6 +7,7 @@ using AspNetCore.IgniteServer.Listeners;
 using Serilog;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -89,7 +91,7 @@ internal sealed class IgniteServerRunner : IDisposable
         this.logger = logger.ForContext<IgniteServerRunner>();
         this.launcher = launcher ?? IgnitionNodeLauncher.Instance;
         Configuration = IgniteConfigurationFactory.Create(settings, logger, getLocalIpAddress, springConfigPath);
-        persistent = Configuration.DataStorageConfiguration?.DefaultDataRegionConfiguration?.PersistenceEnabled == true;
+        persistent = IgniteConfigurationFactory.IsPersistent(Configuration);
         activator = new ClusterActivator(settings, logger, persistent, Configuration.AuthenticationEnabled);
         RebalanceTracker = new RebalanceTracker(
             logger,
@@ -199,6 +201,55 @@ internal sealed class IgniteServerRunner : IDisposable
         return readyNode != null &&
                !(settings.ReadyWhenRebalanced &&
                  RebalanceTracker.ObserveCatchingUp(() => ClusterActivator.IsInBaseline(readyNode)));
+    }
+
+    /// <summary>
+    ///     Why a restart of the running node should wait: a node of the baseline is offline (e.g., restarting itself), or
+    ///     this node is still catching up after its start (READY_WHEN_REBALANCED). Its graceful stop would then wait for
+    ///     partitions that have no other copy, and could time out. Null when nothing speaks against a restart, also when no
+    ///     node is running or the cluster cannot be read.
+    ///     <para>
+    ///         A node that is activating its cluster is not held back by the catch-up: it holds no data yet, and may need
+    ///         its renewed certificates to let other nodes join. How long a restart may wait is the caller's to bound (
+    ///         <see cref="SslFileRestarter" />).
+    ///     </para>
+    /// </summary>
+    public string? GetRestartBlocker()
+    {
+        IIgnite? node;
+        bool running;
+        lock (gate)
+        {
+            node = phase is Phase.Activating or Phase.Running ? currentRun?.Node : null;
+            running = phase == Phase.Running;
+        }
+
+        if (node == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var cluster = node.GetCluster();
+            if (cluster.IsActive() && ClusterActivator.GetBaselineTopology(cluster) is { } baseline)
+            {
+                var online = cluster.ForServers().GetNodes().Select(serverNode => serverNode.ConsistentId).ToHashSet();
+                var offline = baseline.Count(baselineNode => !online.Contains(baselineNode.ConsistentId));
+                if (offline > 0)
+                {
+                    return $"{offline} node(s) of the baseline are offline";
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IgniteException or InvalidOperationException)
+        {
+            // e.g., the node is stopping: Restart finds that out
+            return null;
+        }
+
+        return running && settings.ReadyWhenRebalanced && !CheckReady()
+            ? "this node is still catching up after its start" : null;
     }
 
     /// <summary>

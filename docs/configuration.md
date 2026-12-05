@@ -82,7 +82,9 @@ same name, and by the command line options.
 
 ### Persistence, activation and partitions
 
-- `PERSISTENCE_ENABLED` (option `-PersistenceEnabled`, default `false`): Enables persistence.
+- `PERSISTENCE_ENABLED` (option `-PersistenceEnabled`, default `false`): Enables persistence. The server treats the
+  cluster as persistent (activation, baseline, lost partitions) when any data region is, also one that only a
+  `-ConfigFile` makes persistent.
 - `PAGE_EVICTION_MODE` (default `Random2Lru`): Eviction of in-memory regions when full (`Disabled`, `RandomLru`,
   `Random2Lru`); ignored with persistence.
 - `ACTIVATION_MIN_SERVER_NODES` (default `1`): An inactive persistent cluster is activated only after this many server
@@ -267,6 +269,12 @@ nodes, and clients still using the old one fail from then on. Change the clients
 (the nodes accept the new one as soon as the first restarted node applied it). Nodes that start together apply it at
 the same time; a password another node applied first counts as applied.
 
+On a new cluster, the default password is accepted from the activation until the first node has changed it, a moment
+later, while the thin client port (10800) is already open: a client that reaches it then could log in as `ignite` and
+create a user of its own. For the first start of a cluster, keep port 10800 reachable only from the cluster's own pods
+(in the Helm chart, a `networkPolicy.ingress` rule for 10800; see [Kubernetes](kubernetes.md)), and open it once the
+password has been changed (the server logs it).
+
 The node that applies a new password would keep its `ALTER USER` statement, password included, in its SQL query
 history (`SYS.SQL_QUERIES_HISTORY`) until it restarts, and Ignite lets every authenticated user read that view: the
 server keeps no SQL history by default (`SQL_QUERY_HISTORY_SIZE=0`). With a history, restart that node after the
@@ -283,8 +291,14 @@ that cannot stop gracefully within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` (the `GRAC
 partitions have copies on other nodes, e.g., while another node restarts) makes the server exit with `1` instead, and
 its container restarts with the renewed files.
 
-The jitter spreads the restarts of nodes whose certificates are renewed at the same time (e.g., by cert-manager), but
-it does not guarantee that they do not overlap. For in-memory clusters, where nodes restarting together lose data,
+A restart also waits while it would leave some partitions without a copy elsewhere: while a node of the baseline is
+offline (e.g., another node restarting for its renewed files), or while this node is still catching up after its start
+(`READY_WHEN_REBALANCED`). The change is then handled again after the same delay, for at most 10 minutes; after that,
+the node restarts anyway, with a warning, so that certificates are rotated even while a node is gone for good.
+
+The jitter and this wait spread the restarts of nodes whose certificates are renewed at the same time (e.g., by
+cert-manager), but they do not guarantee that they do not overlap: a node that has returned may still be receiving its
+partitions. For in-memory clusters, where nodes restarting together lose data,
 prefer rolling restarts by Kubernetes (e.g., [Reloader](https://github.com/stakater/Reloader)) and set
 `RESTART_ON_SSL_FILE_CHANGE=false`.
 
