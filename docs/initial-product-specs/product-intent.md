@@ -145,9 +145,9 @@ Found in the code and docs (Inferred – confirm each is accepted):
 
 - H2 1.4.197 CVEs, accepted until 2027-05-01 (`.trivyignore:3-7`).
 - REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:121-123`).
-- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:122-126`).
+- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:129-133`).
 - The obsolete blocking client members block for up to about 90 s while the cluster is unreachable, until their
-  removal in the next major version (`docs/client.md:53-58`).
+  removal in the next major version (`docs/client.md:52-57`).
 - In-memory clusters lose the data of departed nodes when lost partitions are reset (ADR-0014).
 
 **Intent:**
@@ -155,7 +155,7 @@ Found in the code and docs (Inferred – confirm each is accepted):
 ## 12. Release and support
 
 As built (Inferred – confirm): releases follow Apache Ignite releases, plus patches; the image comes before the
-package and the chart (`docs/development.md:66-83`); the chart is released from its own repository (ADR-0023).
+package and the chart (`docs/development.md:69-85`); the chart is released from its own repository (ADR-0023).
 
 **Intent:**
 

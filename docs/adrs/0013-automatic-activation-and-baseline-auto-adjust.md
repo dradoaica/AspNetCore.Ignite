@@ -45,12 +45,9 @@ deployment then needs no operator step to start, scale out or replace nodes.
   from the baseline by hand: auto-adjust does not change the baseline while partitions are lost
   (`LostPartitionsListener`, `docs/kubernetes.md`)
 * Bad, because a node away longer than the timeout leaves the baseline, so `ignite_cluster_baseline_nodes` equals
-  `ignite_cluster_server_nodes` again: an alert on their difference must fire before the timeout. The
-  `IgniteBaselineNodeOffline` example of `docs/kubernetes.md` (Alerts) waits 10 minutes, twice the 300 s default, so
-  it fires only while lost partitions hold the baseline back, when `IgnitePartitionsLost` fires anyway; and a node
-  gone for good is then reported by no example rule
-* Neutral, because the cluster counts as persistent when any data region is (`IgniteConfigurationFactory.IsPersistent`),
-  also one that only a `-ConfigFile` makes persistent
+  `ignite_cluster_server_nodes` again: an alert on their difference must fire before the timeout, and a node gone for
+  good needs a rule on the cluster's size (`IgniteBaselineNodeOffline` and `IgniteServerNodesMissing` in
+  `docs/kubernetes.md`, Alerts)
 
 ### Confirmation
 
@@ -71,11 +68,10 @@ maintainer authorized implementation before acceptance on 2026-12-05, as the dec
 `ACTIVATION_MIN_SERVER_NODES` to the cluster's size; the second pass of the repository review of 2026-12-05 found it
 missing.
 
-Open: in `docs/kubernetes.md` (Alerts), make `IgniteBaselineNodeOffline` wait less than the baseline timeout (e.g.,
-`for: 4m` with the 300 s default, longer than a pod's restart), and add a rule on the cluster's size, e.g.,
-`max by (namespace) (ignite_cluster_server_nodes)` below the expected replicas for 15 minutes (or the StatefulSet's
-ready replicas from kube-state-metrics), so that a node gone for good is reported after it has left the baseline. Found
-by the third pass of the repository review of 2026-12-05.
+Until the third pass of the repository review of 2026-12-05, the `IgniteBaselineNodeOffline` example of
+`docs/kubernetes.md` waited 10 minutes, twice the 300 s default: it fired only while lost partitions held the baseline
+back, when `IgnitePartitionsLost` fires anyway, and no example rule reported a node gone for good. It now waits 4
+minutes, and `IgniteServerNodesMissing` compares the server nodes with the replicas.
 
 ## Sources
 

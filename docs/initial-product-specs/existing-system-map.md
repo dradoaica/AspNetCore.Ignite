@@ -37,7 +37,7 @@ This map says what exists, not what should be built. It is input data and author
   `docs/architecture.md:5-8`). Shipped as the `aspnetcore.ignite-server` container image (`README.md:17-21`) and run
   in Kubernetes by the `aspnetcore-ignite-server` Helm chart (`charts/aspnetcore-ignite-server/Chart.yaml:1-6`).
 - A thin-client library, `AspNetCore.Ignite`, for ASP.NET Core applications: dependency injection, options, logging,
-  health checks and resilient connections (`src/AspNetCore.Ignite/AspNetCore.Ignite.csproj:6`, `docs/client.md:1-32`).
+  health checks and resilient connections (`src/AspNetCore.Ignite/AspNetCore.Ignite.csproj:6`, `docs/client.md:1-31`).
 - Version 2.19.0 targets Apache Ignite 2.19.0 but runs Ignite 2.18.0 until 2.19.0 is released
   (`Directory.Packages.props:4-7`). The project version follows the Ignite version (`CONTRIBUTING.md:91-97`).
 - Origin: extracted from the Tarzan project (`README.md:1`). License MIT (`LICENSE.md:1-3`).
@@ -118,8 +118,8 @@ The server reuses the library's `IgniteClientFactory`, `CacheFactory` and `Ignit
   (`IgniteNodeMetrics.cs:51-174`). One node snapshot per second at most, a failed one cached too
   (`IgniteNodeMetrics.cs:215-245`). Health results and .NET runtime metrics are also exported (`Program.cs:149-152`).
 - OTLP push of the same meter when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (`Program.cs:139-147`).
-- Recommended Prometheus alerts: lost partitions, offline baseline node, inactive cluster, node not ready, evicting
-  entries (`docs/kubernetes.md:88-120`).
+- Recommended Prometheus alerts: lost partitions, offline baseline node (before it leaves the baseline), missing server
+  nodes, inactive cluster, node not ready, evicting entries (`docs/kubernetes.md:88-127`).
 
 **CLI** (`ServerCommandLine.cs:17-64`, `docs/configuration.md:5-22`): `-Cluster`, `-ConfigFile`, `-ConsistentId`,
 `-OffHeap`, `-OnHeap`, `-PersistenceEnabled`, `-SpiPort`, `-Help`; case-sensitive; invalid arguments exit 1
@@ -171,7 +171,7 @@ joined/left/failed/segmented, rebalance started/stopped, partition data lost
 so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostPartitionsListener` and
 `DiscoveryEventListener` (registered after activation, `IgniteServerRunner.cs:406-423`). No external message bus.
 
-**Client library public API** (`docs/client.md:13-64`):
+**Client library public API** (`docs/client.md:13-63`):
 
 - `IIgniteManager` (`src/AspNetCore.Ignite/Abstractions/IIgniteManager.cs:10-60`): `GetClientAsync`,
   `GetOrCreateCacheClientAsync`, `DestroyCacheAsync`; obsolete and blocking, to be removed in the next major version:
@@ -258,7 +258,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
   digest (`Dockerfile:6`, `:23-27`, `:31`). Bundled H2 1.4.197 (via ignite-indexing) with two CVEs accepted until
   2027-05-01 (`.trivyignore:3-7`).
 - Kubernetes IP finder of Ignite 2.18 reads the deprecated Endpoints API (warnings from Kubernetes 1.33)
-  (`docs/kubernetes.md:122-126`, `templates/role.yaml:12-21`).
+  (`docs/kubernetes.md:129-133`, `templates/role.yaml:12-21`).
 - TLC v1.7.4 (`tla2tools.jar`, SHA-256 pinned) for the model check (`scripts/ci/check-tla.sh:10-18`).
 - Dependabot: weekly NuGet, Docker and GitHub Actions; Ignite, Microsoft.Extensions and the .NET/Java images are held to
   their current major (`.github/dependabot.yml:7-47`); actions pinned by commit SHA (`:53-54`).
@@ -312,7 +312,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
   GitHub Packages and, with `NUGET_API_KEY`, nuget.org, only after the image pushed (`release.yml:81-134`); for a final
   patch release (not a prerelease) opens a chart PR with `HELM_CHARTS_TOKEN` (`release.yml:255-332`,
   `scripts/ci/bump-chart.sh:1-49`). Manual dispatch is a dry run (`release.yml:3-13`). Package and image share one
-  version (`src/Directory.Build.props:5-7`). Release steps: `docs/development.md:66-83`.
+  version (`src/Directory.Build.props:5-7`). Release steps: `docs/development.md:69-85`.
 - **Ignite Upgrade workflow**: regenerates `JavaLibs.props` on Dependabot's `Apache.Ignite` PRs and pushes to them
   (`.github/workflows/ignite-upgrade.yml:1-35`).
 - **Deploy (chart)**: StatefulSet `<fullname>-cluster`, `podManagementPolicy: Parallel`, `RollingUpdate`,
@@ -469,7 +469,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
 6. **Jetty 11 out of community support**; REST off for that reason (`docs/configuration.md:121-123`); Ignite 2.19 moves
    to Jetty 12.1 (`docs/upgrading.md:153`).
 7. **H2 1.4.197 CVEs** accepted with an expiry of 2027-05-01 (`.trivyignore:3-7`).
-8. **Deprecated Kubernetes Endpoints API** used by the IP finder (`docs/kubernetes.md:122-126`).
+8. **Deprecated Kubernetes Endpoints API** used by the IP finder (`docs/kubernetes.md:129-133`).
 9. **Java 17 pinned** (`.github/dependabot.yml:45-47`); 24 `--add-opens` (`config/jvm-add-opens.args`). Inferred: a JVM
    upgrade needs this list revalidated.
 10. **Transport without TLS by default, and an unauthenticated management port** (see Security): both recorded
@@ -486,7 +486,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
     `scripts/ssl/`, private keys included (`.gitignore:405-412`).
 16. **Obsolete public API** still shipped until the next major (`CacheFactory.cs:21-76`, `docs/upgrading.md:82-84`).
 17. **Sync-over-async** in the client: the obsolete `GetOrCreateCacheClient` and `DestroyCache` block on the connection
-    task (`IgniteManager.cs:168`), up to about 90 s by default (`docs/client.md:53-58`), until their removal in the next
+    task (`IgniteManager.cs:168`), up to about 90 s by default (`docs/client.md:52-57`), until their removal in the next
     major version (ADR-0020).
 18. **Resolved: no more Polly**: the client library retries on its own (ADR-0020).
 19. **Metrics cost with many caches**: each snapshot (at most once per second) reads lost partitions of every cache,

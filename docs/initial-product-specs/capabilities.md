@@ -130,7 +130,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C11. Expose health and metrics
 
 - **What:** startup, liveness and readiness probes and Prometheus metrics on port 9464; optional OTLP push; alert rules
-  documented (`docs/kubernetes.md:88-120`).
+  documented (`docs/kubernetes.md:88-127`).
 - **Defaults and limits:** on (`MANAGEMENT_ENABLED`); plain HTTP without authentication; per-cache series can be
   turned off (`METRICS_PER_CACHE`).
 - **Decisions:** ADR-0016.
@@ -181,7 +181,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 - **What:** `services.AddIgnite()` with flat `ASPNETCORE_IGNITE_*` keys, a configuration section and/or code;
   `IIgniteManager` for the thin client and caches (`GetClientAsync`, `GetOrCreateCacheClientAsync`,
-  `DestroyCacheAsync`) (`docs/client.md:13-32`).
+  `DestroyCacheAsync`) (`docs/client.md:13-31`).
 - **Defaults and limits:** endpoint `127.0.0.1`; cluster discovery (partition awareness) on; .NET 10 only.
 - **Decisions:** ADR-0003, ADR-0020.
 - **Verified by:** unit `IgniteClientOptionsTests`; integration `IgniteManager_CreatesUsesAndDestroysCaches`.
@@ -223,7 +223,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### R1. Released artifacts
 
 - **What:** a GitHub release publishes the multi-platform image to GHCR and the NuGet package, under one version, with
-  floating image tags moved only forward (`docs/development.md:66-83`).
+  floating image tags moved only forward (`docs/development.md:69-85`).
 - **Decisions:** ADR-0022, ADR-0025.
 - **Verified by:** release dry run; `scripts/ci/test-release-tags.sh` in every build.
 

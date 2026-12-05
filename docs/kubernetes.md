@@ -97,11 +97,18 @@ groups:
         expr: max by (namespace) (ignite_cluster_lost_partitions) > 0
         annotations:
           summary: Partitions lost their data (reset once their nodes return, or by hand).
+      # shorter than BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS (300 s): after it, the node has left the baseline
       - alert: IgniteBaselineNodeOffline
         expr: max by (namespace) (ignite_cluster_baseline_nodes) > max by (namespace) (ignite_cluster_server_nodes)
-        for: 10m
+        for: 4m
         annotations:
-          summary: A baseline node is offline, so some partitions have fewer copies.
+          summary: A baseline node is offline, so some partitions have fewer copies until it returns.
+      # 3: the replicas (replicaCount); reports a node gone for good, also once it has left the baseline
+      - alert: IgniteServerNodesMissing
+        expr: max by (namespace) (ignite_cluster_server_nodes) < 3
+        for: 15m
+        annotations:
+          summary: The cluster has fewer server nodes than replicas.
       - alert: IgniteClusterInactive
         expr: max by (namespace) (ignite_cluster_active) == 0
         for: 15m

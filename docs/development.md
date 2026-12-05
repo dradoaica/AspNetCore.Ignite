@@ -38,13 +38,15 @@ endpoints, the control utility, REST, the shipped configuration files, and the e
 parallel: the tests of one shared node, and those that start clusters of their own. Without Docker, they are skipped
 locally, and fail in CI (`CI=true`) or with a prebuilt image (`IGNITE_SERVER_IMAGE`), so that a broken Docker setup
 cannot pass as a green build.
-CI reports the unit test coverage (below 78% of the lines of `src/`, `scripts/ci/check-coverage.sh` fails the build)
-and the image's vulnerabilities with a fix (Trivy; a critical one fails the build) in
-the job summary, and tests the image with its
+
+CI reports the unit test coverage (below 78% of the lines of `src/`, `scripts/ci/check-coverage.sh` fails the build) and
+the image's vulnerabilities with a fix (Trivy; a critical one fails the build) in the job summary, and tests the image
+with its
 [Helm chart](https://github.com/dradoaica/helm-charts/tree/main/charts/aspnetcore-ignite-server): a two-node persistent
 cluster in kind, checked by the chart's probes and `helm test`. The chart is that of the branch of the same name in the
 chart repository (for a release, `release/<version>`) if it exists, otherwise `main`; the `helm-charts-ref` input
 selects another revision.
+
 The logic of the workflows lives in scripts that also run locally: `scripts/test-chart.sh` (the chart test, against any
 cluster that has the image; its header shows how to load the image into kind or microk8s) and `scripts/ci/` (which chart
 revision is tested, the paired versions check, the chart update of a release, the floating tags a release moves
@@ -52,8 +54,9 @@ revision is tested, the paired versions check, the chart update of a release, th
 the names of [Architecture](architecture.md)'s "Where to change what" table exist and, with `--diagrams`, that its
 Mermaid diagrams parse, and `check-tla.sh`, which model-checks the TLA+ spec of the node lifecycle with TLC, see
 [docs/tlaplus](tlaplus/README.md)).
-The same job runs the governance checker, `scripts/govern_check.py` (with the pull request's base, or the commit
-before a push, so that approved records change only their status), and its tests.
+
+The same job runs the governance checker, `scripts/govern_check.py` (with the pull request's base, or the commit before
+a push, so that approved records change only their status), and its tests.
 
 The integration tests wait for texts in the server's logs. Those texts are listed in
 `tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs`, and a unit test fails when one of them is no longer part of a
@@ -72,13 +75,12 @@ install the chart with its image.
 2. Publish a GitHub release whose tag is the version (e.g., `2.19.0`, or `2.19.0-rc.1`; the workflow refuses a tag
    that is not a version). The Release workflow tests once more (with the chart of the version's release branch, if
    the chart repository still has it), and publishes the image, then the package (to GitHub Packages, and to
-   nuget.org with a `NUGET_API_KEY` secret): an image that fails to push publishes no package. The image is also
-   tagged `2.19`, `2` and `latest`, each only
-   when the release is the highest of its line: a patch of an older line (e.g., `2.18.3` after `2.19.0`) moves only the
-   tags of its own line, and a prerelease none. For a patch release of the image (not a prerelease), it also opens a
-   pull request on the chart repository that moves the chart to it (with a `HELM_CHARTS_TOKEN` secret): on the chart's
-   branch of the same version if there is one, otherwise `main`; a new minor version of the image needs the chart
-   released with it.
+   nuget.org with a `NUGET_API_KEY` secret): an image that fails to push publishes no package. The image is also tagged
+   `2.19`, `2` and `latest`, each only when the release is the highest of its line: a patch of an older line (e.g.,
+   `2.18.3` after `2.19.0`) moves only the tags of its own line, and a prerelease none. For a patch release of the image
+   (not a prerelease), it also opens a pull request on the chart repository that moves the chart to it (with a
+   `HELM_CHARTS_TOKEN` secret): on the chart's branch of the same version if there is one, otherwise `main`; a new minor
+   version of the image needs the chart released with it.
 3. Merge the chart's release branch (e.g., `release/2.19.0`) into the `main` of the chart repository, which publishes
    the chart.
 
@@ -104,7 +106,7 @@ docker push ghcr.io/dradoaica/aspnetcore.ignite-server:2.19.0
 ## Run aspnetcore.ignite-server container
 
 ```
-docker run -d --name aspnetcore.ignite-server -p 10800:10800 -p 9464:9464 \
+docker run -d --name aspnetcore.ignite-server -p 10800:10800 -p 9464:9464 -v ignite-work:/app/work \
   -e IGNITE_USER_PASSWORD='<password>' ghcr.io/dradoaica/aspnetcore.ignite-server:2.19.0
 ```
 
@@ -112,6 +114,7 @@ docker run -d --name aspnetcore.ignite-server -p 10800:10800 -p 9464:9464 \
 
 ```
 docker rm -f aspnetcore.ignite-server
+docker volume rm ignite-work   # also deletes the node's data
 ```
 
 ## Remove aspnetcore.ignite-server image
