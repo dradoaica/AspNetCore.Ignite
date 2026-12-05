@@ -63,6 +63,8 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
 * Good, because password rotation is a configuration change, and the password never travels to another host
 * Good, because a misconfigured password can no longer leave a ready cluster on the default password; the failure shows
   as a restarting pod, with the error message
+* Good, because a user created while the default password was accepted is named in an error when the server changes
+  that password (`IgniteUserPasswordManager.ReportUsersCreatedWithTheDefaultPassword`)
 * Bad, because a misconfigured password (e.g., a wrong `IGNITE_USER_PREVIOUS_PASSWORD`) restarts every node that starts
   with it, in a loop, until the secret is fixed (by design: during a rolling update the old pods keep serving)
 * Bad, because a password changed by hand (e.g., with SQL) must be put in the secret before the next start
@@ -78,6 +80,9 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
   password change does not remove. The documentation tells operators to keep 10800 reachable only from the cluster's
   pods for a cluster's first start (Authentication in `docs/configuration.md`, `SECURITY.md`), which nothing enforces;
   the server detects such a user afterward, without preventing it (below)
+* Bad, because that detection is one error in the log of the node that changed the password: it reaches operators only
+  if they alert on error logs, as no metric counts it, and a user that an operator created with the default password
+  is reported too
 
 ### Confirmation
 
