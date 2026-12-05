@@ -204,10 +204,11 @@ internal sealed class IgniteServerRunner : IDisposable
     }
 
     /// <summary>
-    ///     Why a restart of the running node should wait: a node of the baseline is offline (e.g., restarting itself), or
-    ///     this node is still catching up after its start (READY_WHEN_REBALANCED). Its graceful stop would then wait for
-    ///     partitions that have no other copy, and could time out. Null when nothing speaks against a restart, also when no
-    ///     node is running or the cluster cannot be read.
+    ///     Why a restart of the running node should wait: a node of the baseline is offline (e.g., restarting itself)
+    ///     while other server nodes are online, or this node is still catching up after its start
+    ///     (READY_WHEN_REBALANCED). Its graceful stop would then wait for partitions that have no other copy, and could
+    ///     time out. Null when nothing speaks against a restart, also when no node is running or the cluster cannot be
+    ///     read.
     ///     <para>
     ///         A node that is activating its cluster is not held back by the catch-up: it holds no data yet, and may need
     ///         its renewed certificates to let other nodes join. How long a restart may wait is the caller's to bound (
@@ -236,7 +237,9 @@ internal sealed class IgniteServerRunner : IDisposable
             {
                 var online = cluster.ForServers().GetNodes().Select(serverNode => serverNode.ConsistentId).ToHashSet();
                 var offline = baseline.Count(baselineNode => !online.Contains(baselineNode.ConsistentId));
-                if (offline > 0)
+                // The cluster's last server node does not wait: it deactivates the cluster and stops at once (
+                // ClusterActivator.DeactivateIfLastServerNode), and the offline nodes may need it to come back.
+                if (offline > 0 && online.Count > 1)
                 {
                     return $"{offline} node(s) of the baseline are offline";
                 }

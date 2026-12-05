@@ -59,6 +59,11 @@ of 300 s. A bug fix (Tier 3) within this decision. Implemented in 2.19.0, before
 maintainer authorized implementation before acceptance on 2026-12-05, as the decision-record gate binds from the move to
 `main` onward. Acceptance remains the maintainer's.
 
+`docs/upgrading.md` (Settings and behavior) lists that change: after the upgrade, such a cluster stays inactive until
+`ACTIVATION_MIN_SERVER_NODES` server nodes have joined, and its baseline waits 300 s, so its operators set
+`ACTIVATION_MIN_SERVER_NODES` to the cluster's size; the second pass of the repository review of 2026-12-05 found it
+missing.
+
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D13)

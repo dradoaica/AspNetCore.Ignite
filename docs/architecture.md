@@ -211,7 +211,7 @@ sequenceDiagram
     watcher->>restarter: OnFilesChanged
     alt node starting
         restarter->>watcher: ask again after the delay
-    else a baseline node offline, or this node catching up (for at most 10 minutes)
+    else a baseline node offline (not for the last server node), or this node catching up (for at most 10 minutes)
         restarter->>watcher: ask again after the delay
     else node running
         restarter->>runner: Restart(GRACEFUL_STOP_TIMEOUT_IN_SECONDS)

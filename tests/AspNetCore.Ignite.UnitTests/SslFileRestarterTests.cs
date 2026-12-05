@@ -92,6 +92,23 @@ public sealed class SslFileRestarterTests : IDisposable
     }
 
     [Fact]
+    public async Task LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes()
+    {
+        // the other server node is gone: this one deactivates the cluster and restarts at once
+        launcher.ServerNodes = 1;
+        using var restarter = CreateRestarter();
+        await FakeNodeLauncher.Eventually(() => runner.Node != null);
+        launcher.Baseline = ["node-1", "server-1",];
+
+        Assert.Null(runner.GetRestartBlocker());
+        restarter.OnFilesChanged();
+
+        await FakeNodeLauncher.Eventually(() => launcher.Started == 2 && runner.Node != null);
+        Assert.Equal(1, launcher.Deactivations);
+        Assert.False(failed);
+    }
+
+    [Fact]
     public async Task BaselineNodesOnline_DoNotDelayTheRestart()
     {
         using var restarter = CreateRestarter();

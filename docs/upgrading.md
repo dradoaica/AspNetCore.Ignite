@@ -36,6 +36,15 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
   the departed nodes are dropped from the baseline (in-memory); the reset used to fail while their nodes were away.
 * SSL restarts are graceful and jittered; the process exits with `1` on failures and with `2` when the node did not
   stop gracefully (it always exited with `0`).
+* An SSL restart also waits, up to 10 minutes, while a node of the baseline is offline and other server nodes are
+  online, or while the node is still catching up after its start, so that nodes renewed together do not restart on top
+  of each other; the cluster's last server node does not wait.
+* A cluster counts as persistent when any data region is: with a `-ConfigFile` that keeps the default region in memory
+  and makes another one persistent, the cluster now waits for `ACTIVATION_MIN_SERVER_NODES` before it is activated
+  (set it to the cluster's size), its baseline waits 300 seconds, and its lost partitions are waited for instead of
+  being reset at once without their data.
+* A `-ConfigFile` that sets `springConfigUrl` gets a warning: the server's own Spring configuration replaces it (as it
+  always did), so put those beans in `SPRING_EXTRA_BEANS_FILE` and `SPRING_EXTRA_PROPERTIES_FILE`.
 * Logs go to the console only (JSON in the image); the file sink is opt-in.
 * `EXTRA_JVM_OPTS` is split as a shell would: quotes keep a value with spaces in one option and are removed (they
   were passed to the JVM as they were).

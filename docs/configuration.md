@@ -292,9 +292,10 @@ partitions have copies on other nodes, e.g., while another node restarts) makes 
 its container restarts with the renewed files.
 
 A restart also waits while it would leave some partitions without a copy elsewhere: while a node of the baseline is
-offline (e.g., another node restarting for its renewed files), or while this node is still catching up after its start
-(`READY_WHEN_REBALANCED`). The change is then handled again after the same delay, for at most 10 minutes; after that,
-the node restarts anyway, with a warning, so that certificates are rotated even while a node is gone for good.
+offline (e.g., another node restarting for its renewed files) and other server nodes are online, or while this node is
+still catching up after its start (`READY_WHEN_REBALANCED`). The cluster's last server node does not wait. The change
+is then handled again after the same delay, for at most 10 minutes; after that, the node restarts anyway, with a
+warning, so that certificates are rotated even while a node is gone for good.
 
 The jitter and this wait spread the restarts of nodes whose certificates are renewed at the same time (e.g., by
 cert-manager), but they do not guarantee that they do not overlap: a node that has returned may still be receiving its

@@ -46,6 +46,10 @@ run other code with the release secrets, and updates arrive as reviewable pull r
 * Bad, because Dependabot pull requests to review weekly, and accepted findings need expiring exceptions
   (`.trivyignore`)
 * Bad, because CI sets up Python 3.13 for the checker (the runner has 3.12): one more pinned action
+* Bad, because one input is not pinned: the chart job tests the head of the paired branch of the helm-charts repository
+  (`scripts/ci/resolve-chart-ref.sh`), so a re-run of the same commit can test another chart. Pinning a commit would
+  need a bump here for every chart change; the paired versions are checked instead
+  (`scripts/ci/check-paired-versions.sh`)
 
 ### Confirmation
 

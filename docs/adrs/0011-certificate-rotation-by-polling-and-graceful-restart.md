@@ -21,8 +21,9 @@ Ignite reads its SSL stores at start. With SSL on, the server polls the store an
 files (polling sees Kubernetes Secret updates), waits 10 seconds without changes plus a random delay of up to
 `SSL_RESTART_MAX_JITTER_IN_SECONDS`, and restarts the node gracefully; if the stop times out, it exits with `1` so the
 container restarts (`SslFileRestarter.OnFilesChanged`, `FileChangeWatcher`). Since 2.19.0 a restart first waits, for at
-most 10 minutes, while a node of the baseline is offline or this node is still catching up after its start
-(`IgniteServerRunner.GetRestartBlocker`, `SslFileRestarter.MaxRestartDelay`). `RESTART_ON_SSL_FILE_CHANGE`
+most 10 minutes, while a node of the baseline is offline and other server nodes are online, or while this node is still
+catching up after its start (`IgniteServerRunner.GetRestartBlocker`, `SslFileRestarter.MaxRestartDelay`); the cluster's
+last server node does not wait. `RESTART_ON_SSL_FILE_CHANGE`
 turns it off.
 
 This record documents a decision the code already embodies (existing-system map, D11); accepting it
@@ -58,7 +59,8 @@ of nodes renewed together.
 ### Confirmation
 
 `SslFileRestarterTests` (among them `OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay`,
-`BaselineNodesOnline_DoNotDelayTheRestart` and `NodeCatchingUp_DelaysTheRestart`), `FileChangeWatcherTests` (including
+`BaselineNodesOnline_DoNotDelayTheRestart`, `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes` and
+`NodeCatchingUp_DelaysTheRestart`), `FileChangeWatcherTests` (including
 Kubernetes symlink swaps); the integration tests of `SslScenarioTests`.
 
 ## More Information
@@ -70,7 +72,11 @@ Options:
   `RestartOnceStarted` does, while a baseline node is offline or this node is still catching up (`RebalanceTracker`),
   for at most 10 minutes. No new setting; it covers a peer that has not returned yet, not one that is still receiving
   its partitions (chosen). A node that activates its cluster is not held back by the catch-up: it holds no data yet,
-  and may need its renewed certificates to let the others join
+  and may need its renewed certificates to let the others join. The cluster's last server node is not held back by
+  offline nodes: it deactivates the cluster and stops at once, and waiting would only delay its rotation (the second
+  pass of the review found that the first version held it back, which
+  `RotationOfTheLastServerNode_ActivatesTheClusterAgain_WithoutWaitingForTheMinimumServerNodes` caught;
+  `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes` now covers it in the unit tests)
 * The same, also waiting while any server node rebalances, read from cluster-wide cache metrics (unverified – please
   confirm that Ignite.NET reports them without cache statistics enabled)
 * A larger default `SSL_RESTART_MAX_JITTER_IN_SECONDS`: a changed default of the configuration contract, and overlap
@@ -78,6 +84,9 @@ Options:
 
 Implemented in 2.19.0, before this record reached `main`: the maintainer authorized implementation before acceptance on
 2026-12-05, as the decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's.
+
+`docs/upgrading.md` (Settings and behavior) lists the wait, so that operators who rotate certificates know why a node
+restarts late; the second pass of the repository review of 2026-12-05 found it missing.
 
 ## Sources
 
