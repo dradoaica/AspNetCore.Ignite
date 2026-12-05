@@ -1,6 +1,7 @@
 using Apache.Ignite.Core;
 using Apache.Ignite.Core.Cache.Query;
 using Apache.Ignite.Core.Client;
+using Apache.Ignite.Core.Client.Cache;
 using Apache.Ignite.Core.Common;
 using AspNetCore.Ignite;
 using AspNetCore.Ignite.Options;
@@ -25,6 +26,11 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
     // The node attribute with the port the thin client connector bound (Ignite's ClientListenerProcessor).
     private const string ClientListenerPortAttribute = "clientListenerPort";
     private const string DdlCacheName = "alterUserSqlDdlCommand";
+
+    // Ignite keeps each user in its metastorage under this prefix, followed by the user name.
+    private const string UserKeyPrefix = "user.";
+
+    internal const string ListUsersSql = "SELECT NAME FROM SYS.METASTORAGE WHERE NAME LIKE 'user.%'";
 
     // The cache is temporary: it needs no backups and must not join the cache group of the user's string caches.
     private static readonly IgniteCacheOptions DdlCacheOptions = new()
@@ -189,6 +195,18 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
         }
     }
 
+    /// <summary>
+    ///     The users other than <c>ignite</c>, from the metastorage keys of the users (<c>user.&lt;name&gt;</c>), in
+    ///     ordinal order.
+    /// </summary>
+    internal static List<string> GetOtherUsers(IEnumerable<string> userKeys) =>
+    [
+        .. userKeys.Where(key => key.StartsWith(UserKeyPrefix, StringComparison.Ordinal))
+            .Select(key => key[UserKeyPrefix.Length..])
+            .Where(name => name != DefaultUserName)
+            .Order(StringComparer.Ordinal),
+    ];
+
     /// <summary>False when <paramref name="currentPassword" /> is no longer accepted (another node changed it).</summary>
     private bool TryChangePassword(string endpoint, string currentPassword, string password, string ddlCacheName)
     {
@@ -214,6 +232,10 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
             try
             {
                 ddlCache.Query(new SqlFieldsQuery(BuildAlterUserPasswordSql(DefaultUserName, password))).GetAll();
+                if (currentPassword == DefaultPassword)
+                {
+                    ReportUsersCreatedWithTheDefaultPassword(ddlCache);
+                }
             }
             finally
             {
@@ -222,6 +244,36 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
         }
 
         return true;
+    }
+
+    /// <summary>
+    ///     Until now, the well-known default password was accepted, also by anyone who reached the thin client port (on
+    ///     a new cluster, between its activation and this change): a user other than <c>ignite</c> may have been
+    ///     created then, and the password change does not remove it (docs/adrs/0010). Logged, not fatal: the server
+    ///     cannot tell an operator's user from an intruder's, and the user would stay across restarts.
+    /// </summary>
+    private void ReportUsersCreatedWithTheDefaultPassword(ICacheClient<string, string> ddlCache)
+    {
+        try
+        {
+            var userKeys = ddlCache.Query(new SqlFieldsQuery(ListUsersSql))
+                .GetAll()
+                .Select(row => row[0] as string ?? string.Empty);
+            var users = GetOtherUsers(userKeys);
+            if (users.Count > 0)
+            {
+                logger.Error(
+                    "The cluster has users other than '{UserName:l}' ({Users:l}), created while it accepted the " +
+                    "default password: drop those you did not create (DROP USER).",
+                    DefaultUserName,
+                    string.Join(", ", users)
+                );
+            }
+        }
+        catch (IgniteClientException ex)
+        {
+            logger.Warning(ex, "The users of the cluster were not listed after its default password was changed.");
+        }
     }
 
     /// <summary>Not fatal: the next password change of this node reuses a cache left behind, then destroys it.</summary>

@@ -55,7 +55,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   (`IgniteConfigurationFactory.cs:380-408`).
 - **Defaults and limits:** persistent by default, because authentication is on; the cluster counts as persistent when
   any data region is (`IgniteConfigurationFactory.cs:412-419`); data under `/app/work`; memory sizing rules in
-  `docs/configuration.md:338-363`.
+  `docs/configuration.md:340-365`.
 - **Decisions:** ADR-0009.
 - **Verified by:** unit `Authentication_EnablesPersistence`, `Memory_ConfiguresTheDefaultRegionAndTheJvm`,
   `PageEviction_OnlyForInMemoryRegions`, `Persistent_WhenAnyDataRegionIsPersistent`; integration persistent scenarios
@@ -64,7 +64,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C5. Authenticate clients and manage the ignite user's password
 
 - **What:** thin client, JDBC and REST authentication; the node sets `IGNITE_USER_PASSWORD` at every start and rotates
-  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:259-282`).
+  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:259-284`).
 - **Defaults and limits:** on; one user (`ignite`), no per-cache authorization; without a password, the default one
   stays (warning); a password that cannot be applied stops the server with exit code `1`; no SQL history is kept by
   default (`SQL_QUERY_HISTORY_SIZE=0`), so that the `ALTER USER` statement does not stay readable.
@@ -89,7 +89,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C7. Rotate certificates without manual restarts
 
 - **What:** renewed store or client-certificate files (e.g., a mounted Secret) restart the node gracefully after a
-  10 s debounce plus random jitter (`docs/configuration.md:283-304`).
+  10 s debounce plus random jitter (`docs/configuration.md:285-306`).
 - **Defaults and limits:** on with SSL (`RESTART_ON_SSL_FILE_CHANGE`); jitter up to 60 s; a restart waits, at most 10
   minutes, while a baseline node is offline and other server nodes are online, or while the node is catching up (not
   on the cluster's last server node); a restart that cannot stop gracefully exits with `1`; overlap remains possible
@@ -102,7 +102,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C8. Activate the cluster and manage the baseline
 
 - **What:** automatic activation once `ACTIVATION_MIN_SERVER_NODES` server nodes joined; baseline auto-adjust; the
-  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:318-336`).
+  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:320-338`).
 - **Defaults and limits:** minimum 1; auto-adjust 300 s persistent, 30 s in memory; a persistent node that never
   returns must be removed from the baseline by hand (`docs/kubernetes.md`).
 - **Decisions:** ADR-0013, ADR-0012.
@@ -130,7 +130,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C11. Expose health and metrics
 
 - **What:** startup, liveness and readiness probes and Prometheus metrics on port 9464; optional OTLP push; alert rules
-  documented (`docs/kubernetes.md:88-127`).
+  documented (`docs/kubernetes.md:88-128`).
 - **Defaults and limits:** on (`MANAGEMENT_ENABLED`); plain HTTP without authentication; per-cache series can be
   turned off (`METRICS_PER_CACHE`).
 - **Decisions:** ADR-0016.

@@ -103,6 +103,12 @@ public sealed class IgniteUserPasswordManagerTests
         );
 
     [Fact]
+    public void OtherUsers_AreTheUsersButIgnite_FromTheirMetastorageKeys() => Assert.Equal(
+        ["admin", "intruder",],
+        IgniteUserPasswordManager.GetOtherUsers(["user.intruder", "user.ignite", "metastoreBltKey", "user.admin",])
+    );
+
+    [Fact]
     public void DdlCacheName_IsStablePerNode()
     {
         var name = IgniteUserPasswordManager.GetDdlCacheName("ignite-0");

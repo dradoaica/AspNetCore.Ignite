@@ -76,14 +76,17 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
   already listens on every interface (`IgniteUserPasswordManager.GetThinClientEndpoint`): a client that reaches port
   10800 in that window can log in as `ignite`, as the server itself does, and create a user of its own, which the
   password change does not remove. The documentation tells operators to keep 10800 reachable only from the cluster's
-  pods for a cluster's first start (Authentication in `docs/configuration.md`, `SECURITY.md`); nothing enforces it
+  pods for a cluster's first start (Authentication in `docs/configuration.md`, `SECURITY.md`), which nothing enforces;
+  the server detects such a user afterward, without preventing it (below)
 
 ### Confirmation
 
-`IgniteUserPasswordManagerTests`; the lifecycle unit test `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`;
-the integration tests `DefaultUserPassword_IsChangedOnStartup`, `PasswordRotation_ReplacesThePreviousPassword` and
-`PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` (a wrong `IGNITE_USER_PREVIOUS_PASSWORD`: exit code 1); the
-TLA+ spec, whose `Configure` action fails the run (all four configurations hold).
+`IgniteUserPasswordManagerTests` (among them `OtherUsers_AreTheUsersButIgnite_FromTheirMetastorageKeys`); the lifecycle
+unit test `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`; the integration tests
+`DefaultUserPassword_IsChangedOnStartup`, `PasswordRotation_ReplacesThePreviousPassword`,
+`PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` (a wrong `IGNITE_USER_PREVIOUS_PASSWORD`: exit code 1) and
+`UsersCreatedWithTheDefaultPassword_AreReported_WhenItIsChanged`; the TLA+ spec, whose `Configure` action fails the run
+(all four configurations hold).
 
 ## More Information
 
@@ -96,13 +99,21 @@ The window between activation and the first `ALTER USER` was found by reading `C
 
 * Keep port 10800 unreachable from outside the cluster's pods until the first password change: an install-time network
   rule, documented in `docs/configuration.md` (Authentication) and `SECURITY.md`; no code (chosen)
-* After the change on a new cluster, list the users and log an error for any other than `ignite` (whether Ignite 2
-  exposes its users to SQL is unverified – please confirm): detects the intrusion, does not prevent it
+* After a change from the default password, list the users and log an error for any other than `ignite`: detects the
+  intrusion, does not prevent it (chosen as well). Not only on a new cluster: the default password is also accepted
+  while a cluster runs without `IGNITE_USER_PASSWORD`. Not fatal, because the server cannot tell an operator's user
+  from an intruder's, and a failure would repeat at every start while the user exists
+  (`IgniteUserPasswordManager.ReportUsersCreatedWithTheDefaultPassword`)
 * Have Ignite create the default user with the configured password (no such Ignite 2 setting is known, unverified –
   please confirm)
 
-The documentation was added in 2.19.0, before this record reached `main`: the maintainer authorized implementation
-before acceptance on 2026-12-05. Acceptance remains the maintainer's.
+Verified on an Ignite 2.18.0 node of the image (2026-12-06): Ignite 2 has no users view, but keeps each user in its
+metastorage as `user.<name>`, and `SELECT NAME FROM SYS.METASTORAGE WHERE NAME LIKE 'user.%'` through the thin client
+lists a user created with `CREATE USER` (names only, no password hashes).
+
+The documentation and the detection were added in 2.19.0, before this record reached `main`: the maintainer authorized
+implementation before acceptance on 2026-12-05 and 2026-12-06, as the decision-record gate binds from the move to
+`main` onward. Acceptance remains the maintainer's.
 
 ## Sources
 

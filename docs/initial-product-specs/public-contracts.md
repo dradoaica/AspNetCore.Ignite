@@ -166,7 +166,7 @@ Meter `Ignite`; prometheus-net prefixes the names with `ignite_` (`Management/Ig
 
 Inferred: the exposed names of the two counters may carry a `_total` suffix added by the exporter (not checked). The
 .NET runtime metrics of prometheus-net are exposed too (`docs/configuration.md:206-209`). OTLP pushes the same meter.
-The alert rules in `docs/kubernetes.md:88-127` depend on `ignite_cluster_lost_partitions`,
+The alert rules in `docs/kubernetes.md:88-128` depend on `ignite_cluster_lost_partitions`,
 `ignite_cluster_baseline_nodes`, `ignite_cluster_server_nodes`, `ignite_cluster_active`, `ignite_node_ready` and
 `ignite_data_region_eviction_rate`.
 
@@ -178,7 +178,7 @@ The alert rules in `docs/kubernetes.md:88-127` depend on `ignite_cluster_lost_pa
 - Ignite's own messages are logged verbatim, Info and above, with the Ignite category as `SourceContext`
   (`Utils/SerilogIgniteLogger.cs:30-46`).
 - Texts that tools (the integration tests) wait for, kept in the code by `ServerLogTests`
-  (`tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs:1-23`): `Ignite server runner is running`,
+  (`tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs:1-24`): `Ignite server runner is running`,
   `Ignite server runner stopped.`, `server nodes before activating the cluster`, `Rebalancing of cache`, `finished in`,
   `Partition data lost`, `were reset; their data is gone`, `with the data of the nodes that returned`,
   `once a node that owns them returns`, `SSL files changed, restarting the Ignite node`,

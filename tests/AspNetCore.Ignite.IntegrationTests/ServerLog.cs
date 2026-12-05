@@ -20,4 +20,5 @@ internal static class ServerLog
     public const string DeactivatingAsLastServerNode = "deactivating the cluster so that it stops at once";
     public const string ActivatedAgainAfterRestart = "again after the restart of its last server node";
     public const string PasswordNotApplied = "IGNITE_USER_PASSWORD was not applied";
+    public const string UsersCreatedWithTheDefaultPassword = "created while it accepted the default password";
 }

@@ -167,6 +167,48 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
         Assert.DoesNotContain(ServerLog.Running, stdout);
     }
 
+    /// <summary>
+    ///     A user created while the cluster accepted the default password is reported once the server changes that
+    ///     password, as anyone who reached the thin client port could have created it (docs/adrs/0010).
+    /// </summary>
+    [SkippableFact]
+    public async Task UsersCreatedWithTheDefaultPassword_AreReported_WhenItIsChanged()
+    {
+        Skip.IfNot(fixture.IsDockerAvailable, DockerUnavailable);
+        await using var volume = new VolumeBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await volume.CreateAsync();
+        // without IGNITE_USER_PASSWORD, the default password stays
+        await using (var open = fixture.CreateNodeBuilder()
+                         .WithVolumeMount(volume, "/app/work")
+                         .WithEnvironment("DEFAULT_CONSISTENT_ID", "rotation")
+                         .WithEnvironment("IGNITE_USER_PASSWORD", "")
+                         .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(ServerLog.Running))
+                         .Build())
+        {
+            await open.StartAsync();
+            using var igniteClient = Connect(
+                IgniteServerFixture.GetEndpoint(open),
+                IgniteServerFixture.DefaultPassword
+            );
+            igniteClient.GetOrCreateCache<int, int>("users")
+                .Query(
+                    new SqlFieldsQuery("CREATE USER \"intruder\" WITH PASSWORD 'intruder-password'")
+                    {
+                        Schema = "PUBLIC",
+                    }
+                )
+                .GetAll();
+        }
+
+        // restarted on the same data with a password: the change from the default one reports the user
+        await using var secured = PersistentNode(volume, "first-password", null);
+        await secured.StartAsync();
+
+        var (stdout, _) = await secured.GetLogsAsync();
+        Assert.Contains(ServerLog.UsersCreatedWithTheDefaultPassword, stdout);
+        Assert.Contains("intruder", stdout);
+    }
+
     [SkippableFact]
     public async Task SqlQueryHistorySize_Zero_KeepsNoHistory()
     {

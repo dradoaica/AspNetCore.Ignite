@@ -97,7 +97,8 @@ groups:
         expr: max by (namespace) (ignite_cluster_lost_partitions) > 0
         annotations:
           summary: Partitions lost their data (reset once their nodes return, or by hand).
-      # shorter than BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS (300 s): after it, the node has left the baseline
+      # shorter than BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS (300 s with persistence): after it, the node has left the
+      # baseline; in memory (30 s), IgniteServerNodesMissing reports it instead
       - alert: IgniteBaselineNodeOffline
         expr: max by (namespace) (ignite_cluster_baseline_nodes) > max by (namespace) (ignite_cluster_server_nodes)
         for: 4m

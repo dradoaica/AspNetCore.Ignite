@@ -47,7 +47,8 @@ deployment then needs no operator step to start, scale out or replace nodes.
 * Bad, because a node away longer than the timeout leaves the baseline, so `ignite_cluster_baseline_nodes` equals
   `ignite_cluster_server_nodes` again: an alert on their difference must fire before the timeout, and a node gone for
   good needs a rule on the cluster's size (`IgniteBaselineNodeOffline` and `IgniteServerNodesMissing` in
-  `docs/kubernetes.md`, Alerts)
+  `docs/kubernetes.md`, Alerts). With the 30 s in-memory default, the first cannot fire, and only the rule on the
+  cluster's size reports a missing node
 
 ### Confirmation
 

@@ -273,7 +273,9 @@ On a new cluster, the default password is accepted from the activation until the
 later, while the thin client port (10800) is already open: a client that reaches it then could log in as `ignite` and
 create a user of its own. For the first start of a cluster, keep port 10800 reachable only from the cluster's own pods
 (in the Helm chart, a `networkPolicy.ingress` rule for 10800; see [Kubernetes](kubernetes.md)), and open it once the
-password has been changed (the server logs it).
+password has been changed (the server logs it). Whenever the server changes the password from the default one, it also
+lists the cluster's users and logs an error naming any other than `ignite`: they were created while the default
+password was accepted, so drop those you did not create (`DROP USER`).
 
 The node that applies a new password would keep its `ALTER USER` statement, password included, in its SQL query
 history (`SYS.SQL_QUERIES_HISTORY`) until it restarts, and Ignite lets every authenticated user read that view: the

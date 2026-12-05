@@ -71,7 +71,8 @@ shared or production environment:
   `ignite` user then keeps its well-known password `ignite`. Set them via environment variables or Kubernetes secrets.
   On a new cluster, the default password is accepted for a moment after the activation: keep the thin client port
   (10800) closed to everything but the cluster's pods until the password has been changed (see
-  [Authentication](docs/configuration.md#authentication)).
+  [Authentication](docs/configuration.md#authentication)). The server then logs an error for any user created
+  meanwhile.
 - **Keep the SQL query history off** (`SQL_QUERY_HISTORY_SIZE=0`, the default): the node that changes the password
   would keep its `ALTER USER` statement there, readable by every SQL user until it restarts.
 - **Mind heap dumps.** A JVM that runs out of memory writes a heap dump, as large as the heap and possibly holding
