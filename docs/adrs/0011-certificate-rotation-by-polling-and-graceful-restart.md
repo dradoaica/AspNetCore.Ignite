@@ -38,8 +38,8 @@ makes it binding.
 ## Decision Outcome
 
 Chosen option: "Poll the files and restart the node gracefully in the process", because renewed
-certificates (e.g., from cert-manager) then take effect without external tooling, and the jitter spreads the restarts
-of nodes renewed together.
+certificates (e.g., from cert-manager) then take effect without external tooling, and the jitter, with the wait while
+a restart is unsafe, spreads the restarts of nodes renewed together.
 
 ### Consequences
 

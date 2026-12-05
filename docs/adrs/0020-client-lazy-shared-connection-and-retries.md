@@ -58,7 +58,7 @@ application can start before the cluster, a cluster that is not active yet is a 
 surface at once, and a counted retry is a few dozen lines with the existing `RetryDelay` and `IsTransient`
 (`IgniteManager.Retry`, `IgniteManager.RetryAsync`); and "`[Obsolete]` in 2.19.0, with `DestroyCacheAsync` added",
 because the compiler then points every caller to the async member, which follows the deprecation policy already used
-for `CacheFactory` (`docs/upgrading.md`). `Client`, added on this branch and never released, is removed instead;
+for `CacheFactory` (`docs/upgrading.md`). `Client`, added during the 2.19.0 work and never released, is removed instead;
 `GetClientAsync` replaces it. A true/false key takes only `true` or `false` (or nothing); another value fails when the
 options are first read, naming the key, as an invalid server setting does.
 

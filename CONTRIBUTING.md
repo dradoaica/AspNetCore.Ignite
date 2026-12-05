@@ -13,6 +13,10 @@ documentation fixes, new features and version upgrades.
 | `tests/AspNetCore.Ignite.IntegrationTests` | xUnit tests that build the server image and run it with Docker (Testcontainers)                    |
 | `scripts`                                  | CI logic that also runs locally, the chart test, Java module updates, SSL key store generation     |
 | `docs`                                     | Configuration, client library, Kubernetes, architecture, development and upgrade notes             |
+| `docs/adrs`                                | Architectural decision records (ADRs): what was decided, and why                                   |
+| `docs/tlaplus`                             | TLA+ model of the node lifecycle, checked in CI                                                    |
+| `docs/initial-product-specs`               | Specs of the system as built: its map, public contracts, capabilities and intent                   |
+| `.agents`                                  | The co-governed agentic SDLC that AI agents follow here (see `.agents/AGENTS.md`)                  |
 | `Dockerfile`                               | Server image (ASP.NET Core runtime + a Java 17 runtime reduced with `jlink`)                       |
 | `.github/workflows`                        | Tests, Release (NuGet package and image) and Ignite Upgrade workflows                              |
 
@@ -77,7 +81,7 @@ please open an issue to discuss the approach before starting work.
 4. Add or update tests where it makes sense, and make sure the solution builds without new warnings.
 5. Update the docs if you change settings, CLI options, ports or Docker usage: `docs/configuration.md` for the server
    (a unit test checks that it names every server setting), `docs/client.md` for the client library, and
-   `docs/upgrading.md` for breaking changes.
+   `docs/upgrading.md` for breaking changes and changed behavior.
 6. After rewording a log message that the integration tests wait for, update
    `tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs` (a unit test checks the list against the code).
 7. Never commit real certificates, key stores, passwords or other secrets.
@@ -93,6 +97,9 @@ please open an issue to discuss the approach before starting work.
     - the Ignite version recorded by the Helm chart (see [Development](docs/development.md#java-modules))
 - **Java dependencies.** Java modules come from Maven Central, as the POMs of the Ignite modules declare them, and are
   verified by SHA-256. An `Override` attribute keeps a newer version (e.g., for a fixed vulnerability): say why in it.
+- **Decisions.** A change to a recorded decision in `docs/adrs` (e.g., a new dependency, a setting's default, a
+  security control, the node lifecycle) updates that record, or proposes a new one for a new decision, in the same pull
+  request. `python3 -I scripts/govern_check.py` checks the records, as CI does.
 - **Library compatibility.** `AspNetCore.Ignite` targets .NET 10 (`net10.0`); don't raise the target framework or add
   heavy dependencies without discussing it first.
 - **Node lifecycle.** A change to how `IgniteServerRunner` starts, restarts or stops the node updates the state diagram
