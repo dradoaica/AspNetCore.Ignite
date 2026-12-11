@@ -49,6 +49,16 @@ anonymous clients by default is unsafe, and Ignite 2 cannot authenticate without
 `IgniteConfigurationFactoryTests.Authentication_EnablesPersistence`;
 `IgniteServerSettingsTests.Defaults_SecureAndObservable`.
 
+## More Information
+
+Up to Ignite 2.18, a JDBC client of a protocol version before 2.5.0 connected to the client connector (10800, where
+JDBC is enabled, as the server leaves Ignite's default) without credentials, even with authentication enabled; Ignite
+2.19 authenticates it with empty credentials and rejects it (its 2.19.0 release notes, SSL and security; found on
+2026-12-11). Images up to 2.18.x have the gap; 2.19.0 waits for Ignite 2.19.0, so it does not. No setting turns JDBC off
+for 2.19.0: it would add a setting and change a default only to close a gap that the release no longer has. Until a
+cluster runs 2.19.0, port 10800 admits trusted hosts only (`docs/upgrading.md`, `SECURITY.md`). Proposed, for the
+maintainer's review.
+
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D9)

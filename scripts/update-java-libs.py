@@ -3,7 +3,8 @@
 Updates the Java modules of src/AspNetCore.IgniteServer/JavaLibs.props after a version change (e.g., IgniteVersion in
 Directory.Packages.props): the Ignite modules listed there are kept, and the other entries are derived again from
 their Maven POMs (which list every compile and runtime dependency, with its version), without what the Apache.Ignite
-NuGet package already contains (ignite-core, ignite-spring, ignite-indexing and their dependencies). An entry with an
+NuGet package already contains (ignite-core, ignite-spring, ignite-indexing, since 2.19.0 ignite-calcite, and their
+dependencies: a jar in both would be published twice to libs/). An entry with an
 Override attribute (its reason) keeps its version instead of the one the POMs declare (e.g., a fixed vulnerability),
 as long as that is older: the override is dropped once Ignite declares the same version or a newer one.
 Every jar is downloaded from Maven Central and its SHA-256 written back. Review the diff before committing: a hash
@@ -46,6 +47,9 @@ def version_key(version):
     return [(0, int(part), "") if part.isdigit() else (1, 0, part) for part in re.split(r"[.-]", version)]
 
 
+# the package bundles the Calcite SQL engine, the default one, with its dependencies (e.g., Jackson) since 2.19.0
+if version_key(ignite_version) >= version_key("2.19.0"):
+    PACKAGED_MODULES.append("ignite-calcite")
 packaged = {(IGNITE, module) for module in PACKAGED_MODULES}
 for module in PACKAGED_MODULES:
     packaged |= {(group, artifact) for group, artifact, _ in dependencies(module)}
@@ -78,7 +82,7 @@ lines = []
 for (group, artifact), (version, reason) in list(overrides.items()):
     declared = libs.get((group, artifact))
     if declared is None:
-        print(f"DROPPED   {group}:{artifact}: no longer a dependency, so its override is gone")
+        print(f"DROPPED   {group}:{artifact}: no longer a dependency (or the package has it), so its override is gone")
         del overrides[(group, artifact)]
     elif version_key(declared) >= version_key(version):
         print(f"DROPPED   {group}:{artifact}: Ignite declares {declared}, so the override of {version} is gone")

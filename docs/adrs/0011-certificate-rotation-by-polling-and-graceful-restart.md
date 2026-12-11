@@ -17,14 +17,14 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-Ignite reads its SSL stores at start. With SSL on, the server polls the store and client-certificate
-files (polling sees Kubernetes Secret updates), waits 10 seconds without changes plus a random delay of up to
-`SSL_RESTART_MAX_JITTER_IN_SECONDS`, and restarts the node gracefully; if the stop times out, it exits with `1` so the
-container restarts (`SslFileRestarter.OnFilesChanged`, `FileChangeWatcher`). Since 2.19.0 a restart first waits, for at
-most 10 minutes, while a node of the baseline is offline and other server nodes are online, or while this node is still
-catching up after its start (`IgniteServerRunner.GetRestartBlocker`, `SslFileRestarter.MaxRestartDelay`); the cluster's
-last server node does not wait. `RESTART_ON_SSL_FILE_CHANGE`
-turns it off.
+Up to Ignite 2.18, Ignite reads its SSL stores at start only (2.19 can reload them: More Information). With SSL on, the
+server polls the store and client-certificate files (polling sees Kubernetes Secret updates), waits 10 seconds without
+changes plus a random delay of up to `SSL_RESTART_MAX_JITTER_IN_SECONDS`, and restarts the node gracefully; if the stop
+times out, it exits with `1` so the container restarts (`SslFileRestarter.OnFilesChanged`, `FileChangeWatcher`). Since
+2.19.0 a restart first waits, for at most 10 minutes, while a node of the baseline is offline and other server nodes are
+online, or while this node is still catching up after its start (`IgniteServerRunner.GetRestartBlocker`,
+`SslFileRestarter.MaxRestartDelay`); the cluster's last server node does not wait. `RESTART_ON_SSL_FILE_CHANGE` turns it
+off.
 
 This record documents a decision the code already embodies (existing-system map, D11); accepting it
 makes it binding.
@@ -33,7 +33,8 @@ makes it binding.
 
 * Poll the files and restart the node gracefully in the process, with jitter
 * Leave restarts to Kubernetes (e.g., a reloader) (Certificate rotation in `docs/configuration.md`)
-* Reload SSL contexts without a restart (unverified – please confirm Ignite 2 support)
+* Reload SSL contexts without a restart (Ignite 2.19 and later: `control.sh --ssl reload`, or Ignite's automatic
+  reload before expiry; More Information)
 
 ## Decision Outcome
 
@@ -87,6 +88,28 @@ Implemented in 2.19.0, before this record reached `main`: the maintainer authori
 
 `docs/upgrading.md` (Settings and behavior) lists the wait, so that operators who rotate certificates know why a node
 restarts late; the second pass of the repository review of 2026-12-05 found it missing.
+
+Ignite 2.19 reloads SSL contexts without a restart (its 2.19.0 release notes, and SSL/TLS, Upgrading Certificates, in
+the documentation of its `ignite-2.19` branch; found on 2026-12-11). `control.sh --ssl reload` reloads the key and trust
+stores of every server and thick-client node; automatic reload, on by default, reloads a factory's stores
+`autoReloadBeforeExpiryMs` (7 days by default) before its earliest certificate expires. Both cover discovery,
+communication and the client connector, provided the factory is an `AbstractSslContextFactory` (both factories of the
+server are); open connections keep their context, and a failed reload keeps the previous one. Ignite.NET's
+`SslContextFactory` cannot turn automatic reload off, so nodes on 2.19 do it whatever this decision is. How the options
+compare there:
+
+* Restart on file change (chosen): unchanged; a renewal before the 7 days restarts the node, so automatic reload rarely
+  fires
+* Reload on file change instead of restarting: no outage and no restart ordering, but the server would run
+  `control.sh --ssl reload` (another JVM, the `ignite` user's password, and every node reloaded, not just this one) or
+  call a reload API that Ignite.NET does not expose (unverified – please confirm there is none), and it is untested
+  against Ignite 2.19, which is not yet published
+* Automatic reload only (`RESTART_ON_SSL_FILE_CHANGE=false`): nothing to run, but renewed certificates wait until 7
+  days before expiry, and a renewal that changes the issuer needs the trust stores reloaded first (`control.sh --ssl
+  reload`)
+
+Open: once the image runs Ignite 2.19, compare a reload on file change with the restart in `SslScenarioTests`, and
+revisit the chosen option. `docs/configuration.md` (Certificate rotation) describes both mechanisms meanwhile.
 
 ## Sources
 

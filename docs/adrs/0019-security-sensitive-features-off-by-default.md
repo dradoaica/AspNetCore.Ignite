@@ -40,10 +40,10 @@ default of 1000 queries; only the Helm chart set 0 (existing-system map, Risk 12
 
 ## Decision Outcome
 
-Chosen option: "TLS, REST, peer loading and the SQL history off, with warnings", because REST (plain HTTP, Jetty 11)
-and peer loading (remote code execution between nodes) are attack surface most deployments do not need, and no history
-(`SQL_QUERY_HISTORY_SIZE` defaults to 0, new in 2.19.0) closes the password leak for every deployment with one default,
-as the chart already did, leaving the history one setting away.
+Chosen option: "TLS, REST, peer loading and the SQL history off, with warnings", because REST (plain HTTP; Jetty 11 up
+to Ignite 2.18) and peer loading (remote code execution between nodes) are attack surface most deployments do not need,
+and no history (`SQL_QUERY_HISTORY_SIZE` defaults to 0, new in 2.19.0) closes the password leak for every deployment
+with one default, as the chart already did, leaving the history one setting away.
 
 ### Consequences
 

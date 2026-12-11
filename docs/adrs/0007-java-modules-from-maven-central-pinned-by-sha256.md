@@ -54,8 +54,12 @@ regenerates the list on Dependabot's pull requests (`.github/workflows/ignite-up
 
 ## More Information
 
-Open: Ignite 2.19 makes Calcite the default SQL engine, which needs the `ignite-calcite` module; `JavaLibs.props` does
-not list it (Moving to Apache Ignite 2.19.0 in `docs/upgrading.md`; existing-system map, Risk 4).
+Resolved: Ignite 2.19 makes Calcite the default SQL engine, which needs the `ignite-calcite` module (Moving to Apache
+Ignite 2.19.0 in `docs/upgrading.md`; existing-system map, Risk 4). The Apache.Ignite 2.19 package bundles it with its
+dependencies (`modules/platforms/dotnet/build.ps1` of Ignite's `ignite-2.19` branch), so `JavaLibs.props` does not list
+it; `scripts/update-java-libs.py` counts it as packaged from 2.19.0 on (`PACKAGED_MODULES`), as Jackson and slf4j, which
+Calcite needs too, would otherwise be published twice to `libs/` (found on 2026-12-11, from the 2.19.0 release notes;
+to confirm with the published package).
 
 Open: when `scripts/update-java-libs.py` adds or changes an entry, verify the `.asc` signature that Maven Central
 requires for every artifact against the publisher's pinned key (Apache's `KEYS` for the Ignite modules; the Jackson

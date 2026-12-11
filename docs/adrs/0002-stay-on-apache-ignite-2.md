@@ -42,7 +42,8 @@ tells users at once which Ignite release, data format and client protocol they g
 * Good, because users read the Ignite version from the project version
 * Good, because Dependabot cannot move the package to Ignite 3 by accident
 * Bad, because a project change that is not an Ignite upgrade still has to fit the Ignite version scheme, and a release can wait for an Ignite release (`README.md`)
-* Bad, because Ignite 2 constraints stay: H2 1.4.197 (`.trivyignore`), Jetty 11 for REST (`REST_ENABLED` in `docs/configuration.md`)
+* Bad, because Ignite 2 constraints stay: H2 1.4.197 (`.trivyignore`), Jetty 11 for REST up to Ignite 2.18 (Jetty 12.1
+  from 2.19; `REST_ENABLED` in `docs/configuration.md`)
 
 ### Confirmation
 

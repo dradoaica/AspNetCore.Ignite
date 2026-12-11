@@ -118,9 +118,8 @@ same name, and by the command line options.
   it runs code of other nodes.
 - `PEER_ASSEMBLY_LOADING` (default `false`): Load .NET assemblies sent by other nodes (and so run their code); only for
   trusted clusters.
-- `REST_ENABLED` (default `false`): Start the REST API (Jetty, port 8080) and the TCP binary protocol (port 11211); both
-  are unencrypted. Jetty 11 has an HTTP request smuggling fix only past its community support (11.0.29): keep REST off,
-  or behind a proxy that normalizes requests.
+- `REST_ENABLED` (default `false`): Start the REST API (Jetty 12.1, port 8080) and the TCP binary protocol (port 11211);
+  both are unencrypted, so keep REST off unless needed.
 
 ### Authentication and SSL
 
@@ -304,6 +303,15 @@ cert-manager), but they do not guarantee that they do not overlap: a node that h
 partitions. For in-memory clusters, where nodes restarting together lose data,
 prefer rolling restarts by Kubernetes (e.g., [Reloader](https://github.com/stakater/Reloader)) and set
 `RESTART_ON_SSL_FILE_CHANGE=false`.
+
+Ignite 2.19 also reloads the key and trust stores without a restart: on its own, 7 days before a certificate expires
+(automatic reload, on by default; the server's settings cannot turn it off), and on every node at once with
+`control.sh --ssl reload`. Connections already open keep the previous certificates. A renewal that arrives earlier
+(cert-manager renews at two thirds of a certificate's lifetime by default) still restarts the node, unless
+`RESTART_ON_SSL_FILE_CHANGE=false`; then the nodes load it once it is due, or when `control.sh --ssl reload` runs.
+Either way, every peer must trust a new certificate before a node uses it: renew the trust stores first when the
+issuer changes (Ignite's [SSL/TLS documentation](https://ignite.apache.org/docs/latest/security/ssl-tls), Upgrading
+Certificates).
 
 ## Examples
 

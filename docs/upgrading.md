@@ -145,13 +145,29 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
   then start them on the new image. The chart refuses a rolling upgrade across Ignite minor versions (it records the
   Ignite version of its image).
 * SQL runs on the Calcite engine by default (IGNITE-29117), with H2 still available (the `QUERY_ENGINE('h2')` hint, or
-  `IndexingQueryEngineConfiguration` as the default engine of `SqlConfiguration`); the package has to bring the
-  `ignite-calcite` module.
+  `IndexingQueryEngineConfiguration` as the default engine of `SqlConfiguration`); the Apache.Ignite package brings the
+  `ignite-calcite` module with its dependencies. On Calcite, fractional `FETCH`, `OFFSET` and `LIMIT` values are
+  rounded down, and errors name a missing table, column, index or schema instead of reporting a parsing error.
 * `IGNITE_USER_PASSWORD` is applied with an `ALTER USER` statement (`IgniteUserPasswordManager`), which then runs on
   Calcite. A failure there stops the server with exit code `1` ("IGNITE_USER_PASSWORD was not applied"), as any
   password that cannot be applied does.
+* Authentication no longer has a gap for JDBC: up to Ignite 2.18, a JDBC client of a protocol version before 2.5.0
+  connected to the thin client port (10800) without credentials, even with authentication enabled. Until a cluster
+  runs 2.19.0, admit only trusted hosts to that port (`networkPolicy.ingress` in the chart).
 * The REST API moves to Jetty 12.1, which removes the reason for the REST caveat of the chart's Ingress.
-* `MemoryConfiguration` and the OpenCensus tracing are removed (the server uses neither), and the `namespace` and
-  `serviceName` properties of the Kubernetes IP finder are deprecated (`KubernetesConnectionConfiguration` replaces
-  them in the Spring templates).
+* With SSL, nodes reload their key and trust stores on their own, 7 days before a certificate expires (Ignite's
+  automatic reload, on by default; the SSL settings of the server cannot turn it off), and `control.sh --ssl reload`
+  reloads them on every node at once. The server still restarts the node when its SSL files change
+  (`RESTART_ON_SSL_FILE_CHANGE`); see [Certificate rotation](configuration.md#certificate-rotation).
+* Spring moves from 5.3 to 6.2 (`javax.*` classes become `jakarta.*`) and slf4j from 1.7 to 2.0: beans of your own
+  (`SPRING_EXTRA_BEANS_FILE`, `-ConfigFile`) must work with them.
+* Ignite needs Java 17 or later: the image already has it, but applications that start a thick client or server node
+  themselves (e.g., for `CacheFactory.GetOrCreateCache`) must run on Java 17 or later.
+* In-memory regions start evicting pages when they are 95% full instead of 90% (Ignite's new default eviction
+  threshold).
+* `MemoryConfiguration` is removed and Ignite tracing is deprecated (its API calls have no effect; the server uses
+  neither), and the `namespace` and `serviceName` properties of the Kubernetes IP finder are deprecated
+  (`KubernetesConnectionConfiguration` replaces them in the Spring templates).
+* The control utility has new commands, among them `--ssl reload`, `--snapshot list`, `--snapshot delete` and
+  `--kill lock` (`control.sh --help` lists them).
 
