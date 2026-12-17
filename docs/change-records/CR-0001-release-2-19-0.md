@@ -40,22 +40,29 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 
 | Area                  | Impact                                                                                                     |
 |-----------------------|------------------------------------------------------------------------------------------------------------|
-| Users / customers     | Breaking for every artifact: the server's defaults and settings, the library's API and target, the chart's values (`docs/upgrading.md`). Thick clients and nodes need Java 17. |
-| Services / components | Jetty 11.0.24 → 12.1.15; Jackson and slf4j come from the package (with Calcite), not `JavaLibs.props`; Spring 5.3 → 6.2; Calcite is the default SQL engine. |
+| Users / customers     | Breaking for every artifact: the server's defaults and settings, the library's API and target, the chart's values (`docs/upgrading.md`). Thick clients and nodes need Java 17 and Calcite's jars. |
+| Services / components | Jetty 11.0.24 → 12.1.15; Jackson 2.21.7 → 2.22.3 and slf4j 1.7.36 → 2.0.19; Spring 5.3 → 6.2; Calcite is the default SQL engine. Calcite's jars (Jackson and slf4j among them) come from the package, or from `JavaLibs.props` where it lacks them (2.19.0-rc0 lacked 15 of 21). |
 | Data / schema         | 2.19 reads 2.18 data; 2.18 reading 2.19 data is unverified, so treated as impossible. The chart reuses the data volumes. |
 | Security              | Closes the JDBC gap. With SSL, Ignite also reloads the stores 7 days before expiry (ADR-0011). New Java modules are pinned on first download (ADR-0007). |
 | Operations            | Full cluster stop. The password applies cluster-wide from the first 2.19 node. `ALTER USER` runs on Calcite. In-memory eviction starts at 95%. |
 
 ## Preconditions
 
-- [ ] Ignite 2.19.0 is on Maven Central and NuGet (on 2026-12-11 both ended at 2.18.0).
+- [ ] Ignite 2.19.0 is on Maven Central and NuGet (on 2026-12-17 both still ended at 2.18.0, with 2.19.0-rc0 under
+      vote).
 - [ ] The maintainer has decided which records in `depends-on` (all `Proposed`) must be `Accepted` on `main` first.
-- [ ] After the bump, `JavaLibs.props` lists exactly the four Ignite modules (2.19.0), `jetty-http`, `-io`, `-server`,
-      `-util`, `-xml`, `-session`, `-security` and `jetty-ee11-servlet` (12.1.15), and `jakarta.servlet-api` (6.1.0),
-      as derived from the `ignite-2.19` and Jetty POMs on 2026-12-11. A hash change without a version change is
-      investigated.
-- [ ] The Apache.Ignite 2.19.0 package ships `ignite-calcite` with Jackson and `slf4j-api`; the published `libs/` holds
-      one version of each jar; the solution builds without new warnings.
+- [ ] After the bump, `JavaLibs.props` lists the four Ignite modules (2.19.0), `jetty-http`, `-io`, `-server`, `-util`,
+      `-xml`, `-session`, `-security` and `jetty-ee11-servlet` (12.1.15) and `jakarta.servlet-api` (6.1.0), as derived
+      from the `ignite-2.19` and Jetty POMs on 2026-12-11, plus the jars of `libs/ignite-calcite` that the package
+      lacks (15 in 2.19.0-rc0, Jackson 2.22.3 and `slf4j-api` 2.0.19 among them: 28 entries, derived on 2026-12-17 from
+      its staging POMs and package). A hash change without a version change is investigated.
+- [ ] The published `libs/` holds every jar of `libs/ignite-calcite` in Ignite's binary release (from the package, or
+      added by `scripts/update-java-libs.py`) and one version of each jar; the solution builds without new warnings.
+      If the package lacks some of them, as 2.19.0-rc0 did (it shipped 6 of 21, and no node could start), the Java 17
+      item of "Moving to Apache Ignite 2.19.0" in `docs/upgrading.md` names them for applications that start nodes.
+- [ ] The chart's release branch records `ignite.apache.org/version: "2.19.0"` (the Release workflow fails otherwise)
+      and is on dradoaica/helm-charts, so that the Tests and Release workflows test it rather than the chart of `main`
+      (on 2026-12-17 it was a local branch, recording 2.18.0).
 - [ ] The Tests workflow passes on the 2.19.0 image, with `upgrade-test` (chart 2.18.2 migrated with its data), and
       `scripts/test-chart.sh` passes on MicroK8s.
 - [ ] The rollback of part B has been rehearsed on a test cluster: migrated to 2.19, then restored to 2.18.
@@ -64,8 +71,8 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 
 **A. Release (maintainer)**
 
-1. Bump `IgniteVersion` to 2.19.0 (the Dependabot pull request, whose Ignite Upgrade workflow runs
-   `scripts/update-java-libs.py`); review the `JavaLibs.props` diff.
+1. Bump `IgniteVersion` to 2.19.0 by hand and run `scripts/update-java-libs.py`; review the `JavaLibs.props` diff. Not
+   through Dependabot: its pull requests target `main`, which has this layout and script only after step 3.
 2. Check the preconditions above, and update what waited for 2.19 (existing-system map Risk 1, the ADR-0007 note).
 3. Bring the changes to `main` as one squashed commit, once their head's CI is green.
 4. Publish the GitHub release `2.19.0`: the Release workflow publishes the image (`2.19.0`, `2.19`, `2`, `latest`), then
@@ -120,5 +127,8 @@ backup are lost.
 - User stories: none.
 - ADRs (all `Proposed`): ADR-0002 (Consequences), ADR-0007 (More Information), ADR-0009 (More Information), ADR-0011
   (More Information), ADR-0022, ADR-0024.
-- `docs/upgrading.md`, `docs/development.md` (Release), `.github/workflows/release.yml`, `.github/workflows/tests.yml`.
-- Apache Ignite's [2.19.0 release notes](https://github.com/apache/ignite/blob/ignite-2.19/RELEASE_NOTES.txt).
+- `docs/upgrading.md`, `docs/development.md` (Release), `.github/workflows/release.yml`, `.github/workflows/tests.yml`,
+  `scripts/update-java-libs.py`.
+- Apache Ignite's [2.19.0 release notes](https://github.com/apache/ignite/blob/ignite-2.19/RELEASE_NOTES.txt), its
+  [2.19.0-rc0](https://dist.apache.org/repos/dist/dev/ignite/2.19.0-rc0/) and the
+  [vote](https://lists.apache.org/thread/7bgmofwb8copzlfqh8xohm78xo4jdsdn) on it.

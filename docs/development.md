@@ -7,8 +7,8 @@ REST API, JSON and the control utility, with the runtime dependencies their Mave
 `src/AspNetCore.IgniteServer/JavaLibs.props`: the build downloads them from Maven Central, verifies their SHA-256 and
 copies them to `libs/` (not in IDE design-time builds). When upgrading Ignite (`IgniteVersion` in
 `Directory.Packages.props`), run `scripts/update-java-libs.py`: it derives the dependencies of the Ignite modules listed
-there from their POMs again (without what the package contains) and updates the hashes. An entry with an `Override`
-attribute keeps its version (e.g., Jackson 2.21.7 instead of the 2.19.0 Ignite declares, for its fixed vulnerabilities).
+there from their POMs again, without the jars the package ships but with those its own modules need and it lacks, and
+updates the hashes. An `Override` entry keeps its version (e.g., Jackson 2.21.7, fixing CVEs of Ignite's 2.19.0).
 The chart records the Ignite version of its image (the `ignite.apache.org/version` annotation of its `Chart.yaml`) and
 refuses rolling upgrades across Ignite minor versions: keep it equal to `IgniteVersion` on the chart's release branch.
 The Release workflow sets it in the pull requests it opens, and fails when the chart of the released version records

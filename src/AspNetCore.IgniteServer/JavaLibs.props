@@ -1,11 +1,11 @@
 <Project>
 
     <!--
-      Java modules loaded next to the Ignite core jars of the Apache.Ignite package: Kubernetes discovery, REST API, JSON
-      and the control utility (control.sh), with their runtime dependencies, as their Maven POMs declare. They are
-      downloaded from Maven Central on build and verified against these SHA-256 hashes, then copied to libs/ of the build
-      and publish output. When IgniteVersion changes, run scripts/update-java-libs.py: it derives the dependencies of the
-      Ignite modules listed here again, and updates the hashes.
+      Java modules loaded next to the jars of the Apache.Ignite package: Kubernetes discovery, REST API, JSON and the
+      control utility (control.sh), with their runtime dependencies as their Maven POMs declare, and the dependencies
+      of the package's own modules that it does not ship. They are downloaded from Maven Central on build, verified
+      against these SHA-256 hashes and copied to libs/ of the build and publish output. When IgniteVersion changes, run
+      scripts/update-java-libs.py: it derives the entries again from the POMs and the package, and updates the hashes.
     -->
     <PropertyGroup>
         <JavaLibsMavenRepositoryUrl>https://repo1.maven.org/maven2</JavaLibsMavenRepositoryUrl>

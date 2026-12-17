@@ -50,16 +50,27 @@ diff.
 ### Confirmation
 
 The build fails on a hash mismatch (`src/AspNetCore.IgniteServer/JavaLibs.props`); the Ignite Upgrade workflow
-regenerates the list on Dependabot's pull requests (`.github/workflows/ignite-upgrade.yml`).
+regenerates the list on Dependabot's pull requests (`.github/workflows/ignite-upgrade.yml`);
+`scripts/tests/test_update_java_libs.py` checks which jars the script counts as shipped by the package (job `docs` of
+`.github/workflows/tests.yml`).
 
 ## More Information
 
 Resolved: Ignite 2.19 makes Calcite the default SQL engine, which needs the `ignite-calcite` module (Moving to Apache
-Ignite 2.19.0 in `docs/upgrading.md`; existing-system map, Risk 4). The Apache.Ignite 2.19 package bundles it with its
-dependencies (`modules/platforms/dotnet/build.ps1` of Ignite's `ignite-2.19` branch), so `JavaLibs.props` does not list
-it; `scripts/update-java-libs.py` counts it as packaged from 2.19.0 on (`PACKAGED_MODULES`), as Jackson and slf4j, which
-Calcite needs too, would otherwise be published twice to `libs/` (found on 2026-12-11, from the 2.19.0 release notes;
-to confirm with the published package).
+Ignite 2.19.0 in `docs/upgrading.md`; existing-system map, Risk 4). The Apache.Ignite 2.19 package bundles it, so
+`JavaLibs.props` does not list it, and is meant to bundle its dependencies too (`modules/platforms/dotnet/build.ps1` of
+Ignite's `ignite-2.19` branch). The script first counted them as packaged, from the 2.19.0 release notes (2026-12-11).
+The 2.19.0-rc0 package did not ship them: it had 6 of the 21 jars of `libs/ignite-calcite` in Ignite's binary release,
+and no node, server or client, could start on it (`NoClassDefFoundError` of a Calcite class; found on 2026-12-17 by
+building the image on the release candidate). Counted as packaged, those jars were missing from the image, Jackson and
+`slf4j-api` included, which `ignite-json`, `ignite-kubernetes` and `ignite-rest-http` need too. So
+`scripts/update-java-libs.py` now reads the jars the package ships from its `.nupkg` (`package_jars`) and counts those
+as packaged, with what `ignite-core` declares (`split_packaged`: the package is built to run it); the dependencies of
+the package's modules that it lacks are added to `JavaLibs.props` like those of the modules listed there. On 2.18.0 the
+list stays as it is; on 2.19.0-rc0 the script adds the 15 missing jars, and the image built with them passed the
+integration tests (2026-12-17). A bug fix (Tier 3) within this decision. Implemented in 2.19.0, before this record
+reached `main`: the maintainer authorized implementation before acceptance on 2026-12-17, as the decision-record gate
+binds from the move to `main` onward. Acceptance remains the maintainer's.
 
 Open: when `scripts/update-java-libs.py` adds or changes an entry, verify the `.asc` signature that Maven Central
 requires for every artifact against the publisher's pinned key (Apache's `KEYS` for the Ignite modules; the Jackson
@@ -70,6 +81,6 @@ is unverified – please confirm). Found by the repository review of 2026-12-05.
 
 - `docs/initial-product-specs/existing-system-map.md` (D7)
 - `src/AspNetCore.IgniteServer/JavaLibs.props`
-- `scripts/update-java-libs.py`
+- `scripts/update-java-libs.py`, `scripts/tests/test_update_java_libs.py`
 - `docs/development.md` (Java modules)
 - ADR-0002

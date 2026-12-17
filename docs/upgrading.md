@@ -145,9 +145,9 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
   then start them on the new image. The chart refuses a rolling upgrade across Ignite minor versions (it records the
   Ignite version of its image).
 * SQL runs on the Calcite engine by default (IGNITE-29117), with H2 still available (the `QUERY_ENGINE('h2')` hint, or
-  `IndexingQueryEngineConfiguration` as the default engine of `SqlConfiguration`); the Apache.Ignite package brings the
-  `ignite-calcite` module with its dependencies. On Calcite, fractional `FETCH`, `OFFSET` and `LIMIT` values are
-  rounded down, and errors name a missing table, column, index or schema instead of reporting a parsing error.
+  `IndexingQueryEngineConfiguration` as the default engine of `SqlConfiguration`); the image brings the `ignite-calcite`
+  module with its dependencies. On Calcite, fractional `FETCH`, `OFFSET` and `LIMIT` values are rounded down, and
+  errors name a missing table, column, index or schema instead of reporting a parsing error.
 * `IGNITE_USER_PASSWORD` is applied with an `ALTER USER` statement (`IgniteUserPasswordManager`), which then runs on
   Calcite. A failure there stops the server with exit code `1` ("IGNITE_USER_PASSWORD was not applied"), as any
   password that cannot be applied does.
@@ -162,7 +162,9 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
 * Spring moves from 5.3 to 6.2 (`javax.*` classes become `jakarta.*`) and slf4j from 1.7 to 2.0: beans of your own
   (`SPRING_EXTRA_BEANS_FILE`, `-ConfigFile`) must work with them.
 * Ignite needs Java 17 or later: the image already has it, but applications that start a thick client or server node
-  themselves (e.g., for `CacheFactory.GetOrCreateCache`) must run on Java 17 or later.
+  themselves (e.g., for `CacheFactory.GetOrCreateCache`) must run on Java 17 or later, and need Calcite's jars in their
+  `libs/` folder (`ignite-calcite` and its dependencies, as in `libs/ignite-calcite` of Ignite's binary release):
+  without them, such a node stops at once with a `NoClassDefFoundError` of an `org.apache.calcite` class.
 * In-memory regions start evicting pages when they are 95% full instead of 90% (Ignite's new default eviction
   threshold).
 * `MemoryConfiguration` is removed and Ignite tracing is deprecated (its API calls have no effect; the server uses

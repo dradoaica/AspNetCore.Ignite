@@ -249,8 +249,9 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
 - Java modules downloaded from Maven Central with pinned SHA-256: ignite-control-utility, ignite-json,
   ignite-kubernetes, ignite-rest-http, Jetty 11.0.24, Jackson 2.21.x (overriding Ignite's 2.19.0 for CVEs), slf4j
   (`src/AspNetCore.IgniteServer/JavaLibs.props:15-31`); verified on build (`:52-61`). `scripts/update-java-libs.py`
-  derives them from the modules' POMs minus what the NuGet package already has, keeps overrides only while newer, and
-  rewrites the hashes (`scripts/update-java-libs.py:2-12`, `:49-107`).
+  derives them from the modules' POMs minus the jars the NuGet package ships (read from its `.nupkg`), adds the
+  dependencies of the package's own modules that it lacks, keeps overrides only while newer, and rewrites the hashes
+  (`scripts/update-java-libs.py:2-14`, `:63-93`, `:106-178`).
 - JVM: Java 17 with 25 `--add-opens` (`config/jvm-add-opens.args`); defaults G1, `-XX:+AlwaysPreTouch`,
   `-XX:+ExitOnOutOfMemoryError`, heap dump to `/tmp/heapdump.hprof`, `-Djava.net.preferIPv4Stack=true`, `-Xrs` (the
   .NET host, not the JVM, handles SIGTERM) (`IgniteConfigurationFactory.cs:24-28`, `:121-136`, `:241-249`).
@@ -468,6 +469,10 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
    SQL (`docs/upgrading.md:151-152`), checked on Calcite with Ignite 2.18.0 only (2026-11-29).
    Update 2026-12-11: the Apache.Ignite 2.19 package bundles `ignite-calcite` with its dependencies, and
    `scripts/update-java-libs.py` counts them as packaged from 2.19.0 on (ADR-0007).
+   Update 2026-12-17: the 2.19.0-rc0 package shipped `ignite-calcite` without 15 of the 21 jars of Ignite's
+   `libs/ignite-calcite`, and no node could start on it; `scripts/update-java-libs.py` now counts as packaged only the
+   jars the package ships and adds the dependencies of its modules that it lacks (ADR-0007). With them, the image built
+   on 2.19.0-rc0 passed the integration tests, `ALTER USER` on Calcite included.
 5. **Ignite.NET workaround**: `GetBaselineTopology` throws a Java NPE on a never-activated persistent node; the code
    catches it by message text (`ClusterActivator.cs:175-198`) and says to recheck on an Ignite upgrade.
 6. **Jetty 11 out of community support**; REST off for that reason (`docs/configuration.md:121-122`); Ignite 2.19 moves
@@ -526,7 +531,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
 | D4 (ADR-0004). Java 17 runtime, reduced with jlink, inside the ASP.NET Core image                                                  | `Dockerfile:21-34`, `.github/dependabot.yml:45-47`                                                               | Medium                |
 | D5 (ADR-0005). Configure the node twice: .NET `IgniteConfiguration` plus rendered Spring XML templates                            | `docs/architecture.md:106-114`, `IgniteServerHostedService.cs:53-61`, `IgniteConfigurationFactory.cs:68-71`      | Yes                   |
 | D6 (ADR-0006). Flat environment-variable settings, precedence appsettings < env < CLI, all validated before start                 | `Program.cs:43-74`, `IgniteServerSettings.cs:167-178`, `CONTRIBUTING.md:110-112`                                 | Yes (public contract) |
-| D7 (ADR-0007). Java modules fetched from Maven Central at build, pinned by SHA-256, derived from POMs by a script                  | `JavaLibs.props:3-61`, `scripts/update-java-libs.py:2-12`                                                        | Low                   |
+| D7 (ADR-0007). Java modules fetched from Maven Central at build, pinned by SHA-256, derived from POMs by a script                  | `JavaLibs.props:3-61`, `scripts/update-java-libs.py:2-14`                                                        | Low                   |
 | D8 (ADR-0008). Discovery: static by default (self-endpoint), Kubernetes API IP finder when configured                             | `IgniteServerSettings.cs:109-114`, `IgniteConfigurationFactory.cs:412-459`, `config/spring-config.xml:34-47`     | Medium                |
 | D9 (ADR-0009). Authentication on by default, which forces native persistence                                                      | `IgniteServerSettings.cs:84-85`, `IgniteConfigurationFactory.cs:386-391`, `templates/NOTES.txt:21-24`            | Yes (data on disk)    |
 | D10 (ADR-0010). Password rotation by the node via a thin client to its own connector (`ALTER USER`), the server stopped when it fails | `IgniteUserPasswordManager.cs:44-116`, `ClusterActivator.cs:93-99`                                               | Medium                |
@@ -558,8 +563,9 @@ with the decision they change, in ADR-0010, ADR-0016, ADR-0019 and ADR-0020, and
 1. Do ADR-0001 to ADR-0026 record D1–D27 as they are (review before setting them `Accepted`)?
 2. Should the chart keep `appVersion: "2.19.0"` while that image is unpublished (Risk 2)? Is the local chart clone
    current?
-3. For the move to Ignite 2.19: is `ignite-calcite` to be added to `JavaLibs.props`, and is the full-cluster-stop
-   upgrade path accepted (Risks 3–4)?
+3. For the move to Ignite 2.19: is the full-cluster-stop upgrade path accepted (Risk 3)? Resolved for Risk 4:
+   `ignite-calcite` comes with the package, and `scripts/update-java-libs.py` adds the dependencies it lacks (ADR-0007,
+   `Proposed`).
 4. Resolved: a password that cannot be applied stops the server (ADR-0010, `Proposed`).
 5. Resolved: the management port stays open and read-only, its exposure documented (ADR-0016, `Proposed`).
 6. Is "authentication forces persistence" (D9) intended product behavior to state explicitly to users of the image?
