@@ -230,7 +230,7 @@ sequenceDiagram
 
 `0` after a graceful stop, `1` after a failure (invalid settings, a failed start or password change, a node that
 stopped unexpectedly), `2`
-after a stop that was not graceful, and `130` when Ignite halts the JVM after a critical failure: see
+after a stop that was not graceful or failed, and `130` when Ignite halts the JVM after a critical failure: see
 [Configuration](configuration.md#exit-codes) for the table. `ServerExit` keeps
 the first cause: a failure stops the server, and that stop is then not graceful either.
 

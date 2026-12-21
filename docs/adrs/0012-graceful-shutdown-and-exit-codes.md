@@ -53,7 +53,7 @@ orchestrator what happened.
 
 Integration tests `GracefulStop_ExitsWithZero`, `InvalidSettings_ExitWithOne`,
 `LastServerNode_DeactivatesTheCluster_AndStopsAtOnce`; `IgniteServerHostedServiceTests` (among them
-`SslFilesThatCannotBeWatched_StopTheServerWithExitCodeOne`).
+`SslFilesThatCannotBeWatched_StopTheServerWithExitCodeOne` and `StopThatThrows_HasExitCodeTwo`).
 
 ## More Information
 
@@ -63,6 +63,13 @@ is not mounted), an orchestrator that restarts only on failure (e.g., Docker's `
 created inside the `try`, whose handler sets `1`. A bug fix (Tier 3) within this decision. Implemented in 2.19.0,
 authorized by the maintainer on 2026-12-21 before acceptance, which remains the maintainer's (the decision-record gate
 binds from `main` onward).
+
+Until the second pass of the repository review of 2026-12-21, a stop of the node that threw (shown with a fake node
+only; Ignite's stop rarely throws) reached the host from `IgniteServerHostedService.StopAsync`, so the server logged
+"The Ignite server failed to start" after it ran, and exited with `1`. `StopAsync` now logs the failed stop and sets
+`2`, as for a stop that was not graceful; after a failed certificate restart the exit code stays `1`. A bug fix (Tier 3)
+within this decision. Implemented in 2.19.0, authorized by the maintainer on 2026-12-21 before acceptance, which remains
+the maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 

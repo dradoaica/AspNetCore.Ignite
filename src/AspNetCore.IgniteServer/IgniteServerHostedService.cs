@@ -103,6 +103,12 @@ internal sealed class IgniteServerHostedService : BackgroundService
             logger.Warning("The host stopped waiting for the Ignite node to stop; it stops with the process.");
             exit.SetIfUnset(ServerExit.NotGraceful);
         }
+        catch (Exception ex)
+        {
+            // Otherwise the host reports it as a failed start.
+            logger.Error(ex, "The Ignite node failed to stop; it stops with the process.");
+            exit.SetIfUnset(ServerExit.NotGraceful);
+        }
 
         await base.StopAsync(cancellationToken).ConfigureAwait(false);
     }

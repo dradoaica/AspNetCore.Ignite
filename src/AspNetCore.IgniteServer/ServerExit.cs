@@ -15,8 +15,8 @@ internal sealed class ServerExit
     public const int Failure = 1;
 
     /// <summary>
-    ///     The server stopped, but the node did not stop gracefully within GRACEFUL_STOP_TIMEOUT_IN_SECONDS, so it ended
-    ///     with the process. A persistent node recovers from its WAL on the next start.
+    ///     The server stopped, but the node did not stop gracefully within GRACEFUL_STOP_TIMEOUT_IN_SECONDS, or its stop
+    ///     failed, so it ended with the process. A persistent node recovers from its WAL on the next start.
     /// </summary>
     public const int NotGraceful = 2;
 

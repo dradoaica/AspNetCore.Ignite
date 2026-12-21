@@ -122,7 +122,7 @@ without starting (`tests/AspNetCore.Ignite.UnitTests/ServerCommandLineTests.cs:7
 |------|---------|----------|
 | `0` | Stopped gracefully (SIGTERM/CTRL+C) | `docs/configuration.md:50-56` |
 | `1` | Invalid arguments or settings, failed start (a password that cannot be applied included), node stopped on its own, SSL restart timed out | `ServerExit.cs:11-15`, `SslFileRestarter.cs:169-178` |
-| `2` | Stopped, but the node did not stop gracefully within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` | `ServerExit.cs:17-21` |
+| `2` | Stopped, but the node did not stop gracefully within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, or its stop failed | `ServerExit.cs:17-21` |
 | `130` | Ignite's failure handler halted the JVM, and so the process, after a critical failure (e.g., a full data region) | `docs/configuration.md:50-62` |
 
 The first cause wins (`ServerExit.cs:5-8`); `130` bypasses the server, which cannot set its code then.
@@ -208,7 +208,7 @@ The alert rules in `docs/kubernetes.md:88-128` depend on `ignite_cluster_lost_pa
 - `SPRING_EXTRA_PROPERTIES_FILE`: `<property>` elements inserted into the `IgniteConfiguration` bean; the .NET
   configuration wins for SQL, encryption, discovery, communication, data storage and the client connector
   (`docs/configuration.md:107-115`).
-- Both are inserted verbatim and must make well-formed XML (`IgniteServerHostedService.cs:149-161`). Values the server
+- Both are inserted verbatim and must make well-formed XML (`IgniteServerHostedService.cs:155-167`). Values the server
   inserts are XML-escaped, and `#{` is refused in them (`IgniteServerSettings.cs:227-242`).
 - `-ConfigFile` (Ignite.NET XML): the root properties it names override the defaults; the server keeps its JVM options
   and event types (`docs/configuration.md:24-41`).

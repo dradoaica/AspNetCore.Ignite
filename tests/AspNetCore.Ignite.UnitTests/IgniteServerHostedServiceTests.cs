@@ -49,6 +49,18 @@ public sealed class IgniteServerHostedServiceTests
     }
 
     [Fact]
+    public async Task StopThatThrows_HasExitCodeTwo()
+    {
+        using var service = await StartAsync();
+        launcher.BeforeStopped = () => throw new InvalidOperationException("The stop failed.");
+
+        // the host would report the exception as a failed start
+        await service.StopAsync(CancellationToken.None).WaitAsync(Timeout);
+
+        Assert.Equal(ServerExit.NotGraceful, exit.Code);
+    }
+
+    [Fact]
     public async Task NodeThatStopsOnItsOwn_StopsTheServerWithExitCodeOne()
     {
         using var service = await StartAsync();

@@ -52,7 +52,7 @@ Paths in this section are under `src/AspNetCore.IgniteServer/` unless stated.
 | `Program`                               | `Program.cs:20-193`                                     | SIGTERM handling, config build, validation (exit 1), host with or without Kestrel, DI registrations (`:181-193`)               |
 | `ServerCommandLine`                     | `ServerCommandLine.cs:15-110`                           | System.CommandLine options mapped to settings keys; the host, not the parser, handles SIGTERM (`:94-101`)                       |
 | `IgniteServerSettings` (partial ×5)     | `IgniteServerSettings*.cs`                              | Binding (`IgniteServerSettings.cs:116-164`) and validation (`:167-178`) of 70 `ConfigurationKeyName` keys                       |
-| `IgniteServerHostedService`             | `IgniteServerHostedService.cs:25-199`                   | Owns the node for the host lifetime; renders Spring XML (`:53-61`); stop and exit code (`:83-108`); security warnings (`:166-192`) |
+| `IgniteServerHostedService`             | `IgniteServerHostedService.cs:25-205`                   | Owns the node for the host lifetime; renders Spring XML (`:53-61`); stop and exit code (`:83-114`); security warnings (`:172-198`) |
 | `IgniteServerRunner`                    | `IgniteServerRunner.cs:35-614`                          | Phase state machine (`:53-62`, `:555-563`); `Run`/`Restart`/`Stop`/`Dispose`; one lock `gate`, never held while Ignite is called (`:23-33`) |
 | `NodeRun`                               | `NodeRun.cs:17-139`                                     | One start of the node: start/stopping/stopped signals; the node is stopped once (`:13-14`, `:117-135`)                          |
 | `INodeLauncher`                         | `INodeLauncher.cs:6-21`                                 | Seam over `Ignition.Start/Stop`, faked in unit tests (`tests/AspNetCore.Ignite.UnitTests/FakeNodeLauncher.cs:11-17`)            |
@@ -143,7 +143,7 @@ must work from environment variables, with safe, backward-compatible defaults (`
 
 **Spring XML extension points**: `SPRING_EXTRA_BEANS_FILE` and `SPRING_EXTRA_PROPERTIES_FILE` are inserted verbatim
 (`IgniteServerSettings.cs:45-60`, `:267-277`); the result must be well-formed XML
-(`IgniteServerHostedService.cs:149-161`). Sections verified on a node: user attributes, binary, cache, executor and
+(`IgniteServerHostedService.cs:155-167`). Sections verified on a node: user attributes, binary, cache, executor and
 transaction configuration, and the collision, deployment, failover and load-balancing SPIs; the .NET configuration wins
 for SQL, encryption, discovery, communication, storage and the connector (`docs/configuration.md:107-115`).
 `-ConfigFile` (Ignite.NET XML) applies only the root properties it names; nested configurations replace the defaults
@@ -342,7 +342,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
 - Authorization: None found beyond Ignite's single built-in `ignite` user (`IgniteUserPasswordManager.cs:22`).
   Inferred: every client has full rights on every cache.
 - Without `IGNITE_USER_PASSWORD`, the well-known default password stays and only a warning is logged
-  (`IgniteServerHostedService.cs:168-174`); the chart warns too (`templates/NOTES.txt:26-28`), and its password env var
+  (`IgniteServerHostedService.cs:174-180`); the chart warns too (`templates/NOTES.txt:26-28`), and its password env var
   is optional unless an existing Secret is named (`templates/_helpers.tpl:258-274`,
   `templates/stateful-set.yaml:119-121`). The chart's default `authentication.igniteUserPassword` is empty
   (`values.yaml:383-384`).
@@ -371,7 +371,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
 - Node-to-node TLS (`USE_SSL`, configured from .NET, `IgniteConfigurationFactory.cs:110-124`) and thin-client TLS with
   client certificates (`USE_CLIENT_SSL`, `SSL_CLIENT_AUTH` default true, via the Spring template) are off by default
   in the image and the chart (`IgniteServerSettings.Ssl.cs:9-26`, `:40-41`, `values.yaml:454-486`). Warnings: server
-  log when `USE_SSL` is off (`IgniteServerHostedService.cs:176-183`); chart notes when neither SSL nor the
+  log when `USE_SSL` is off (`IgniteServerHostedService.cs:182-189`); chart notes when neither SSL nor the
   NetworkPolicy is on (`templates/NOTES.txt:30-32`).
 - `SSL_PROTOCOL` default `TLS`, stores default `JKS`, `SunX509` (`IgniteServerSettings.Ssl.cs:12-23`); the chart can
   mount a cert-manager style Secret at `/certs` (`values.yaml:487-497`, `templates/_helpers.tpl:241-246`).
@@ -393,7 +393,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
 - The rendered Spring file can contain keystore passwords (with `USE_CLIENT_SSL`): written to
   `/tmp/aspnetcore-ignite-server-<pid>/` with 0700/0600, created with `CreateNew` against a planted file, deleted when
   the run ends or the host is disposed (`Utils/SpringConfigRenderer.cs:13-15`, `:50-97`,
-  `IgniteServerHostedService.cs:17-21`, `:142-146`). The chart mounts an `emptyDir` at `/tmp`
+  `IgniteServerHostedService.cs:17-21`, `:148-152`). The chart mounts an `emptyDir` at `/tmp`
   (`templates/stateful-set.yaml:202-203`, `:222-223`).
 - `control.sh` writes the node's passwords to a `mktemp` argument file and removes it afterward (also on INT, TERM and
   HUP), so they do not appear in `/proc/<pid>/cmdline` (`control.sh:12-28`, `:60-62`).
@@ -411,7 +411,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-110`), `LostParti
 
 - `PEER_ASSEMBLY_LOADING` and `PEER_CLASS_LOADING_ENABLED` off by default in the image and the chart; a `-ConfigFile`
   cannot turn peer assembly loading on (`IgniteConfigurationFactory.cs:102-104`, `:194-201`, `values.yaml:399-402`);
-  warning when on (`IgniteServerHostedService.cs:185-191`).
+  warning when on (`IgniteServerHostedService.cs:191-197`).
 
 **Network exposure**
 
