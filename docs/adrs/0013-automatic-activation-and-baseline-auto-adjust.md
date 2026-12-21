@@ -57,21 +57,21 @@ tests `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` and the las
 
 ## More Information
 
-Until the repository review of 2026-12-05, "persistent" meant the default data region only: a cluster whose
-`-ConfigFile` kept the default region in memory and made another one persistent (with `ENABLE_AUTHENTICATION=false`) was
-activated without waiting for `ACTIVATION_MIN_SERVER_NODES`, and its baseline followed the topology after 30 s instead
-of 300 s. A bug fix (Tier 3) within this decision. Implemented in 2.19.0, authorized by the maintainer on 2026-12-05
-before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
+Fixed within this decision:
 
-`docs/upgrading.md` (Settings and behavior) lists that change: after the upgrade, such a cluster stays inactive until
-`ACTIVATION_MIN_SERVER_NODES` server nodes have joined, and its baseline waits 300 s, so its operators set
-`ACTIVATION_MIN_SERVER_NODES` to the cluster's size; the second pass of the repository review of 2026-12-05 found it
-missing.
+* "Persistent" meant the default data region only: a cluster whose `-ConfigFile` kept the default region in memory and
+  made another one persistent (with `ENABLE_AUTHENTICATION=false`) was activated without waiting for
+  `ACTIVATION_MIN_SERVER_NODES`, and its baseline followed the topology after 30 s instead of 300 s (Tier 3).
+  `docs/upgrading.md` (Settings and behavior) lists the change: after the upgrade, such a cluster stays inactive until
+  `ACTIVATION_MIN_SERVER_NODES` server nodes have joined, and its baseline waits 300 s, so its operators set
+  `ACTIVATION_MIN_SERVER_NODES` to the cluster's size.
+* The `IgniteBaselineNodeOffline` example of `docs/kubernetes.md` waited 10 minutes, twice the 300 s default: it fired
+  only while lost partitions held the baseline back, when `IgnitePartitionsLost` fires anyway, and no example rule
+  reported a node gone for good. It now waits 4 minutes, and `IgniteServerNodesMissing` compares the server nodes with
+  the replicas (Tier 4).
 
-Until the third pass of the repository review of 2026-12-05, the `IgniteBaselineNodeOffline` example of
-`docs/kubernetes.md` waited 10 minutes, twice the 300 s default: it fired only while lost partitions held the baseline
-back, when `IgnitePartitionsLost` fires anyway, and no example rule reported a node gone for good. It now waits 4
-minutes, and `IgniteServerNodesMissing` compares the server nodes with the replicas.
+The first was implemented in 2.19.0, authorized by the maintainer on 2026-12-05 before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 

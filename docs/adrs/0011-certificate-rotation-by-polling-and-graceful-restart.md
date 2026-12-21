@@ -68,28 +68,33 @@ Kubernetes symlink swaps); the integration tests of `SslScenarioTests`.
 
 ## More Information
 
-The wait for a safe restart replaces reliance on the jitter alone (found by the repository review of 2026-12-05).
-Options:
+The wait for a safe restart replaces reliance on the jitter alone. Options:
 
-* Before `IgniteServerRunner.Restart`, `SslFileRestarter.OnFilesChanged` asks the watcher again, as
-  `RestartOnceStarted` does, while a baseline node is offline or this node is still catching up (`RebalanceTracker`),
-  for at most 10 minutes. No new setting; it covers a peer that has not returned yet, not one that is still receiving
-  its partitions (chosen). A node that activates its cluster is not held back by the catch-up: it holds no data yet,
-  and may need its renewed certificates to let the others join. The cluster's last server node is not held back by
-  offline nodes: it deactivates the cluster and stops at once, and waiting would only delay its rotation (the second
-  pass of the review found that the first version held it back, which
-  `RotationOfTheLastServerNode_ActivatesTheClusterAgain_WithoutWaitingForTheMinimumServerNodes` caught;
-  `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes` now covers it in the unit tests)
+* Before `IgniteServerRunner.Restart`, `SslFileRestarter.OnFilesChanged` asks the watcher again, as `RestartOnceStarted`
+  does, while a baseline node is offline or this node is still catching up (`RebalanceTracker`), for at most 10 minutes.
+  No new setting; it covers a peer that has not returned yet, not one that is still receiving its partitions (chosen). A
+  node that activates its cluster is not held back by the catch-up: it holds no data yet, and may need its renewed
+  certificates to let the others join. The cluster's last server node is not held back by offline nodes: it deactivates
+  the cluster and stops at once, and waiting would only delay its rotation
+  (`LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes` covers it in the unit tests,
+  `RotationOfTheLastServerNode_ActivatesTheClusterAgain_WithoutWaitingForTheMinimumServerNodes` in the integration
+  tests)
 * The same, also waiting while any server node rebalances, read from cluster-wide cache metrics (unverified – please
   confirm that Ignite.NET reports them without cache statistics enabled)
 * A larger default `SSL_RESTART_MAX_JITTER_IN_SECONDS`: a changed default of the configuration contract, and overlap
   stays possible
 
-Implemented in 2.19.0, authorized by the maintainer on 2026-12-05 before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward).
-
 `docs/upgrading.md` (Settings and behavior) lists the wait, so that operators who rotate certificates know why a node
-restarts late; the second pass of the repository review of 2026-12-05 found it missing.
+restarts late.
+
+Fixed within this decision (Tier 3): with `USE_CLIENT_SSL=true`, `SSL_CLIENT_AUTH=false` and no
+`SSL_CLIENT_CERTIFICATE_PATH`, which `docs/configuration.md` allows, the server stopped before its node started, because
+`SslFileRestarter.GetSslFiles` listed the unset path; it now leaves it out. A node stop that throws during the restart
+would have crashed the process from the watcher's timer thread (shown with a fake node only);
+`SslFileRestarter.OnFilesChanged` now logs it and stops the server with exit code `1`, like a restart that times out.
+
+Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
+decision-record gate binds from `main` onward): the wait on 2026-12-05, the fixes on 2026-12-21.
 
 Ignite 2.19 reloads SSL contexts without a restart (its 2.19.0 release notes, and SSL/TLS, Upgrading Certificates, in
 the documentation of its `ignite-2.19` branch; found on 2026-12-11). `control.sh --ssl reload` reloads the key and trust
@@ -112,14 +117,6 @@ compare there:
 
 Open: once the image runs Ignite 2.19, compare a reload on file change with the restart in `SslScenarioTests`, and
 revisit the chosen option. `docs/configuration.md` (Certificate rotation) describes both mechanisms meanwhile.
-
-Until the repository review of 2026-12-21, `USE_CLIENT_SSL=true` with `SSL_CLIENT_AUTH=false` and no
-`SSL_CLIENT_CERTIFICATE_PATH`, which `docs/configuration.md` allows, stopped the server before its node started, because
-`SslFileRestarter.GetSslFiles` listed the unset path; it now leaves it out. A node stop that throws during the restart
-would have crashed the process from the watcher's timer thread (shown with a fake node only);
-`SslFileRestarter.OnFilesChanged` now logs it and stops the server with exit code `1`, like a restart that times out.
-Bug fixes (Tier 3) within this decision. Implemented in 2.19.0, authorized by the maintainer on 2026-12-21 before
-acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 

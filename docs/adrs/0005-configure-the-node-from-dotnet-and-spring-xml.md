@@ -61,16 +61,17 @@ Spring sections (`ManagementAndLifecycleTests.SpringConfigurationSections_Config
 
 ## More Information
 
-Until the repository review of 2026-12-05, a `springConfigUrl` of a `-ConfigFile` was replaced without a word, so that
-file's Spring beans were silently not loaded; the warning is a bug fix (Tier 3) within this decision. Implemented in
-2.19.0, authorized by the maintainer on 2026-12-05 before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward).
+Fixed within this decision:
 
-Until the repository review of 2026-12-21, `USE_CLIENT_SSL=true` with a `-ConfigFile` that sets a
-`clientConnectorConfiguration` (e.g., only a port) served plaintext on the thin client port, and the node became ready
-without a warning (reproduced on Ignite 2.18.0). The server now refuses it with exit code `1` and names both settings; a
-warning alone would leave the port open. It refuses a configuration that started before, so it is Tier 1, and
-`docs/upgrading.md` (Settings and behavior) lists it. Implemented in 2.19.0, authorized by the maintainer on 2026-12-21
+* A `springConfigUrl` of a `-ConfigFile` was replaced without a word, so that file's Spring beans were silently not
+  loaded; the server now warns (Tier 3).
+* `USE_CLIENT_SSL=true` with a `-ConfigFile` that sets a `clientConnectorConfiguration` (e.g., only a port) served
+  plaintext on the thin client port, and the node became ready without a warning (reproduced on Ignite 2.18.0). The
+  server now refuses it with exit code `1` and names both settings; a warning alone would leave the port open. It
+  refuses a configuration that started before, so it is Tier 1, and `docs/upgrading.md` (Settings and behavior) lists
+  it.
+
+Both were implemented in 2.19.0, authorized by the maintainer on 2026-12-05 (the warning) and 2026-12-21 (the refusal)
 before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources

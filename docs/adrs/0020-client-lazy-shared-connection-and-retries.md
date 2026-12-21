@@ -93,15 +93,13 @@ is gone from `Directory.Packages.props` and the library's project.
 
 ## More Information
 
-The retry helper, the deprecation and the refusal of invalid true/false keys were implemented in 2.19.0, authorized by
-the maintainer on 2026-11-30 before acceptance, which remains the maintainer's (the decision-record gate binds from
-`main` onward). Independent of the Apache Ignite version.
+Fixed within this decision (Tier 3): a connection attempt outlived `Dispose`, as it checked for disposal only after its
+retries, so an application that stopped while the cluster was unreachable left a thread-pool thread retrying and
+sleeping for up to about 90 s by default.
 
-Until the repository review of 2026-12-05, a connection attempt outlived `Dispose`: it checked for disposal only after
-its retries, so an application that stopped while the cluster was unreachable left a thread-pool thread retrying and
-sleeping for up to about 90 s by default. A bug fix (Tier 3) within this decision. Implemented in 2.19.0, authorized by
-the maintainer on 2026-12-05 before acceptance, which remains the maintainer's (the decision-record gate binds from
-`main` onward).
+Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
+decision-record gate binds from `main` onward): the retry helper, the deprecation and the refusal of invalid true/false
+keys on 2026-11-30 (independent of the Apache Ignite version), the fix on 2026-12-05.
 
 ## Sources
 

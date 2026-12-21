@@ -48,11 +48,10 @@ together, users match them by version, and a failed image push publishes no pack
 
 ## More Information
 
-Until the repository review of 2026-12-21, the `image` job of `.github/workflows/release.yml` wrote its build cache
-without `ignore-error=true`, which `.github/workflows/tests.yml` sets, so a cache that could not be written would have
-failed a release whose image was built (found by reading, not reproduced). A bug fix (Tier 3) within this decision.
-Implemented in 2.19.0, authorized by the maintainer on 2026-12-21 before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward).
+Fixed within this decision (Tier 3): the `image` job of `.github/workflows/release.yml` wrote its build cache without
+`ignore-error=true`, which `.github/workflows/tests.yml` sets, so a cache that could not be written would have failed a
+release whose image was built (found by reading, not reproduced). Implemented in 2.19.0, authorized by the maintainer on
+2026-12-21 before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 

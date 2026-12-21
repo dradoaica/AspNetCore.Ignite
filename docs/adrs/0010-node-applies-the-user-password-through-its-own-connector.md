@@ -95,11 +95,8 @@ unit test `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`; the int
 
 ## More Information
 
-The stop on failure was implemented in 2.19.0, authorized by the maintainer on 2026-11-30 before acceptance, which
-remains the maintainer's (the decision-record gate binds from `main` onward). Independent of the Apache Ignite version.
-
-The window between activation and the first `ALTER USER` was found by reading `ClusterActivator.ActivateAsync` and
-`IgniteUserPasswordManager.Apply` in the repository review of 2026-12-05; its length was not measured. Options:
+The window between activation and the first `ALTER USER` follows from `ClusterActivator.ActivateAsync` and
+`IgniteUserPasswordManager.Apply`; its length was not measured. Options:
 
 * Keep port 10800 unreachable from outside the cluster's pods until the first password change: an install-time network
   rule, documented in `docs/configuration.md` (Authentication) and `SECURITY.md`; no code (chosen)
@@ -115,8 +112,9 @@ Verified on an Ignite 2.18.0 node of the image (2026-12-06): Ignite 2 has no use
 metastorage as `user.<name>`, and `SELECT NAME FROM SYS.METASTORAGE WHERE NAME LIKE 'user.%'` through the thin client
 lists a user created with `CREATE USER` (names only, no password hashes).
 
-The documentation and the detection were added in 2.19.0, authorized by the maintainer on 2026-12-05 and 2026-12-06
-before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
+Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
+decision-record gate binds from `main` onward): the stop on failure on 2026-11-30 (independent of the Apache Ignite
+version), the documentation and the detection on 2026-12-05 and 2026-12-06.
 
 ## Sources
 

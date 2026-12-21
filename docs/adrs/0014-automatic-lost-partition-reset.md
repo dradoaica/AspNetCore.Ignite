@@ -51,15 +51,13 @@ tests `LostPartitions_AreReset_AndTheCacheIsUsableAgain` and `LostPersistentPart
 
 ## More Information
 
-Until the repository review of 2026-12-05, "persistent" meant the default data region only: when a `-ConfigFile` made
-only another region persistent (with `ENABLE_AUTHENTICATION=false`), the oldest node treated the cluster as in-memory,
+Fixed within this decision (Tier 3): "persistent" meant the default data region only, so when a `-ConfigFile` made only
+another region persistent (with `ENABLE_AUTHENTICATION=false`), the oldest node treated the cluster as in-memory,
 dropped the departed nodes from the baseline and reset their partitions, discarding that region's data instead of
-waiting for it. A bug fix (Tier 3) within this decision. Implemented in 2.19.0, authorized by the maintainer on
-2026-12-05 before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
-
-`docs/upgrading.md` (Settings and behavior) lists that change: after the upgrade, the lost partitions of such a cluster
-stay lost until a node that owns them returns, instead of being reset at once without their data; the second pass of
-the repository review of 2026-12-05 found it missing.
+waiting for it. `docs/upgrading.md` (Settings and behavior) lists the change: after the upgrade, the lost partitions of
+such a cluster stay lost until a node that owns them returns, instead of being reset at once without their data.
+Implemented in 2.19.0, authorized by the maintainer on 2026-12-05 before acceptance, which remains the maintainer's (the
+decision-record gate binds from `main` onward).
 
 ## Sources
 

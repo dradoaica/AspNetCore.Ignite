@@ -73,9 +73,9 @@ maintainer on 2026-12-17 before acceptance, which remains the maintainer's (the 
 onward).
 
 Open: when `scripts/update-java-libs.py` adds or changes an entry, verify the `.asc` signature that Maven Central
-requires for every artifact against the publisher's pinned key (Apache's `KEYS` for the Ignite modules; the Jackson
-and Jetty keys pinned too), and fail on a missing or wrong signature (the effort of pinning the other publishers' keys
-is unverified – please confirm). Found by the repository review of 2026-12-05.
+requires for every artifact against the publisher's pinned key (Apache's `KEYS` for the Ignite modules; the Jackson and
+Jetty keys pinned too), and fail on a missing or wrong signature (the effort of pinning the other publishers' keys is
+unverified – please confirm).
 
 ## Sources
 

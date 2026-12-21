@@ -62,12 +62,12 @@ On 2026-11-27 the maintainer decided to keep all 71 settings, including those th
 `EXTRA_JVM_OPTS` could replace (thread pools, `JVM_*` sizes, metrics frequencies): the chart passes `env` through,
 so removing one would break chart users. That decision is recorded only here; accepting this record confirms it.
 
-Until the repository review of 2026-12-21, `Validate` did not check `METRICS_UPDATE_FREQUENCY_IN_SECONDS` and
-`METRICS_EXPIRE_TIME_IN_HOURS`: with `0`, the JVM started and Ignite refused the value in a Java stack trace that names
-its own property, not the setting. Both must now be positive, as Ignite requires; `METRICS_LOG_FREQUENCY_IN_MINUTES`
-needs no check, as a node starts with `0` or less. A bug fix (Tier 3) within this decision. Implemented in 2.19.0,
-authorized by the maintainer on 2026-12-21 before acceptance, which remains the maintainer's (the decision-record gate
-binds from `main` onward).
+Fixed within this decision (Tier 3): `Validate` did not check `METRICS_UPDATE_FREQUENCY_IN_SECONDS` and
+`METRICS_EXPIRE_TIME_IN_HOURS`, so with `0` the JVM started and Ignite refused the value in a Java stack trace that
+names its own property, not the setting. Both must now be positive, as Ignite requires;
+`METRICS_LOG_FREQUENCY_IN_MINUTES` needs no check, as a node starts with `0` or less. Implemented in 2.19.0, authorized
+by the maintainer on 2026-12-21 before acceptance, which remains the maintainer's (the decision-record gate binds from
+`main` onward).
 
 ## Sources
 
