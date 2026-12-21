@@ -39,10 +39,15 @@ a lifecycle cannot be timed by integration tests; the model found a real race th
 
 ### Consequences
 
-* Good, because two nodes never run at once, and a requested stop is never undone, in every modeled interleaving
+* Good, because in every modeled interleaving two nodes never run at once, a requested stop is never undone, and a
+  restart that timed out or whose stop threw starts no node (`FailedRestartStartsNoNode`)
 * Good, because the documented state diagram cannot drift from the code
 * Bad, because a lifecycle change must update the code, the diagram, the spec and a test together (Node lifecycle in `CONTRIBUTING.md`)
 * Bad, because TLA+ is a skill few contributors have
+* Bad, because the spec proves only what it models: time, the baseline and the rebalancing are abstracted
+  (`docs/tlaplus/README.md`, Abstractions), and a behavior left out is not checked. A stop that throws was left out
+  until a unit test on `FakeNodeLauncher` showed a restart whose stop threw starting the node again (Findings 2 there);
+  the spec now models it
 
 ### Confirmation
 

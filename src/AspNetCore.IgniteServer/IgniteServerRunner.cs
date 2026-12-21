@@ -451,6 +451,7 @@ internal sealed class IgniteServerRunner : IDisposable
         catch (Exception ex)
         {
             // As on a timeout, below
+            RestartResult result;
             lock (gate)
             {
                 switch (phase)
@@ -460,14 +461,17 @@ internal sealed class IgniteServerRunner : IDisposable
                         Transition(Phase.Stopping);
                         throw;
                     case Phase.Stopping or Phase.Stopped:
-                        logger.Warning(ex, "The Ignite node failed to stop for its restart.");
-                        return RestartResult.NotRunning;
+                        result = RestartResult.NotRunning;
+                        break;
                     default:
                         // The node stopped before the stop threw, and Run is already starting it again.
-                        logger.Warning(ex, "The Ignite node stopped for its restart, but its stop failed.");
-                        return RestartResult.Restarting;
+                        result = RestartResult.Restarting;
+                        break;
                 }
             }
+
+            logger.Warning(ex, "The Ignite node failed to stop for its restart; the restart ends as {Result}.", result);
+            return result;
         }
 
         if (stopped)
