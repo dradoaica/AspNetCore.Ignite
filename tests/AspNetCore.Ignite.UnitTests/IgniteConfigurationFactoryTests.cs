@@ -93,6 +93,47 @@ public sealed class IgniteConfigurationFactoryTests
     }
 
     [Theory]
+    [InlineData(true, "<igniteConfiguration><clientConnectorConfiguration port='10900'/></igniteConfiguration>", true)]
+    [InlineData(
+        false,
+        "<igniteConfiguration><clientConnectorConfiguration port='10900'/></igniteConfiguration>",
+        false
+    )]
+    [InlineData(true, "<igniteConfiguration/>", false)]
+    public void ConfigurationFile_WithAClientConnector_IsRefusedWithClientSsl(
+        bool useClientSsl,
+        string xml,
+        bool refused
+    )
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, xml);
+
+            var ex = Record.Exception(() => IgniteConfigurationFactory.Create(
+                    new IgniteServerSettings
+                    {
+                        EnableAuthentication = false,
+                        UseClientSsl = useClientSsl,
+                        ConfigFile = file,
+                    },
+                    Logger.None,
+                    LocalAddress.Resolve
+                )
+            );
+
+            // Ignite.NET's connector would replace the one with SSL
+            Assert.Equal(refused, ex is InvalidOperationException && ex.Message.Contains("USE_CLIENT_SSL"));
+            Assert.Equal(refused, ex != null);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Theory]
     [InlineData("<igniteConfiguration/>", false)]
     [InlineData(
         "<igniteConfiguration><dataStorageConfiguration><defaultDataRegionConfiguration name='default' persistenceEnabled='true'/></dataStorageConfiguration></igniteConfiguration>",

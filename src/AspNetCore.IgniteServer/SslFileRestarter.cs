@@ -108,9 +108,10 @@ internal sealed class SslFileRestarter : IDisposable
             files.Add(settings.SslTrustStoreFilePath!);
         }
 
-        if (settings.UseClientSsl)
+        // optional without SSL_CLIENT_AUTH
+        if (settings.UseClientSsl && !string.IsNullOrWhiteSpace(settings.SslClientCertificatePath))
         {
-            files.Add(settings.SslClientCertificatePath!);
+            files.Add(settings.SslClientCertificatePath);
         }
 
         return files;
@@ -146,7 +147,20 @@ internal sealed class SslFileRestarter : IDisposable
 
         logger.Information("SSL files changed, restarting the Ignite node...");
         var timeout = TimeSpan.FromSeconds(settings.GracefulStopTimeoutInSeconds);
-        switch (runner.Restart(timeout))
+        IgniteServerRunner.RestartResult result;
+        try
+        {
+            result = runner.Restart(timeout);
+        }
+        catch (Exception ex)
+        {
+            // The watcher calls this on a timer thread, where an exception would crash the process.
+            logger.Error(ex, "The Ignite node could not restart with the renewed SSL files, stopping the server.");
+            fail();
+            return;
+        }
+
+        switch (result)
         {
             case IgniteServerRunner.RestartResult.NotRunning:
                 // The node stopped, or began to, since the check above.

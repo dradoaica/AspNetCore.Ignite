@@ -52,7 +52,17 @@ orchestrator what happened.
 ### Confirmation
 
 Integration tests `GracefulStop_ExitsWithZero`, `InvalidSettings_ExitWithOne`,
-`LastServerNode_DeactivatesTheCluster_AndStopsAtOnce`; `IgniteServerHostedServiceTests`.
+`LastServerNode_DeactivatesTheCluster_AndStopsAtOnce`; `IgniteServerHostedServiceTests` (among them
+`SslFilesThatCannotBeWatched_StopTheServerWithExitCodeOne`).
+
+## More Information
+
+Until the repository review of 2026-12-21, `IgniteServerHostedService.RunAsync` created the `SslFileRestarter` before
+its `try`, so an exception there ended the server with `0`: with a key store in a missing directory (e.g., a secret that
+is not mounted), an orchestrator that restarts only on failure (e.g., Docker's `on-failure`) left it down. It is now
+created inside the `try`, whose handler sets `1`. A bug fix (Tier 3) within this decision. Implemented in 2.19.0,
+authorized by the maintainer on 2026-12-21 before acceptance, which remains the maintainer's (the decision-record gate
+binds from `main` onward).
 
 ## Sources
 

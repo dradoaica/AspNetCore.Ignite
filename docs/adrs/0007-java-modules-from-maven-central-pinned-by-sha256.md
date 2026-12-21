@@ -68,9 +68,9 @@ building the image on the release candidate). Counted as packaged, those jars we
 as packaged, with what `ignite-core` declares (`split_packaged`: the package is built to run it); the dependencies of
 the package's modules that it lacks are added to `JavaLibs.props` like those of the modules listed there. On 2.18.0 the
 list stays as it is; on 2.19.0-rc0 the script adds the 15 missing jars, and the image built with them passed the
-integration tests (2026-12-17). A bug fix (Tier 3) within this decision. Implemented in 2.19.0, before this record
-reached `main`: the maintainer authorized implementation before acceptance on 2026-12-17, as the decision-record gate
-binds from the move to `main` onward. Acceptance remains the maintainer's.
+integration tests (2026-12-17). A bug fix (Tier 3) within this decision. Implemented in 2.19.0, authorized by the
+maintainer on 2026-12-17 before acceptance, which remains the maintainer's (the decision-record gate binds from `main`
+onward).
 
 Open: when `scripts/update-java-libs.py` adds or changes an entry, verify the `.asc` signature that Maven Central
 requires for every artifact against the publisher's pinned key (Apache's `KEYS` for the Ignite modules; the Jackson

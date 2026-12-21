@@ -287,6 +287,24 @@ public sealed class IgniteServerSettingsTests
         );
     }
 
+    [Theory]
+    [InlineData("METRICS_EXPIRE_TIME_IN_HOURS", "0", true)]
+    [InlineData("METRICS_UPDATE_FREQUENCY_IN_SECONDS", "0", true)]
+    [InlineData("METRICS_UPDATE_FREQUENCY_IN_SECONDS", "-1", true)]
+    // Ignite starts with it
+    [InlineData("METRICS_LOG_FREQUENCY_IN_MINUTES", "0", false)]
+    public void MetricsTimes_ThatIgniteRefuses_AreInvalid(string key, string value, bool invalid) => Assert.Equal(
+        invalid,
+        Load(
+                new Dictionary<string, string?>
+                {
+                    [key] = value,
+                }
+            )
+            .Validate()
+            .Any(error => error.StartsWith(key, StringComparison.Ordinal))
+    );
+
     [Fact]
     public void ClientSsl_WithoutClientAuth_NeedsNoClientCertificate()
     {

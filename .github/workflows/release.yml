@@ -181,7 +181,7 @@ jobs:
           sbom: ${{ github.event_name == 'release' }}
           provenance: ${{ github.event_name == 'release' && 'mode=max' || 'false' }}
           cache-from: type=gha,scope=${{ matrix.platform }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.platform }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.platform }},ignore-error=true
 
       - name: Export Digest
         if: github.event_name == 'release'

@@ -41,6 +41,9 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
 * Good, because fewer partitions with many caches of one type
 * Bad, because caches of one group share partition maps and partitions (Ignite documentation, Cache Groups), so they are distributed, exchanged and stored together; the documentation does not say whether a rebalance of one moves the others
 * Bad, because the defaults are durable: an existing cache keeps its group and backups, and the 2.19.0 group naming change puts new caches of some generic types in another group (Client library in `docs/upgrading.md`)
+* Bad, because Ignite requires the same number of backups in a whole group: with the default grouping, a second cache of
+  a value type with another `Backups` is refused (checked on Ignite 2.18.0, 2026-12-21), also when another application
+  created the first. Such a cache needs `GroupByValueType=false` (`docs/client.md`)
 
 ### Confirmation
 

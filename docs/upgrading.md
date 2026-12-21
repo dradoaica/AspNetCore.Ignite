@@ -45,6 +45,9 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
   being reset at once without their data.
 * A `-ConfigFile` that sets `springConfigUrl` gets a warning: the server's own Spring configuration replaces it (as it
   always did), so put those beans in `SPRING_EXTRA_BEANS_FILE` and `SPRING_EXTRA_PROPERTIES_FILE`.
+* `USE_CLIENT_SSL` with a `-ConfigFile` that sets a `clientConnectorConfiguration` stops the server (exit code `1`):
+  that connector replaced the one with SSL, and the thin client port served plaintext without a word. Remove the element
+  from the file.
 * Logs go to the console only (JSON in the image); the file sink is opt-in.
 * `EXTRA_JVM_OPTS` is split as a shell would: quotes keep a value with spaces in one option and are removed (they
   were passed to the JVM as they were).

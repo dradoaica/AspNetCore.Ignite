@@ -56,6 +56,20 @@ public sealed class SslFileRestarterTests : IDisposable
     }
 
     [Fact]
+    public async Task RestartThatThrows_FailsTheServer_InsteadOfTheProcess()
+    {
+        using var restarter = CreateRestarter();
+        await FakeNodeLauncher.Eventually(() => runner.Node != null);
+        launcher.BeforeStopped = () => throw new InvalidOperationException("The stop failed.");
+
+        // the watcher calls it on a timer thread, where an exception would crash the process
+        Assert.Null(Record.Exception(restarter.OnFilesChanged));
+
+        Assert.True(failed);
+        Assert.Equal(1, launcher.Started);
+    }
+
+    [Fact]
     public void FilesChange_WhileTheHostStops_DoNothing()
     {
         using var restarter = CreateRestarter();
@@ -160,6 +174,23 @@ public sealed class SslFileRestarterTests : IDisposable
                 }
             )
             .Count
+    );
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void SslFiles_WithoutAClientCertificate_AreTheStores(string? clientCertificate) => Assert.Equal(
+        ["/ssl/server.jks", "/ssl/trust.jks",],
+        SslFileRestarter.GetSslFiles(
+            new IgniteServerSettings
+            {
+                UseClientSsl = true,
+                SslClientAuth = false,
+                SslKeyStoreFilePath = "/ssl/server.jks",
+                SslTrustStoreFilePath = "/ssl/trust.jks",
+                SslClientCertificatePath = clientCertificate,
+            }
+        )
     );
 
     [Fact]

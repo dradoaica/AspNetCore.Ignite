@@ -43,7 +43,7 @@ into one clear exit code, and a list setting comes from one source only, so sour
 ### Consequences
 
 * Good, because every key is documented, which a unit test enforces (`DocumentationTests`)
-* Good, because invalid settings fail fast with every error listed
+* Good, because the invalid settings that `IgniteServerSettings.Validate` covers fail fast, all listed at once
 * Bad, because the keys are a public contract: renaming or removing one breaks deployments and the chart
 * Bad, because a large surface to document and keep compatible
 * Bad, because the settings are applied after a `-ConfigFile`, so one with a default replaces what the file sets for the
@@ -52,7 +52,8 @@ into one clear exit code, and a list setting comes from one source only, so sour
 
 ### Confirmation
 
-`DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; the settings tests; new settings
+`DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; the settings tests (among them
+`IgniteServerSettingsTests.MetricsTimes_ThatIgniteRefuses_AreInvalid`); new settings
 must be environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).
 
 ## More Information
@@ -60,6 +61,13 @@ must be environment-configurable with safe, backward-compatible defaults (Config
 On 2026-11-27 the maintainer decided to keep all 71 settings, including those that a `-ConfigFile` or
 `EXTRA_JVM_OPTS` could replace (thread pools, `JVM_*` sizes, metrics frequencies): the chart passes `env` through,
 so removing one would break chart users. That decision is recorded only here; accepting this record confirms it.
+
+Until the repository review of 2026-12-21, `Validate` did not check `METRICS_UPDATE_FREQUENCY_IN_SECONDS` and
+`METRICS_EXPIRE_TIME_IN_HOURS`: with `0`, the JVM started and Ignite refused the value in a Java stack trace that names
+its own property, not the setting. Both must now be positive, as Ignite requires; `METRICS_LOG_FREQUENCY_IN_MINUTES`
+needs no check, as a node starts with `0` or less. A bug fix (Tier 3) within this decision. Implemented in 2.19.0,
+authorized by the maintainer on 2026-12-21 before acceptance, which remains the maintainer's (the decision-record gate
+binds from `main` onward).
 
 ## Sources
 

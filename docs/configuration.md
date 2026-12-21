@@ -33,7 +33,9 @@ on), `PEER_ASSEMBLY_LOADING`, `USE_SSL` (when on), and the static discovery (unl
 The settings that apply only when set (e.g., the timeouts and thread pools below) leave the file's value. The JVM
 options and event types the server needs stay even when the file sets `jvmOptions` or `includedEventTypes`: the
 `--add-opens` options of Java 17, `-Xrs`, and the discovery and rebalancing events, which readiness and the reset of
-lost partitions depend on. There are two predefined configuration files available in `config` folder:
+lost partitions depend on. With `USE_CLIENT_SSL`, the file must not set a `clientConnectorConfiguration` (e.g., a port):
+Ignite.NET's has no SSL properties and would turn SSL off on the thin client port, so the server refuses to start (exit
+code `1`). There are two predefined configuration files available in `config` folder:
 
 * `default-config.xml` - this is minimal configuration for running memory only Ignite server.
 * `persistent-config.xml` - this is minimal configuration for running persistent Ignite server.
@@ -159,7 +161,8 @@ same name, and by the command line options.
 - `ENABLE_OFF_HEAP_METRICS` (default `true`): Data region metrics.
 - `METRICS_PER_CACHE` (default `true`): The `ignite_cache_*` metrics (one series per cache; turn off with many caches).
 - `METRICS_*` (default 24 h / 5 min / 60 s): Ignite metrics expire time, log and update frequency
-  (`METRICS_EXPIRE_TIME_IN_HOURS`, `METRICS_LOG_FREQUENCY_IN_MINUTES`, `METRICS_UPDATE_FREQUENCY_IN_SECONDS`).
+  (`METRICS_EXPIRE_TIME_IN_HOURS`, `METRICS_LOG_FREQUENCY_IN_MINUTES`, `METRICS_UPDATE_FREQUENCY_IN_SECONDS`); the
+  expire time and the update frequency must be positive.
 - `OTEL_EXPORTER_OTLP_ENDPOINT` (default _(empty)_): With the management endpoints (`MANAGEMENT_ENABLED`), pushes the
   instruments of `/metrics` (meter `Ignite`, e.g., `node_ready`) to an OpenTelemetry collector too, as the other
   `OTEL_*` settings say (e.g., `OTEL_EXPORTER_OTLP_PROTOCOL`; service name `aspnetcore-ignite-server` by default).

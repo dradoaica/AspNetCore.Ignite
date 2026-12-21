@@ -19,7 +19,7 @@ superseded-by: ""
 
 The embedded node needs a JVM in the .NET image. The `Dockerfile` builds a Java 17 runtime with `jlink` from the Eclipse
 Temurin 17 JDK, with only the modules Ignite needs, and copies it into the ASP.NET Core runtime image (the `jre` stage
-of `Dockerfile`). Ignite needs 24 `--add-opens` options on Java 17
+of `Dockerfile`). Ignite needs 25 `--add-opens` options on Java 17
 (`src/AspNetCore.IgniteServer/config/jvm-add-opens.args`).
 
 This record documents a decision the code already embodies (existing-system map, D4); accepting it

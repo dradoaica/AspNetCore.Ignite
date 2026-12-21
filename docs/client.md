@@ -60,4 +60,6 @@ fails when the options are first read, with the setting named:
   thick client or a server node (`CacheFactory.GetOrCreateCache`): a thin client cannot configure a platform cache, so
   `IIgniteManager` refuses to create a cache with it (`NotSupportedException`).
 - `Cache.GroupByValueType` (default `true`): Puts the caches of the same value type into one cache group (shared
-  partitions and storage).
+  partitions and storage). Ignite requires the same number of backups in the whole group, so a cache with another
+  `Backups` than the existing ones of its value type is refused ("Backups mismatch for caches related to the same
+  group"), also when another application created those: create it with `false`.

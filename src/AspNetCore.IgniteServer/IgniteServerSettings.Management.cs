@@ -45,6 +45,8 @@ internal sealed partial class IgniteServerSettings
 
     private void ValidateManagement(List<string> errors)
     {
+        RequirePositive(errors, "METRICS_EXPIRE_TIME_IN_HOURS", MetricsExpireTimeInHours);
+        RequirePositive(errors, "METRICS_UPDATE_FREQUENCY_IN_SECONDS", MetricsUpdateFrequencyInSeconds);
         RequirePositive(errors, "REBALANCE_READINESS_MAX_WAIT_IN_SECONDS", RebalanceReadinessMaxWaitInSeconds);
         RequirePositive(errors, "SHUTDOWN_TIMEOUT_IN_SECONDS", ShutdownTimeoutInSeconds);
         if (GracefulStopTimeoutInSeconds <= 0 || GracefulStopTimeoutInSeconds >= ShutdownTimeoutInSeconds)

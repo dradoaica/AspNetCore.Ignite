@@ -60,9 +60,8 @@ tests `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` and the las
 Until the repository review of 2026-12-05, "persistent" meant the default data region only: a cluster whose
 `-ConfigFile` kept the default region in memory and made another one persistent (with `ENABLE_AUTHENTICATION=false`) was
 activated without waiting for `ACTIVATION_MIN_SERVER_NODES`, and its baseline followed the topology after 30 s instead
-of 300 s. A bug fix (Tier 3) within this decision. Implemented in 2.19.0, before this record reached `main`: the
-maintainer authorized implementation before acceptance on 2026-12-05, as the decision-record gate binds from the move to
-`main` onward. Acceptance remains the maintainer's.
+of 300 s. A bug fix (Tier 3) within this decision. Implemented in 2.19.0, authorized by the maintainer on 2026-12-05
+before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 `docs/upgrading.md` (Settings and behavior) lists that change: after the upgrade, such a cluster stays inactive until
 `ACTIVATION_MIN_SERVER_NODES` server nodes have joined, and its baseline waits 300 s, so its operators set

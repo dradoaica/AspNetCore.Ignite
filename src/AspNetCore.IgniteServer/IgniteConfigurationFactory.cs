@@ -60,6 +60,15 @@ internal static class IgniteConfigurationFactory
         if (!string.IsNullOrWhiteSpace(settings.ConfigFile))
         {
             ApplyConfigurationFile(igniteConfiguration, File.ReadAllText(settings.ConfigFile), logger);
+            // Ignite.NET's connector has no SSL properties, and it replaces the one of the Spring configuration.
+            if (settings.UseClientSsl && igniteConfiguration.ClientConnectorConfiguration != null)
+            {
+                throw new InvalidOperationException(
+                    "USE_CLIENT_SSL cannot be used with a clientConnectorConfiguration in CONFIG_FILE (-ConfigFile): " +
+                    "it would turn SSL off on the thin client port."
+                );
+            }
+
             // whatever event types the file includes (ApplyJvmOptions does the same for the JVM options)
             igniteConfiguration.IncludedEventTypes =
                 [.. (igniteConfiguration.IncludedEventTypes ?? []).Union(RequiredEventTypes),];

@@ -73,9 +73,8 @@ The helm-charts repository's `ignite` chart (Apache Ignite's own image) follows 
 cluster ports from the release's pods only; its thin client, REST (which the kubelet probes), TCP binary and metrics
 ports from anywhere; egress only with `networkPolicy.restrictEgress`.
 
-Implemented in 2.19.0, before this record reached `main`: the maintainer authorized implementation before
-acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward. Acceptance remains the
-maintainer's. Independent of the Apache Ignite version.
+Implemented in 2.19.0, authorized by the maintainer on 2026-11-30 before acceptance, which remains the maintainer's (the
+decision-record gate binds from `main` onward). Independent of the Apache Ignite version.
 
 ## Sources
 

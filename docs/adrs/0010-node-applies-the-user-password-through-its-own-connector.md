@@ -95,9 +95,8 @@ unit test `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`; the int
 
 ## More Information
 
-The stop on failure was implemented in 2.19.0, before this record reached `main`: the maintainer authorized
-implementation before acceptance on 2026-11-30, as the decision-record gate binds from the move to `main` onward.
-Acceptance remains the maintainer's. Independent of the Apache Ignite version.
+The stop on failure was implemented in 2.19.0, authorized by the maintainer on 2026-11-30 before acceptance, which
+remains the maintainer's (the decision-record gate binds from `main` onward). Independent of the Apache Ignite version.
 
 The window between activation and the first `ALTER USER` was found by reading `ClusterActivator.ActivateAsync` and
 `IgniteUserPasswordManager.Apply` in the repository review of 2026-12-05; its length was not measured. Options:
@@ -116,9 +115,8 @@ Verified on an Ignite 2.18.0 node of the image (2026-12-06): Ignite 2 has no use
 metastorage as `user.<name>`, and `SELECT NAME FROM SYS.METASTORAGE WHERE NAME LIKE 'user.%'` through the thin client
 lists a user created with `CREATE USER` (names only, no password hashes).
 
-The documentation and the detection were added in 2.19.0, before this record reached `main`: the maintainer authorized
-implementation before acceptance on 2026-12-05 and 2026-12-06, as the decision-record gate binds from the move to
-`main` onward. Acceptance remains the maintainer's.
+The documentation and the detection were added in 2.19.0, authorized by the maintainer on 2026-12-05 and 2026-12-06
+before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 

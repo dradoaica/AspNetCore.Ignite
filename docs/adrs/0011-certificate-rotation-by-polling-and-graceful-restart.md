@@ -56,12 +56,14 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 * Bad, because rotation can be late by up to 10 minutes, and after that a node restarts even while it is unsafe (e.g.,
   a baseline node gone for good), with a warning
 * Bad, because a restart is an outage of that node
+* Bad, because files that cannot be watched (e.g., in a missing directory) stop the server before its node starts
 
 ### Confirmation
 
 `SslFileRestarterTests` (among them `OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay`,
-`BaselineNodesOnline_DoNotDelayTheRestart`, `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes` and
-`NodeCatchingUp_DelaysTheRestart`), `FileChangeWatcherTests` (including
+`BaselineNodesOnline_DoNotDelayTheRestart`, `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`,
+`NodeCatchingUp_DelaysTheRestart`, `SslFiles_WithoutAClientCertificate_AreTheStores` and
+`RestartThatThrows_FailsTheServer_InsteadOfTheProcess`), `FileChangeWatcherTests` (including
 Kubernetes symlink swaps); the integration tests of `SslScenarioTests`.
 
 ## More Information
@@ -83,8 +85,8 @@ Options:
 * A larger default `SSL_RESTART_MAX_JITTER_IN_SECONDS`: a changed default of the configuration contract, and overlap
   stays possible
 
-Implemented in 2.19.0, before this record reached `main`: the maintainer authorized implementation before acceptance on
-2026-12-05, as the decision-record gate binds from the move to `main` onward. Acceptance remains the maintainer's.
+Implemented in 2.19.0, authorized by the maintainer on 2026-12-05 before acceptance, which remains the maintainer's (the
+decision-record gate binds from `main` onward).
 
 `docs/upgrading.md` (Settings and behavior) lists the wait, so that operators who rotate certificates know why a node
 restarts late; the second pass of the repository review of 2026-12-05 found it missing.
@@ -110,6 +112,14 @@ compare there:
 
 Open: once the image runs Ignite 2.19, compare a reload on file change with the restart in `SslScenarioTests`, and
 revisit the chosen option. `docs/configuration.md` (Certificate rotation) describes both mechanisms meanwhile.
+
+Until the repository review of 2026-12-21, `USE_CLIENT_SSL=true` with `SSL_CLIENT_AUTH=false` and no
+`SSL_CLIENT_CERTIFICATE_PATH`, which `docs/configuration.md` allows, stopped the server before its node started, because
+`SslFileRestarter.GetSslFiles` listed the unset path; it now leaves it out. A node stop that throws during the restart
+would have crashed the process from the watcher's timer thread (shown with a fake node only);
+`SslFileRestarter.OnFilesChanged` now logs it and stops the server with exit code `1`, like a restart that times out.
+Bug fixes (Tier 3) within this decision. Implemented in 2.19.0, authorized by the maintainer on 2026-12-21 before
+acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 

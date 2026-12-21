@@ -63,6 +63,35 @@ public sealed class IgniteServerHostedServiceTests
     }
 
     [Fact]
+    public async Task SslFilesThatCannotBeWatched_StopTheServerWithExitCodeOne()
+    {
+        // e.g., a secret that is not mounted
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        using IgniteServerHostedService service = new(
+            new IgniteServerSettings
+            {
+                EnableAuthentication = false,
+                ClusterEndpoints = ["127.0.0.1:47500",],
+                UseSsl = true,
+                SslKeyStoreFilePath = Path.Combine(missing, "server.jks"),
+                SslTrustStoreFilePath = Path.Combine(missing, "trust.jks"),
+            },
+            Logger.None,
+            lifetime,
+            nodeState,
+            launcher,
+            exit
+        );
+
+        await service.StartAsync(CancellationToken.None);
+        await service.ExecuteTask!.WaitAsync(Timeout);
+
+        Assert.Equal(0, launcher.Started);
+        Assert.True(lifetime.StopRequested);
+        Assert.Equal(ServerExit.Failure, exit.Code);
+    }
+
+    [Fact]
     public async Task StopBeforeTheStart_StartsNoNode()
     {
         using var service = CreateService();

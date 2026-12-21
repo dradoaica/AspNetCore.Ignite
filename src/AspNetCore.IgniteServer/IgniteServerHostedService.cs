@@ -118,9 +118,10 @@ internal sealed class IgniteServerHostedService : BackgroundService
 
     private async Task RunAsync(CancellationToken stoppingToken)
     {
-        var sslFileRestarter = SslFileRestarter.Create(settings, logger, runner, () => IsStopping, Fail);
+        SslFileRestarter? sslFileRestarter = null;
         try
         {
+            sslFileRestarter = SslFileRestarter.Create(settings, logger, runner, () => IsStopping, Fail);
             // WaitAsync lets the host stop even when the node itself cannot.
             var stopRequested = await runner.Run().WaitAsync(stoppingToken).ConfigureAwait(false);
             if (!stopRequested && !IsStopping)
