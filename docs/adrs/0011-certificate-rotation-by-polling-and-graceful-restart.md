@@ -63,7 +63,8 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 `SslFileRestarterTests` (among them `OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay`,
 `BaselineNodesOnline_DoNotDelayTheRestart`, `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`,
 `NodeCatchingUp_DelaysTheRestart`, `SslFiles_WithoutAClientCertificate_AreTheStores` and
-`RestartThatThrows_FailsTheServer_InsteadOfTheProcess`), `FileChangeWatcherTests` (including
+`RestartThatThrows_FailsTheServer_InsteadOfTheProcess` and
+`RestartThatThrows_OnceRunTookTheRestart_IsARestart`), `FileChangeWatcherTests` (including
 Kubernetes symlink swaps); the integration tests of `SslScenarioTests`.
 
 ## More Information
@@ -90,8 +91,11 @@ restarts late.
 Fixed within this decision (Tier 3): with `USE_CLIENT_SSL=true`, `SSL_CLIENT_AUTH=false` and no
 `SSL_CLIENT_CERTIFICATE_PATH`, which `docs/configuration.md` allows, the server stopped before its node started, because
 `SslFileRestarter.GetSslFiles` listed the unset path; it now leaves it out. A node stop that throws during the restart
-would have crashed the process from the watcher's timer thread (shown with a fake node only);
-`SslFileRestarter.OnFilesChanged` now logs it and stops the server with exit code `1`, like a restart that times out.
+would have crashed the process from the watcher's timer thread (shown with a fake node only).
+`IgniteServerRunner.Restart` now handles it as a stop that timed out: a run still in `Restarting` goes to `Stopping`, so
+the node is not started again, and the exception reaches `SslFileRestarter.OnFilesChanged`, which logs it and stops the
+server with exit code `1`; when `Run` has already started the node again, the restart counts as done. The TLA+ spec
+models stops that throw (`FailedRestartStartsNoNode`).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the wait on 2026-12-05, the fixes on 2026-12-21.

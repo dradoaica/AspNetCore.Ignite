@@ -139,7 +139,7 @@ stateDiagram-v2
     Starting --> Stopping: Stop (the node is stopped once started)
     Activating --> Stopping: Stop (no activation)
     Running --> Stopping: Stop (SIGTERM)
-    Restarting --> Stopping: Stop, or the restart timed out
+    Restarting --> Stopping: Stop, or the restart timed out or its stop threw
     Starting --> Stopping: the node stopped on its own
     Activating --> Stopping: the node stopped on its own
     Running --> Stopping: the node stopped on its own
@@ -166,7 +166,8 @@ its node, the signals of its start and stop, and its one stop. The states inside
   that started longer ago than that does not delay the end of its catch-up.
 * **Restart and stop requests** move the run to `Restarting` or `Stopping`: a stop always wins over a restart, and a
   restart is taken by the next start. A request that comes during the activation means the cluster is not activated.
-  `Restart` returns `Restarting`, `NotRunning` or `TimedOut`.
+  `Restart` returns `Restarting`, `NotRunning` or `TimedOut`; a stop that throws is handled as one that timed out, but
+  `Restart` then throws instead of returning `TimedOut` (`SslFileRestarter` stops the server either way).
 * **The graceful stop** (Ignite's GRACEFUL shutdown policy) waits until the node's partitions have copies on other
   nodes, within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`; a node that is still starting is stopped once started, within the
   same timeout. No other node can take over the partitions of the cluster's last server node, so that node deactivates
@@ -184,7 +185,7 @@ nodes never run at once.
 | `Idle`       | `NotRunning`                                                                                                                                          | Goes to `Stopping`; `Run` starts no node. Returns true.                                                                                    | –                                            |
 | `Starting`   | `NotRunning`: the node may have read the old files, so `SslFileRestarter` asks again later                                                            | Goes to `Stopping`, waits for the start, then stops the node. False if the start outlasts the timeout; `Run` still stops the node once started. | Goes to `Stopping`, seen even before the start returns; `Run` returns false |
 | `Activating` | Goes to `Restarting`: the cluster is not activated, the node stops, and `Run` starts it again                                                          | Goes to `Stopping`: an activation not yet begun is skipped, one in progress ends first; then the graceful stop    | Goes to `Stopping`; `Run` returns false (exit code `1`) |
-| `Running`    | Goes to `Restarting`: the node stops (the last server node deactivates the cluster first) and `Run` starts it again. `TimedOut` goes to `Stopping` instead | Goes to `Stopping`: the graceful stop (the last server node deactivates the cluster first)                                                | Goes to `Stopping`; `Run` returns false (exit code `1`) |
+| `Running`    | Goes to `Restarting`: the node stops (the last server node deactivates the cluster first) and `Run` starts it again. `TimedOut`, or a stop that throws, goes to `Stopping` instead | Goes to `Stopping`: the graceful stop (the last server node deactivates the cluster first)                                                | Goes to `Stopping`; `Run` returns false (exit code `1`) |
 | `Restarting` | `NotRunning`                                                                                                                                          | Goes to `Stopping`: waits for the restart's stop, and `Run` starts no node again                                                          | Part of the restart: `Run` starts it again   |
 | `Stopping`   | `NotRunning`                                                                                                                                          | Waits for the stop in progress                                                                                                             | –                                            |
 | `Stopped`    | `NotRunning`                                                                                                                                          | Returns true at once                                                                                                                       | –                                            |

@@ -67,6 +67,29 @@ public sealed class SslFileRestarterTests : IDisposable
 
         Assert.True(failed);
         Assert.Equal(1, launcher.Started);
+        // as after a restart that timed out: once the node stops, it is not started again
+        Assert.Equal(IgniteServerRunner.Phase.Stopping, runner.CurrentPhase);
+    }
+
+    [Fact]
+    public async Task RestartThatThrows_OnceRunTookTheRestart_IsARestart()
+    {
+        using var restarter = CreateRestarter();
+        await FakeNodeLauncher.Eventually(() => runner.Node != null);
+        // the node stopped, and Run starts it again, before the stop throws
+        launcher.AfterStopped = () =>
+        {
+            SpinWait.SpinUntil(
+                () => runner.CurrentPhase != IgniteServerRunner.Phase.Restarting,
+                TimeSpan.FromSeconds(10)
+            );
+            throw new InvalidOperationException("The stop failed.");
+        };
+
+        restarter.OnFilesChanged();
+
+        await FakeNodeLauncher.Eventually(() => launcher.Started == 2 && runner.Node != null);
+        Assert.False(failed);
     }
 
     [Fact]

@@ -20,7 +20,8 @@ CONSTANTS
     Restarters,     \* the Restart callers (SslFileRestarter callbacks)
     LastServer,     \* TRUE: the node is its cluster's only server node
     MaxEnvEvents,   \* how many times a node may stop on its own
-    Timeouts        \* FALSE: no caller's timeout runs out (and the host waits for StopAsync before Dispose)
+    Timeouts,       \* FALSE: no caller's timeout runs out (and the host waits for StopAsync before Dispose)
+    StopThrows      \* TRUE: Ignition.Stop may throw, before the node stopped or after its stop began
 
 MaxRuns == 1 + Cardinality(Restarters)
 Runs == 1..MaxRuns
@@ -52,7 +53,8 @@ VARIABLES
     dPc, dRun,
     ownStop,      \* per start: the node stopped on its own (a history variable, bounded by MaxEnvEvents)
     stopReqRuns,  \* nruns when Stop or Dispose first requested a stop; -1 before
-    timedOut,     \* a Restart returned TimedOut
+    timedOut,     \* a Restart returned TimedOut (or threw: a stop that throws is handled as one that timed out)
+    failRuns,     \* nruns when a Restart timed out (or threw) before Run took the restart; -1 before
     badTransition, wrongRun, undoneDeactivation   \* what the invariants rule out
 
 \* Each variable is in one group. An action leaves the groups it does not touch UNCHANGED as a whole, and names the
@@ -68,7 +70,7 @@ runThreadVars == <<runPc, runI, runResult>>
 stopVars == <<stopPc, stopRun, stopResult>>
 restartVars == <<rsPc, rsRun, rsResult>>
 disposeVars == <<dPc, dRun>>
-ghostVars == <<stopReqRuns, timedOut, wrongRun, undoneDeactivation>>
+ghostVars == <<stopReqRuns, timedOut, failRuns, wrongRun, undoneDeactivation>>
 callerVars == <<stopVars, restartVars, disposeVars>>
 
 vars == <<phaseVars, runnerVars, nodeRunVars, stopTaskVars, taskVars, clusterVars, igniteVars, runThreadVars,
@@ -121,7 +123,7 @@ Init ==
     /\ rsPc = [r \in Restarters |-> "init"] /\ rsRun = [r \in Restarters |-> 0]
     /\ rsResult = [r \in Restarters |-> "none"]
     /\ dPc = "init" /\ dRun = 0
-    /\ ownStop = [i \in Runs |-> FALSE] /\ stopReqRuns = -1 /\ timedOut = FALSE
+    /\ ownStop = [i \in Runs |-> FALSE] /\ stopReqRuns = -1 /\ timedOut = FALSE /\ failRuns = -1
     /\ badTransition = FALSE /\ wrongRun = FALSE /\ undoneDeactivation = FALSE
 
 -----------------------------------------------------------------------------
@@ -213,7 +215,7 @@ ActivateExit ==
                ELSE runPc' = "finally" /\ runResult' = "threw"
             /\ UNCHANGED <<active, undoneDeactivation>>
     /\ UNCHANGED <<phaseVars, runnerVars, nodeRunVars, stopTaskVars, taskVars, igniteVars, runI, callerVars,
-                   stopReqRuns, timedOut, wrongRun>>
+                   stopReqRuns, timedOut, failRuns, wrongRun>>
 
 \* The rest of ActivateAsync (baseline, password): a stopped node throws, caught when stopping. A password that cannot
 \* be applied throws on a running node too, unless it is being stopped (which skips the password): the run fails with
@@ -283,7 +285,7 @@ StopCall ==
     /\ stopRun' = current
     /\ IF current = 0 THEN stopPc' = "done" /\ stopResult' = "true" ELSE stopPc' = "waitStarted" /\ UNCHANGED stopResult
     /\ UNCHANGED <<runnerVars, rnode, rstopped, rown, stopTaskVars, taskVars, clusterVars, igniteVars,
-                   runThreadVars, restartVars, disposeVars, timedOut, wrongRun, undoneDeactivation>>
+                   runThreadVars, restartVars, disposeVars, timedOut, failRuns, wrongRun, undoneDeactivation>>
 
 \* NodeRun.StopWithin: once started, begin (or join) the graceful stop
 StopBegins ==
@@ -348,15 +350,19 @@ RestartOk(r) ==
     /\ UNCHANGED <<phaseVars, runnerVars, nodeRunVars, stopTaskVars, taskVars, clusterVars, igniteVars,
                    runThreadVars, stopVars, rsRun, disposeVars, ghostVars>>
 
-\* The stop did not end in time; second lock: TimedOut (then Stopping) only if Run has not taken the restart
+\* The stop did not end in time, or threw (the catch of Restart); second lock: TimedOut, or the exception, (then
+\* Stopping) only if Run has not taken the restart
 RestartLate(r) ==
     /\ rsPc[r] = "late"
     /\ CASE phase = "Restarting" ->
-              Transition("Stopping") /\ rsResult' = [rsResult EXCEPT ![r] = "TimedOut"] /\ timedOut' = TRUE
+              /\ Transition("Stopping") /\ rsResult' = [rsResult EXCEPT ![r] = "TimedOut"] /\ timedOut' = TRUE
+              /\ failRuns' = IF failRuns = -1 THEN nruns ELSE failRuns
          [] phase \in {"Stopping", "Stopped"} ->
-              rsResult' = [rsResult EXCEPT ![r] = "NotRunning"] /\ UNCHANGED <<phase, badTransition, timedOut>>
+              /\ rsResult' = [rsResult EXCEPT ![r] = "NotRunning"]
+              /\ UNCHANGED <<phase, badTransition, timedOut, failRuns>>
          [] OTHER ->
-              rsResult' = [rsResult EXCEPT ![r] = "Restarting"] /\ UNCHANGED <<phase, badTransition, timedOut>>
+              /\ rsResult' = [rsResult EXCEPT ![r] = "Restarting"]
+              /\ UNCHANGED <<phase, badTransition, timedOut, failRuns>>
     /\ rsPc' = [rsPc EXCEPT ![r] = "done"]
     /\ UNCHANGED <<runnerVars, nodeRunVars, stopTaskVars, taskVars, clusterVars, igniteVars, runThreadVars,
                    stopVars, rsRun, disposeVars, stopReqRuns, wrongRun, undoneDeactivation>>
@@ -371,7 +377,7 @@ DisposeCall ==
     /\ dRun' = current
     /\ dPc' = "begin"
     /\ UNCHANGED <<deactToRestart, current, nruns, rnode, rstopped, rown, stopTaskVars, taskVars, clusterVars,
-                   igniteVars, runThreadVars, stopVars, restartVars, timedOut, wrongRun, undoneDeactivation>>
+                   igniteVars, runThreadVars, stopVars, restartVars, timedOut, failRuns, wrongRun, undoneDeactivation>>
 
 \* NodeRun.BeginStopIfNoneBegan: a stop with the jobs cancelled, only if no stop began; then a bounded wait
 DisposeBegins ==
@@ -436,6 +442,16 @@ TaskStop(i) ==
     /\ UNCHANGED <<phaseVars, runnerVars, nodeRunVars, rstop, tdeact, stateLock, ownStop, runThreadVars,
                    callerVars, ghostVars>>
 
+\* Ignition.Stop throws (StopThrows): before the node stopped, or once its stop began. The stop task fails, which its
+\* callers handle as a stop that did not end in time: Restart as a timeout, Stop as a stop that was not graceful
+\* (StopAsync catches it), Dispose by logging it
+TaskStopThrows(i) ==
+    /\ StopThrows /\ tpc[i] \in {"stop", "waitCb"}
+    /\ stopCalls' = IF tpc[i] = "stop" THEN [stopCalls EXCEPT ![i] = @ + 1] ELSE stopCalls
+    /\ tpc' = [tpc EXCEPT ![i] = "done"] /\ tres' = [tres EXCEPT ![i] = FALSE]
+    /\ UNCHANGED <<phaseVars, runnerVars, nodeRunVars, rstop, tdeact, clusterVars, igniteVars, runThreadVars,
+                   callerVars, ghostVars>>
+
 \* Ignition.Stop returns once the node's AfterNodeStop has been delivered
 TaskStopReturns(i) ==
     /\ tpc[i] = "waitCb" /\ jvm[i] = "down"
@@ -467,7 +483,7 @@ AfterNodeStop(i) ==
               /\ rstopping' = [rstopping EXCEPT ![current] = TRUE]
               /\ rstopped' = [rstopped EXCEPT ![current] = TRUE]
     /\ UNCHANGED <<runnerVars, rnode, stopTaskVars, taskVars, clusterVars, ownStop, runThreadVars, callerVars,
-                   stopReqRuns, timedOut, undoneDeactivation>>
+                   stopReqRuns, timedOut, failRuns, undoneDeactivation>>
 
 -----------------------------------------------------------------------------
 
@@ -483,12 +499,14 @@ Next ==
     \/ \E r \in Restarters : RestartCall(r) \/ RestartBegins(r) \/ RestartTaskEnds(r) \/ RestartGivesUp(r)
                              \/ RestartOk(r) \/ RestartLate(r)
     \/ DisposeCall \/ DisposeBegins
-    \/ \E i \in Runs : TaskStep(i) \/ TaskDeactGivesUp(i) \/ NodeStopsOnItsOwn(i) \/ AfterNodeStop(i)
+    \/ \E i \in Runs : TaskStep(i) \/ TaskDeactGivesUp(i) \/ TaskStopThrows(i) \/ NodeStopsOnItsOwn(i)
+                      \/ AfterNodeStop(i)
 
 Spec == Init /\ [][Next]_vars
 
 \* Liveness: the threads make progress, Ignite delivers AfterNodeStop and Stop is called. Timeouts (GiveUp), failed
-\* starts, own stops, restarts and Dispose are possible but not forced.
+\* starts, own stops, restarts and Dispose are possible but not forced. Stops that throw are not (StopThrows = FALSE):
+\* one that throws before the node stopped leaves it running, and the process ends without Run returning.
 FairSpec ==
     /\ Spec
     /\ WF_vars(RunStep)
@@ -505,6 +523,9 @@ AtMostOneNode == Cardinality({i \in Runs : jvm[i] \in {"up", "cb"}}) <= 1
 
 \* A stop requested by Stop or Dispose is never undone: no start of the node after it
 StopWins == stopReqRuns # -1 => nruns = stopReqRuns
+
+\* A restart that timed out or threw before Run took it is never followed by a start: SslFileRestarter stops the server
+FailedRestartStartsNoNode == failRuns # -1 => nruns = failRuns
 
 \* Ignite stops a node once: launcher.Stop is called at most once per start
 OneStopPerNode == \A i \in Runs : stopCalls[i] <= 1

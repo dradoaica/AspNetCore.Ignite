@@ -443,7 +443,34 @@ internal sealed class IgniteServerRunner : IDisposable
         }
 
         logger.Information("Restarting Ignite server runner...");
-        if (run.StopWithin(timeout, (node, timeLeft) => StopGracefully(node, timeLeft, true)))
+        bool stopped;
+        try
+        {
+            stopped = run.StopWithin(timeout, (node, timeLeft) => StopGracefully(node, timeLeft, true));
+        }
+        catch (Exception ex)
+        {
+            // As on a timeout, below
+            lock (gate)
+            {
+                switch (phase)
+                {
+                    case Phase.Restarting:
+                        // The node may stop later, and must not be started again then.
+                        Transition(Phase.Stopping);
+                        throw;
+                    case Phase.Stopping or Phase.Stopped:
+                        logger.Warning(ex, "The Ignite node failed to stop for its restart.");
+                        return RestartResult.NotRunning;
+                    default:
+                        // The node stopped before the stop threw, and Run is already starting it again.
+                        logger.Warning(ex, "The Ignite node stopped for its restart, but its stop failed.");
+                        return RestartResult.Restarting;
+                }
+            }
+        }
+
+        if (stopped)
         {
             return RestartResult.Restarting;
         }

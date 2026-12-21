@@ -45,7 +45,7 @@ changes only the actions that use that group.
 | `StopCall`, `StopBegins`, `StopEnds`, `StopGivesUp`               | `IgniteServerRunner.Stop` (`RequestStopUnderGate`, `NodeRun.StopWithin`)                               |
 | `RestartCall`, `RestartBegins`, `RestartTaskEnds`, `RestartOk`, `RestartLate`, `RestartGivesUp` | `IgniteServerRunner.Restart`                                               |
 | `DisposeCall`, `DisposeBegins`                                    | `IgniteServerRunner.Dispose` (`NodeRun.BeginStopIfNoneBegan`)                                          |
-| `TaskDeactEnter`, `TaskDeactGivesUp`, `TaskDeactivate`, `TaskFlag`, `TaskStop`, `TaskStopReturns` | the stop task: `IgniteServerRunner.StopGracefully` (`ClusterActivator.DeactivateIfLastServerNode`, `launcher.Stop`) |
+| `TaskDeactEnter`, `TaskDeactGivesUp`, `TaskDeactivate`, `TaskFlag`, `TaskStop`, `TaskStopReturns`, `TaskStopThrows` | the stop task: `IgniteServerRunner.StopGracefully` (`ClusterActivator.DeactivateIfLastServerNode`, `launcher.Stop`) |
 | `NodeStopsOnItsOwn`, `AfterNodeStop`                              | Ignite: a node that stops on its own; `NodeStopHandler` and `OnNodeStopped`                           |
 
 Abstractions:
@@ -59,17 +59,22 @@ Abstractions:
 - The baseline, the rebalancing and `WaitForServerNodes` are not modelled: the activation may take any time
   (stuttering). The password is modelled only by its failure (`Configure`): a password that cannot be applied fails the
   run with its node still up (`runResult = "failed"`, `docs/adrs/0010`), unless the node is being stopped.
+- A stop that throws (`StopThrows = TRUE`, `TaskStopThrows`) ends the stop task as one that did not stop in time:
+  `Restart` handles both alike (it throws instead of returning `TimedOut`), `StopAsync` reports both as a stop that was
+  not graceful, and `Dispose` logs both. Not in the liveness configs: a stop that throws before the node stopped leaves
+  it running, and the process ends without `Run` returning.
 - Overlapping `SslFileRestarter` callbacks are two Restart callers (`Restarters`). The host calls `Dispose` after
   `StopAsync`; with timeouts, `StopAsync` may have given up while `Stop` goes on.
 
 | Config                     | Checks                                                                                                    | Result                           |
 |----------------------------|-----------------------------------------------------------------------------------------------------------|----------------------------------|
-| `MCSafety.cfg`             | the invariants below, two restarters, timeouts, one own stop, other server nodes                          | holds (3,206,532 distinct states) |
-| `MCSafetyLastServer.cfg`   | the same, for the cluster's only server node                                                               | holds (8,942,398 distinct states) |
+| `MCSafety.cfg`             | the invariants below, two restarters, timeouts, stops that throw, one own stop, other server nodes       | holds (6,045,198 distinct states) |
+| `MCSafetyLastServer.cfg`   | the same, for the cluster's only server node                                                               | holds (18,277,238 distinct states) |
 | `MCLiveness.cfg`           | `StopEndsTheRun`, `CallsReturn` without timeouts                                                          | holds (174,190 distinct states)   |
 | `MCLivenessLastServer.cfg` | the same, for the cluster's only server node                                                              | holds (494,986 distinct states)   |
 
 Invariants: `AtMostOneNode` (two nodes never run at once), `StopWins` (no start after a requested stop),
+`FailedRestartStartsNoNode` (no start after a restart that timed out or whose stop threw before `Run` took it),
 `OneStopPerNode` (`launcher.Stop` once per start), `PhaseMatchesNode` (`Activating` or `Running` only while the node is
 up), `NoBadTransition` (`IgniteServerRunner.AllowedTransitions`), `CallbackForCurrentRun` (`OnNodeStopped` concerns the
 current run), `NoActivationUndoesDeactivation`, `RunResultHonest` (what `Run` returns) and `RunThrowsOnlyOnFailure`
@@ -90,6 +95,7 @@ Mutation checks: each property catches the bug it is there for (each a one-line 
 | The node's `Stopped` event, subscribed after `Start` returns, misses a stop during the start (an earlier version of the runner, before the lifecycle handler) | `MCLiveness.cfg` | `StopEndsTheRun` (19)            |
 | The last server node stops without deactivating its cluster                                     | `MCLivenessLastServer.cfg` | `StopEndsTheRun`, `CallsReturn` (13)       |
 | Nothing catches the listeners' failure on a node stopped or restarted meanwhile (finding 1)     | `MCSafety.cfg`             | `RunThrowsOnlyOnFailure` (14)              |
+| A restart that timed out, or whose stop threw, leaves the phase `Restarting` (finding 2)        | `MCSafety.cfg`             | `FailedRestartStartsNoNode` (15)           |
 
 ### Findings
 
@@ -100,3 +106,11 @@ Mutation checks: each property catches the bug it is there for (each a one-line 
    `RunThrowsOnlyOnFailure`. Fixed as in the activation: the exception is caught when the node is being stopped, and
    the run waits for the node to stop; `IgniteServerLifecycleTests.RestartBetweenTheActivationAndTheListeners_RestartsTheNode`
    fails without the fix.
+
+2. **A restart whose stop threw started the node again.** `SslFileRestarter` caught an exception from
+   `IgniteServerRunner.Restart`, but the runner stayed in `Restarting`: when the node had stopped before the stop threw,
+   `Run` started it again while the server stopped. Shown with a fake node (`SslFileRestarterTests`); TLC finds it as a
+   15-state trace of `FailedRestartStartsNoNode` once stops may throw (`StopThrows`). Fixed as on a timeout: `Restart`
+   moves a run still in `Restarting` to `Stopping` before it rethrows, and returns `Restarting` when `Run` has already
+   taken the restart; `RestartThatThrows_FailsTheServer_InsteadOfTheProcess` and
+   `RestartThatThrows_OnceRunTookTheRestart_IsARestart` cover both orders.
