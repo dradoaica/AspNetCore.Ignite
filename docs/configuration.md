@@ -63,7 +63,8 @@ region), which ends the process before the server can set its own code.
 ## Settings
 
 Settings have the defaults below, overridden by `appsettings.json` (empty as shipped), by environment variables of the
-same name, and by the command line options.
+same name, and by the command line options. An empty setting (e.g., `SSL_PROTOCOL=`) is not set: its default applies,
+unless its description says otherwise.
 
 ### Node, memory and discovery
 
@@ -80,7 +81,9 @@ same name, and by the command line options.
   refuses `SPI_PORT` without `CLUSTER_ENDPOINTS`: the discovery would fall back to multicast and find no other node.
 - `DEFAULT_CONSISTENT_ID` (option `-ConsistentId`, default _(empty)_): Consistent id of the node. Must be **unique per
   node**; leave empty to let Ignite derive one.
-- `K8S_NAMESPACE` / `K8S_SERVICE_NAME` (default _(empty)_): Kubernetes IP finder settings.
+- `K8S_NAMESPACE` / `K8S_SERVICE_NAME` (default _(empty)_): Kubernetes IP finder settings, required with
+  `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` unless `CLUSTER_ENDPOINTS` or an `ipFinder` in a `-ConfigFile` configures
+  the discovery.
 
 ### Persistence, activation and partitions
 
@@ -251,8 +254,10 @@ lines (`RenderedCompactJsonFormatter`). Other sinks can be added with the usual 
 Ignite 2 authenticates thin clients, JDBC and REST, not nodes: any host that reaches the discovery (47500) and
 communication (47100) ports can join the cluster. Enable `USE_SSL` (nodes then need a certificate trusted by the trust
 store) and/or restrict these ports to the cluster's nodes, as the Helm chart's NetworkPolicy does by default; the
-server warns when `USE_SSL` is off. Peer assembly loading
-(`PEER_ASSEMBLY_LOADING`) lets any node run code on the others, so it is off by default.
+server warns when `USE_SSL` is off. Without `USE_CLIENT_SSL`, thin clients send their passwords unencrypted; the server
+warns about that too when authentication is on. Peer assembly loading (`PEER_ASSEMBLY_LOADING`) and Java peer class
+loading (`PEER_CLASS_LOADING_ENABLED`) let any node run code on the others, so they are off by default, and the server
+warns when one is on.
 
 The node attributes, which every node and client sees, contain no environment variables or Java system properties
 (Ignite's `includeProperties` is empty), so secrets passed as environment variables (`IGNITE_USER_PASSWORD`,

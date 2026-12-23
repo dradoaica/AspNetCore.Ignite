@@ -1,8 +1,11 @@
 using AspNetCore.IgniteServer;
 using AspNetCore.IgniteServer.Utils;
 using Microsoft.Extensions.Hosting;
+using Serilog;
 using Serilog.Core;
+using Serilog.Events;
 using System.Diagnostics;
+using System.Globalization;
 using Xunit;
 
 namespace AspNetCore.Ignite.UnitTests;
@@ -170,6 +173,93 @@ public sealed class IgniteServerHostedServiceTests
         release.Set();
     }
 
+    [Theory]
+    [InlineData("<igniteConfiguration authenticationEnabled=\"true\" />", "IGNITE_USER_PASSWORD is not set", true)]
+    [InlineData("<igniteConfiguration />", "IGNITE_USER_PASSWORD is not set", false)]
+    [InlineData("<igniteConfiguration />", "USE_SSL is disabled", true)]
+    [InlineData(
+        "<igniteConfiguration><sslContextFactory type=\"SslContextFactory\" keyStoreFilePath=\"k\" " +
+        "keyStorePassword=\"p\" trustStoreFilePath=\"t\" trustStorePassword=\"p\" /></igniteConfiguration>",
+        "USE_SSL is disabled",
+        false
+    )]
+    public void SecurityWarnings_FollowTheConfigurationFileToo(string xml, string warning, bool expected)
+    {
+        var configFile = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(configFile, xml);
+
+            var warnings = WarningsOf(new IgniteServerSettings { ConfigFile = configFile, });
+
+            Assert.Equal(expected, warnings.Any(text => text.Contains(warning, StringComparison.Ordinal)));
+        }
+        finally
+        {
+            File.Delete(configFile);
+        }
+    }
+
+    [Fact]
+    public void JavaPeerClassLoading_IsWarnedAbout()
+    {
+        Assert.Contains(
+            WarningsOf(new IgniteServerSettings { PeerClassLoadingEnabled = true, }),
+            text => text.Contains("PEER_CLASS_LOADING_ENABLED", StringComparison.Ordinal)
+        );
+        Assert.DoesNotContain(
+            WarningsOf(new IgniteServerSettings()),
+            text => text.Contains("PEER_", StringComparison.Ordinal)
+        );
+    }
+
+    [Fact]
+    public void JavaPeerClassLoading_OfTheExtraProperties_IsWarnedAbout()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, "<property name=\"peerClassLoadingEnabled\" value=\"true\"/>");
+
+            Assert.Contains(
+                WarningsOf(new IgniteServerSettings { SpringExtraPropertiesFile = file, }),
+                text => text.Contains("PEER_CLASS_LOADING_ENABLED", StringComparison.Ordinal)
+            );
+
+            File.WriteAllText(file, "<property name=\"peerClassLoadingEnabled\" value=\"false\"/>");
+            Assert.DoesNotContain(
+                WarningsOf(new IgniteServerSettings { SpringExtraPropertiesFile = file, }),
+                text => text.Contains("PEER_CLASS_LOADING_ENABLED", StringComparison.Ordinal)
+            );
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void ThinClientPasswordsInPlaintext_AreWarnedAbout(bool authentication, bool clientSsl, bool expected)
+    {
+        var warnings = WarningsOf(new IgniteServerSettings { UseClientSsl = clientSsl, }, authentication);
+
+        Assert.Equal(expected, warnings.Any(text => text.Contains("USE_CLIENT_SSL", StringComparison.Ordinal)));
+    }
+
+    /// <summary>The warnings that the service logs for these settings when it is created.</summary>
+    private List<string> WarningsOf(IgniteServerSettings settings, bool authentication = false)
+    {
+        settings.EnableAuthentication = authentication;
+        settings.ClusterEndpoints = ["127.0.0.1:47500",];
+        WarningSink sink = new();
+        using var logger = new LoggerConfiguration().WriteTo.Sink(sink).CreateLogger();
+        using IgniteServerHostedService service = new(settings, logger, lifetime, nodeState, launcher, exit);
+        return sink.Warnings;
+    }
+
     private IgniteServerHostedService CreateService(int gracefulStopTimeoutInSeconds = 1) => new(
         new IgniteServerSettings
         {
@@ -191,6 +281,19 @@ public sealed class IgniteServerHostedServiceTests
         await service.StartAsync(CancellationToken.None);
         await FakeNodeLauncher.Eventually(() => nodeState.IsStarted);
         return service;
+    }
+
+    private sealed class WarningSink : ILogEventSink
+    {
+        public List<string> Warnings { get; } = [];
+
+        public void Emit(LogEvent logEvent)
+        {
+            if (logEvent.Level == LogEventLevel.Warning)
+            {
+                Warnings.Add(logEvent.RenderMessage(CultureInfo.InvariantCulture));
+            }
+        }
     }
 
     private sealed class FakeLifetime : IHostApplicationLifetime

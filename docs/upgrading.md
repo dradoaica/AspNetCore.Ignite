@@ -48,6 +48,11 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
 * `USE_CLIENT_SSL` with a `-ConfigFile` that sets a `clientConnectorConfiguration` stops the server (exit code `1`):
   that connector replaced the one with SSL, and the thin client port served plaintext without a word. Remove the element
   from the file.
+* An empty setting (e.g., `WAL_MODE=` or `MANAGEMENT_PORT=`) is not set, so its default applies. A value of the wrong
+  type (e.g., `USE_SSL=1`) is reported with the other invalid settings.
+* With `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` and no `CLUSTER_ENDPOINTS`, a `-ConfigFile` must configure a discovery
+  with an `ipFinder` (or, without a `discoverySpi`, `K8S_NAMESPACE` and `K8S_SERVICE_NAME` must be set): the server
+  refuses to start otherwise, where it fell back to multicast or failed in Java.
 * Logs go to the console only (JSON in the image); the file sink is opt-in.
 * `EXTRA_JVM_OPTS` is split as a shell would: quotes keep a value with spaces in one option and are removed (they
   were passed to the JVM as they were).

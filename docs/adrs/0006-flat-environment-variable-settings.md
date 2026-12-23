@@ -43,8 +43,12 @@ into one clear exit code, and a list setting comes from one source only, so sour
 ### Consequences
 
 * Good, because every key is documented, which a unit test enforces (`DocumentationTests`)
+* Good, because an empty setting counts as not set (`IgniteServerSettings.Load`): a variable passed through empty (e.g.,
+  `SSL_PROTOCOL=${SSL_PROTOCOL}` in a Compose file) keeps the default
+* Good, because a value of the wrong type (e.g., `USE_SSL=1`) is listed with the other errors
 * Good, because the invalid settings that `IgniteServerSettings.Validate` covers fail fast, all listed at once
 * Bad, because the keys are a public contract: renaming or removing one breaks deployments and the chart
+* Bad, because `SQL_QUERY_HISTORY_SIZE` is an exception: empty, it means Ignite's default, not the server's
 * Bad, because a large surface to document and keep compatible
 * Bad, because the settings are applied after a `-ConfigFile`, so one with a default replaces what the file sets for the
   same property (e.g., heap and off-heap sizes, metrics frequencies, SQL history): such values belong in the settings,
@@ -53,8 +57,10 @@ into one clear exit code, and a list setting comes from one source only, so sour
 ### Confirmation
 
 `DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; the settings tests (among them
-`IgniteServerSettingsTests.MetricsTimes_ThatIgniteRefuses_AreInvalid`); new settings
-must be environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).
+`IgniteServerSettingsTests.MetricsTimes_ThatIgniteRefuses_AreInvalid`,
+`IgniteServerSettingsTests.EmptyTextSetting_IsNotSet`, `IgniteServerSettingsTests.EmptyNumberOrSwitch_IsNotSet` and
+`IgniteServerSettingsTests.ValuesOfTheWrongType_AreListedWithTheOtherErrors`); new settings must be
+environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).
 
 ## More Information
 
@@ -62,11 +68,19 @@ On 2026-11-27 the maintainer decided to keep all 71 settings, including those th
 `EXTRA_JVM_OPTS` could replace (thread pools, `JVM_*` sizes, metrics frequencies): the chart passes `env` through,
 so removing one would break chart users. That decision is recorded only here; accepting this record confirms it.
 
-Fixed within this decision (Tier 3): `Validate` did not check `METRICS_UPDATE_FREQUENCY_IN_SECONDS` and
-`METRICS_EXPIRE_TIME_IN_HOURS`, so with `0` the JVM started and Ignite refused the value in a Java stack trace that
-names its own property, not the setting. Both must now be positive, as Ignite requires;
-`METRICS_LOG_FREQUENCY_IN_MINUTES` needs no check, as a node starts with `0` or less. Implemented in 2.19.0, authorized
-by the maintainer on 2026-12-21 before acceptance, which remains the maintainer's (the decision-record gate binds from
+Fixed within this decision (Tier 3):
+
+* `Validate` did not check `METRICS_UPDATE_FREQUENCY_IN_SECONDS` and `METRICS_EXPIRE_TIME_IN_HOURS`, so with `0` the JVM
+  started and Ignite refused the value in a Java stack trace that names its own property, not the setting. Both must now
+  be positive, as Ignite requires; `METRICS_LOG_FREQUENCY_IN_MINUTES` needs no check, as a node starts with `0` or less.
+* An empty text setting replaced its default: `WAL_MODE=` and `PAGE_EVICTION_MODE=` were refused as invalid, and an
+  empty `SSL_PROTOCOL`, `SSL_KEY_ALGORITHM`, `SSL_KEY_STORE_TYPE` or `SSL_TRUST_STORE_TYPE` passed the validation and
+  reached Java as an empty name. It is now not set.
+* An empty number or true/false setting (e.g., `MANAGEMENT_PORT=`), or one of the wrong type, stopped the server with a
+  stack trace that named only the first of them. An empty one is now not set, and the wrong ones are listed.
+
+They were implemented in 2.19.0, authorized by the maintainer on 2026-12-21 (the metrics times) and 2026-12-23 (the
+empty and mistyped settings) before acceptance, which remains the maintainer's (the decision-record gate binds from
 `main` onward).
 
 ## Sources

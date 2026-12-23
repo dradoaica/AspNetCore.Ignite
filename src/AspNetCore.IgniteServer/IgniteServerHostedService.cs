@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Serilog;
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
@@ -49,7 +50,6 @@ internal sealed class IgniteServerHostedService : BackgroundService
         this.lifetime = lifetime;
         this.nodeState = nodeState;
         this.exit = exit;
-        LogSecurityWarnings();
         springConfigPath = SpringConfigRenderer.RenderToFile(
             Path.Combine(
                 AppContext.BaseDirectory,
@@ -70,6 +70,7 @@ internal sealed class IgniteServerHostedService : BackgroundService
             throw;
         }
 
+        LogSecurityWarnings();
         nodeState.SetRunner(runner);
     }
 
@@ -169,9 +170,10 @@ internal sealed class IgniteServerHostedService : BackgroundService
         }
     }
 
+    // From the configuration of the node, not the settings: a -ConfigFile may turn authentication or SSL on too.
     private void LogSecurityWarnings()
     {
-        if (settings.EnableAuthentication && string.IsNullOrWhiteSpace(settings.IgniteUserPassword))
+        if (runner.Configuration.AuthenticationEnabled && string.IsNullOrWhiteSpace(settings.IgniteUserPassword))
         {
             logger.Warning(
                 "Authentication is enabled but IGNITE_USER_PASSWORD is not set: the default 'ignite' user keeps " +
@@ -179,7 +181,7 @@ internal sealed class IgniteServerHostedService : BackgroundService
             );
         }
 
-        if (!settings.UseSsl)
+        if (runner.Configuration.SslContextFactory == null)
         {
             logger.Warning(
                 "USE_SSL is disabled: nodes join the cluster unauthenticated and unencrypted, so restrict the " +
@@ -188,11 +190,33 @@ internal sealed class IgniteServerHostedService : BackgroundService
             );
         }
 
+        if (runner.Configuration.AuthenticationEnabled && !settings.UseClientSsl)
+        {
+            logger.Warning(
+                "USE_CLIENT_SSL is disabled: thin clients send their passwords unencrypted, so restrict the thin " +
+                "client port (10800) to trusted networks."
+            );
+        }
+
         if (settings.PeerAssemblyLoading)
         {
             logger.Warning(
                 "PEER_ASSEMBLY_LOADING is enabled: this node loads and runs .NET assemblies sent by any node of " +
                 "the cluster."
+            );
+        }
+
+        // From the rendered file, which SPRING_EXTRA_PROPERTIES_FILE is part of.
+        if (XDocument.Load(springConfigPath)
+            .Descendants()
+            .Any(element => element.Name.LocalName == "property" &&
+                            (string?)element.Attribute("name") == "peerClassLoadingEnabled" &&
+                            ((string?)element.Attribute("value") ?? element.Value).Trim() != "false"
+            ))
+        {
+            logger.Warning(
+                "Java peer class loading is enabled (PEER_CLASS_LOADING_ENABLED, or peerClassLoadingEnabled in " +
+                "SPRING_EXTRA_PROPERTIES_FILE): this node loads and runs Java classes sent by any node of the cluster."
             );
         }
     }

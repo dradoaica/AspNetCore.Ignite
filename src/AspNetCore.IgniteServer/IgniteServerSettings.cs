@@ -27,6 +27,8 @@ internal sealed partial class IgniteServerSettings
             ),
     ];
 
+    private readonly List<string> bindingErrors = [];
+
     [ConfigurationKeyName("CONFIG_FILE")]
     public string? ConfigFile { get; set; }
 
@@ -115,11 +117,34 @@ internal sealed partial class IgniteServerSettings
 
     /// <summary>
     ///     Binds the settings. The list settings (<see cref="ListSettings" />) are lists (CLUSTER_ENDPOINTS__0, ...) or
-    ///     comma-separated values, taken from the source of the highest priority that sets them.
+    ///     comma-separated values, taken from the source of the highest priority that sets them. An empty setting (e.g.,
+    ///     <c>WAL_MODE=</c>) is not set: it keeps its default, or is null when it is an optional number. A value of the
+    ///     wrong type (e.g., <c>USE_SSL=1</c>) is an error of <see cref="Validate" />.
     /// </summary>
-    public static IgniteServerSettings Load(IConfiguration configuration)
+    public static IgniteServerSettings Load(IConfigurationRoot configuration)
     {
-        var settings = configuration.Get<IgniteServerSettings>() ?? new IgniteServerSettings();
+        IgniteServerSettings settings = new();
+        foreach (var property in typeof(IgniteServerSettings).GetProperties())
+        {
+            var key = property.GetCustomAttribute<ConfigurationKeyNameAttribute>()?.Name;
+            if (key is null ||
+                property.PropertyType == typeof(List<string>) ||
+                configuration[key] is not { } value ||
+                (value.Length == 0 && Nullable.GetUnderlyingType(property.PropertyType) is null))
+            {
+                continue;
+            }
+
+            try
+            {
+                property.SetValue(settings, configuration.GetValue(property.PropertyType, key));
+            }
+            catch (InvalidOperationException ex)
+            {
+                settings.bindingErrors.Add(ex.Message);
+            }
+        }
+
         foreach (var (property, key) in ListSettings)
         {
             property.SetValue(settings, GetList(configuration, key));
@@ -133,16 +158,9 @@ internal sealed partial class IgniteServerSettings
     ///     binding would merge the sources index by index instead: with CLUSTER_ENDPOINTS__0=x and CLUSTER_ENDPOINTS__1=y in
     ///     the environment, <c>-Cluster a</c> would give [a, y] rather than [a].
     /// </summary>
-    private static List<string> GetList(IConfiguration configuration, string key)
+    private static List<string> GetList(IConfigurationRoot configuration, string key)
     {
-        if (configuration is not IConfigurationRoot root)
-        {
-            // a section: its sources are not known, so its values are taken as they are merged
-            return configuration.GetSection(key).Get<List<string>>() is { Count: > 0, } merged ? merged
-                : configuration[key] is { } scalar ? SplitList(scalar) : [];
-        }
-
-        foreach (var provider in root.Providers.Reverse())
+        foreach (var provider in configuration.Providers.Reverse())
         {
             var indexes = provider.GetChildKeys([], key).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (indexes.Count > 0)
@@ -166,7 +184,7 @@ internal sealed partial class IgniteServerSettings
     /// <summary>Returns the configuration errors (empty when the settings are valid).</summary>
     public IReadOnlyList<string> Validate()
     {
-        List<string> errors = [];
+        List<string> errors = [.. bindingErrors,];
         RequireExistingFile(errors, "CONFIG_FILE", ConfigFile);
         ValidateCluster(errors);
         ValidateJvm(errors);

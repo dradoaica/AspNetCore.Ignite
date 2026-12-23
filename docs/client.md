@@ -35,7 +35,9 @@ there is one. A true/false setting takes only `true` or `false` (in any case), o
 fails when the options are first read, with the setting named:
 
 - `Endpoints` (setting `ASPNETCORE_IGNITE_ENDPOINT`, default `127.0.0.1`): Thin client endpoints (comma-separated).
-  The endpoints of a configuration section replace those of the setting rather than being added to them.
+  The endpoints of a configuration section replace those of the setting rather than being added to them. In a section,
+  they are a list or one comma-separated value (e.g., `Ignite__Endpoints` in the environment); the single value replaces
+  a list, whichever source each comes from.
 - `UserName` / `Password` (setting `ASPNETCORE_IGNITE_USER_NAME` / `ASPNETCORE_IGNITE_PASSWORD`, default _(empty)_):
   Credentials.
 - `UseSsl` (setting `ASPNETCORE_IGNITE_USE_SSL`, default `false`): Enables SSL (the OS chooses the protocol, TLS 1.3

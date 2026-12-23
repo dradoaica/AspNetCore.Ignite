@@ -230,25 +230,15 @@ public sealed class IgniteServerSettingsTests
     [Theory]
     [InlineData("30", "30")]
     [InlineData("0", "30")]
-    [InlineData("10", "abc")]
     public void Validate_GracefulStopMustEndBeforeTheShutdownTimeout(string gracefulStopTimeout, string shutdownTimeout)
     {
-        IgniteServerSettings settings;
-        try
-        {
-            settings = Load(
-                new Dictionary<string, string?>
-                {
-                    ["GRACEFUL_STOP_TIMEOUT_IN_SECONDS"] = gracefulStopTimeout,
-                    ["SHUTDOWN_TIMEOUT_IN_SECONDS"] = shutdownTimeout,
-                }
-            );
-        }
-        catch (InvalidOperationException)
-        {
-            // not a number: the binder rejects it, which also stops the server (exit code 1)
-            return;
-        }
+        var settings = Load(
+            new Dictionary<string, string?>
+            {
+                ["GRACEFUL_STOP_TIMEOUT_IN_SECONDS"] = gracefulStopTimeout,
+                ["SHUTDOWN_TIMEOUT_IN_SECONDS"] = shutdownTimeout,
+            }
+        );
 
         Assert.Contains(
             settings.Validate(),
@@ -587,5 +577,68 @@ public sealed class IgniteServerSettingsTests
                 .Validate(),
             error => error.StartsWith("SQL_QUERY_HISTORY_SIZE", StringComparison.Ordinal)
         );
+    }
+
+    [Fact]
+    public void EmptyNumberOrSwitch_IsNotSet()
+    {
+        var settings = Load(
+            new Dictionary<string, string?>
+            {
+                ["MANAGEMENT_PORT"] = "",
+                ["ENABLE_AUTHENTICATION"] = "",
+                ["SPI_PORT"] = "",
+                ["SQL_QUERY_HISTORY_SIZE"] = "",
+            }
+        );
+        IgniteServerSettings defaults = new();
+
+        Assert.Empty(settings.Validate());
+        Assert.Equal(defaults.ManagementPort, settings.ManagementPort);
+        Assert.True(settings.EnableAuthentication);
+        Assert.Null(settings.SpiPort);
+        // empty means Ignite's default here, not the server's 0
+        Assert.Null(settings.SqlQueryHistorySize);
+    }
+
+    [Fact]
+    public void ValuesOfTheWrongType_AreListedWithTheOtherErrors()
+    {
+        var errors = Load(
+                new Dictionary<string, string?>
+                {
+                    ["MANAGEMENT_PORT"] = "abc",
+                    ["USE_SSL"] = "1",
+                    ["WAL_MODE"] = "bad",
+                }
+            )
+            .Validate();
+
+        Assert.Equal(3, errors.Count);
+        Assert.Contains(errors, error => error.Contains("MANAGEMENT_PORT", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("USE_SSL", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("WAL_MODE", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("WAL_MODE")]
+    [InlineData("PAGE_EVICTION_MODE")]
+    [InlineData("SSL_PROTOCOL")]
+    [InlineData("SSL_KEY_STORE_TYPE")]
+    [InlineData("SSL_TRUST_STORE_TYPE")]
+    [InlineData("SSL_KEY_ALGORITHM")]
+    public void EmptyTextSetting_IsNotSet(string key)
+    {
+        // e.g., SSL_PROTOCOL=${SSL_PROTOCOL} in a Compose file, without that variable
+        var settings = Load(new Dictionary<string, string?> { [key] = "", });
+        IgniteServerSettings defaults = new();
+
+        Assert.Empty(settings.Validate());
+        Assert.Equal(defaults.WalMode, settings.WalMode);
+        Assert.Equal(defaults.PageEvictionMode, settings.PageEvictionMode);
+        Assert.Equal(defaults.SslProtocol, settings.SslProtocol);
+        Assert.Equal(defaults.SslKeyStoreType, settings.SslKeyStoreType);
+        Assert.Equal(defaults.SslTrustStoreType, settings.SslTrustStoreType);
+        Assert.Equal(defaults.SslKeyAlgorithm, settings.SslKeyAlgorithm);
     }
 }

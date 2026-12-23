@@ -529,4 +529,38 @@ public sealed class IgniteConfigurationFactoryTests
             }.Validate()
         );
     }
+
+    [Theory]
+    [InlineData("<igniteConfiguration />", false)]
+    [InlineData("<igniteConfiguration><discoverySpi type='TcpDiscoverySpi' /></igniteConfiguration>", false)]
+    [InlineData(
+        "<igniteConfiguration><discoverySpi type='TcpDiscoverySpi'><ipFinder type='TcpDiscoveryStaticIpFinder'>" +
+        "<endpoints><string>127.0.0.1:47500</string></endpoints></ipFinder></discoverySpi></igniteConfiguration>",
+        true
+    )]
+    public void AConfigurationFileWithoutDiscovery_IsRefused_WhenNothingElseConfiguresIt(string xml, bool accepted)
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, xml);
+            IgniteServerSettings settings = new() { ConfigFile = file, UseTcpDiscoveryStaticIpFinder = false, };
+
+            Assert.Empty(settings.Validate());
+            var ex = Record.Exception(() => IgniteConfigurationFactory.Create(settings, Logger.None, () => "127.0.0.1"));
+
+            if (accepted)
+            {
+                Assert.Null(ex);
+            }
+            else
+            {
+                Assert.Contains("CONFIG_FILE", Assert.IsType<InvalidOperationException>(ex).Message);
+            }
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
 }

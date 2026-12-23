@@ -48,8 +48,9 @@ keeps every partition's copies, and the cap keeps a node from being unready fore
 ### Confirmation
 
 `RebalanceTrackerTests` (among them `ARebalanceRightAfterAnother_IsStillTheCatchUp`,
-`InTheBaseline_TheNodeIsReadyOnlyAfterTheSettleTime` and
-`InTheBaseline_ContinualRebalances_DelayReadinessAtMostTheMaxWait`); integration test
+`InTheBaseline_TheNodeIsReadyOnlyAfterTheSettleTime`,
+`InTheBaseline_ContinualRebalances_DelayReadinessAtMostTheMaxWait` and
+`Reset_KeepsAProbeThatOverlapsTheRestartUnready`); integration test
 `JoiningNode_RebalancesBeforeItIsReady`.
 
 ## More Information
@@ -58,6 +59,10 @@ In 2.19.0, before this record reached `main`, the code was brought in line with 
 been reported ready whenever no cache was rebalancing at that moment, so a probe in the pause between two caches'
 rebalances, or before the first one began, let a rolling restart move on. A bug fix (Tier 3) within this decision;
 acceptance remains the maintainer's.
+
+Also fixed within this decision (Tier 3): a probe that found the node running just before it restarted, and asked the
+tracker just after `RebalanceTracker.Reset`, was told that the node held its data. Before a node runs, it now always
+counts as catching up. Implemented in 2.19.0, authorized by the maintainer on 2026-12-23 before acceptance.
 
 ## Sources
 

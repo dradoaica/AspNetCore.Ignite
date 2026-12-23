@@ -20,8 +20,10 @@ superseded-by: ""
 Start, activation, restart (SSL rotation), stop (SIGTERM), dispose and the node stopping on its own come from different
 threads. `IgniteServerRunner` moves through the phases of its `Phase` enum, refuses transitions outside
 `AllowedTransitions`, guards its state with one lock never held while Ignite is called, and stops each start of the node
-once (`IgniteServerRunner`, `IgniteServerRunner.AllowedTransitions`, `NodeRun`). A TLA+ spec checks every interleaving
-in CI (`docs/tlaplus/README.md`).
+once (`IgniteServerRunner`, `IgniteServerRunner.AllowedTransitions`, `NodeRun`). Two other locks guard no phase:
+`NodeRun` protects its own node and stop with a lock that may be taken under the runner's, never the other way round,
+and `ClusterActivator` makes activation and deactivation take turns with one that is held while Ignite is called and is
+never taken under either. A TLA+ spec checks every interleaving in CI (`docs/tlaplus/README.md`).
 
 This record documents a decision the code already embodies (existing-system map, D15); accepting it
 makes it binding.

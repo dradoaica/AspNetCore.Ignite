@@ -42,14 +42,22 @@ anonymous clients by default is unsafe, and Ignite 2 cannot authenticate without
 * Good, because users survive restarts
 * Bad, because the default image is a persistent cluster (baseline, activation, lost-partition semantics), which surprises users who expect an in-memory cache
 * Bad, because without a volume, data lives in the container layer, or in an `emptyDir` in the chart (the chart warns in its notes)
-* Bad, because the default `ignite` user keeps its well-known password until `IGNITE_USER_PASSWORD` is set (warned)
+* Bad, because the default `ignite` user keeps its well-known password until `IGNITE_USER_PASSWORD` is set (warned,
+  `IgniteServerHostedService.LogSecurityWarnings`)
 
 ### Confirmation
 
 `IgniteConfigurationFactoryTests.Authentication_EnablesPersistence`;
-`IgniteServerSettingsTests.Defaults_SecureAndObservable`.
+`IgniteServerSettingsTests.Defaults_SecureAndObservable`;
+`IgniteServerHostedServiceTests.SecurityWarnings_FollowTheConfigurationFileToo`.
 
 ## More Information
+
+Fixed within this decision (Tier 3): the warning about the default password looked at `ENABLE_AUTHENTICATION` only. With
+`ENABLE_AUTHENTICATION=false` and a `-ConfigFile` that sets `authenticationEnabled`, the cluster accepted the well-known
+password and nothing was logged. The warning now follows the configuration of the node. Implemented in 2.19.0,
+authorized by the maintainer on 2026-12-23 before acceptance, which remains the maintainer's (the decision-record gate
+binds from `main` onward).
 
 Up to Ignite 2.18, a JDBC client of a protocol version before 2.5.0 connected to the client connector (10800, where
 JDBC is enabled, as the server leaves Ignite's default) without credentials, even with authentication enabled; Ignite

@@ -439,6 +439,21 @@ internal static class IgniteConfigurationFactory
     {
         if (settings.UsesKubernetesDiscovery)
         {
+            // Validate leaves this to the -ConfigFile, which may configure the discovery. If it does not, the node would
+            // need the Kubernetes API without its settings, or fall back to multicast.
+            if (!string.IsNullOrWhiteSpace(settings.ConfigFile) &&
+                (igniteConfiguration.DiscoverySpi is TcpDiscoverySpi { IpFinder: null, } ||
+                 (igniteConfiguration.DiscoverySpi is null &&
+                  (string.IsNullOrWhiteSpace(settings.K8sNamespace) ||
+                   string.IsNullOrWhiteSpace(settings.K8sServiceName)))))
+            {
+                throw new InvalidOperationException(
+                    "CONFIG_FILE (-ConfigFile) configures no discovery with an ipFinder: add one, set " +
+                    "CLUSTER_ENDPOINTS or USE_TCP_DISCOVERY_STATIC_IP_FINDER=true, or, without a discoverySpi in the " +
+                    "file, set K8S_NAMESPACE and K8S_SERVICE_NAME."
+                );
+            }
+
             return;
         }
 
@@ -464,6 +479,14 @@ internal static class IgniteConfigurationFactory
             {
                 Endpoints = endpoints,
             };
+        }
+        else if (discoverySpi.IpFinder is null)
+        {
+            // only with a -ConfigFile: Validate refuses SPI_PORT without endpoints otherwise
+            throw new InvalidOperationException(
+                "SPI_PORT (-SpiPort) needs CLUSTER_ENDPOINTS, USE_TCP_DISCOVERY_STATIC_IP_FINDER=true, or an ipFinder in " +
+                "the discoverySpi of CONFIG_FILE (-ConfigFile)."
+            );
         }
     }
 

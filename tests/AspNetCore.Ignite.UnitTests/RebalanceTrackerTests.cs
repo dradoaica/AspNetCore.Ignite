@@ -16,6 +16,7 @@ public sealed class RebalanceTrackerTests
     {
         FakeTimeProvider time = new();
         RebalanceTracker tracker = new(Logger.None, MaxWait, time);
+        tracker.OnRunning();
 
         tracker.OnStarted("a");
         tracker.OnStarted("b");
@@ -25,6 +26,7 @@ public sealed class RebalanceTrackerTests
         tracker.OnStopped("a");
         Assert.Equal(["b",], tracker.RebalancingCaches);
         tracker.OnStopped("b");
+        time.Advance(RebalanceTracker.CatchUpSettleTime);
 
         Assert.False(tracker.ObserveCatchingUp(InBaseline));
     }
@@ -34,6 +36,7 @@ public sealed class RebalanceTrackerTests
     {
         FakeTimeProvider time = new();
         RebalanceTracker tracker = new(Logger.None, MaxWait, time);
+        tracker.OnRunning();
         tracker.OnStarted("a");
 
         time.Advance(MaxWait - TimeSpan.FromSeconds(1));
@@ -57,6 +60,18 @@ public sealed class RebalanceTrackerTests
     }
 
     [Fact]
+    public void Reset_KeepsAProbeThatOverlapsTheRestartUnready()
+    {
+        FakeTimeProvider time = new();
+        var tracker = CaughtUp(time);
+
+        // the probe saw the previous node running, and asks only after the restart has begun
+        tracker.Reset();
+
+        Assert.True(tracker.ObserveCatchingUp(InBaseline));
+    }
+
+    [Fact]
     public void AStuckCache_DoesNotEndTheWaitForTheOthers()
     {
         FakeTimeProvider time = new();
@@ -64,11 +79,13 @@ public sealed class RebalanceTrackerTests
         tracker.OnStarted("stuck");
         time.Advance(MaxWait);
 
+        tracker.OnRunning();
         tracker.OnStarted("recent");
 
         // "stuck" exceeded the max wait, "recent" did not: still rebalancing
         Assert.True(tracker.ObserveCatchingUp(InBaseline));
         tracker.OnStopped("recent");
+        time.Advance(RebalanceTracker.CatchUpSettleTime);
         Assert.False(tracker.ObserveCatchingUp(InBaseline));
     }
 
@@ -86,6 +103,9 @@ public sealed class RebalanceTrackerTests
             tracker.OnStarted("a");
         }
 
+        tracker.OnRunning();
+        Assert.True(tracker.ObserveCatchingUp(InBaseline));
+        time.Advance(RebalanceTracker.CatchUpSettleTime);
         Assert.False(tracker.ObserveCatchingUp(InBaseline));
     }
 

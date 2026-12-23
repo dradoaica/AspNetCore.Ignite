@@ -39,7 +39,8 @@ set, while keeping the settings an environment-variable contract.
 
 ### Consequences
 
-* Good, because every setting is validated in .NET before the JVM starts
+* Good, because the settings are validated in .NET before the JVM starts, as far as `IgniteServerSettings.Validate` and
+  `IgniteConfigurationFactory.Create` cover them (Ignite itself still refuses, e.g., a key store it cannot read)
 * Good, because Spring-only features (shutdown policy, Kubernetes IP finder, client SSL, extra beans) stay reachable
 * Bad, because two configuration sources with a precedence to understand: .NET wins for what it sets (`SPRING_EXTRA_PROPERTIES_FILE` in `docs/configuration.md`)
 * Bad, because values inserted into XML need guards: XML escaping and refusing `#{` (SpEL) (`SpringConfigRenderer.Render`, `IgniteServerSettings.ValidateSpringConfig`)

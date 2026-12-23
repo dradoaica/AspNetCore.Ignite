@@ -69,6 +69,10 @@ options are first read, naming the key, as an invalid server setting does.
 * Good, because one dependency less, and no exposure to Polly's API changes
 * Good, because callers of the blocking members get a compiler warning naming the async member to use
 * Good, because a mistyped true/false key fails at once, with the key named
+* Good, because the endpoints of a section may be a list or one comma-separated value, as an environment variable gives
+  them (`Ignite__Endpoints`, `IgniteExtensions.AddIgnite`)
+* Bad, because .NET does not tell from a section which source set what: a single value replaces a list of endpoints even
+  when the list comes from the source of the higher priority
 * Bad, because the library owns its retry loop, which its tests must cover (attempts, delays, predicate, cancellation)
 * Bad, because the removed Polly package and the obsolete members are listed in `docs/upgrading.md` (Client library):
   applications that used Polly only through this library must reference it, and builds that treat warnings as errors
@@ -87,19 +91,26 @@ cancellation, `Dispose_EndsTheConnectionRetries`, and the helper: `Retry_Retries
 `Retry_ThrowsTheLastFailure_OnceTheRetriesAreUsedUp`, `Retry_DoesNotRetryAFailureThatIsNotTransient`,
 `RetryAsync_RetriesTransientFailures_UpToTheRetryCount`, `RetryAsync_StopsWaitingWhenCancelled`);
 `IgniteClientFactoryTests.ObsoleteMembers_AreRemovedInTheNextMajorVersion`; `IgniteHealthCheckTests`;
-`IgniteClientOptionsTests` (flat keys, invalid true/false values); the integration test
+`IgniteClientOptionsTests` (flat keys, invalid true/false values, `AddIgnite_SectionEndpoints_MayBeCommaSeparated`); the
+integration test
 `IgniteManager_CreatesUsesAndDestroysCaches` (async members, a cache destroyed twice with `DestroyCacheAsync`). `Polly`
 is gone from `Directory.Packages.props` and the library's project.
 
 ## More Information
 
-Fixed within this decision (Tier 3): a connection attempt outlived `Dispose`, as it checked for disposal only after its
-retries, so an application that stopped while the cluster was unreachable left a thread-pool thread retrying and
-sleeping for up to about 90 s by default.
+Fixed within this decision (Tier 3):
+
+* A connection attempt outlived `Dispose`, as it checked for disposal only after its retries, so an application that
+  stopped while the cluster was unreachable left a thread-pool thread retrying and sleeping for up to about 90 s by
+  default.
+* A single value for the `Endpoints` of a section (e.g., `Ignite__Endpoints=ignite:10800`) was ignored without a word,
+  as the configuration binder ignores a scalar for a list: the client connected to `127.0.0.1`, or to the endpoints of
+  `ASPNETCORE_IGNITE_ENDPOINT`.
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the retry helper, the deprecation and the refusal of invalid true/false
-keys on 2026-11-30 (independent of the Apache Ignite version), the fix on 2026-12-05.
+keys on 2026-11-30 (independent of the Apache Ignite version), the end of the retries on `Dispose` on 2026-12-05, the
+single endpoints value on 2026-12-23.
 
 ## Sources
 

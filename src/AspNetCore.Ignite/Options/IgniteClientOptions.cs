@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace AspNetCore.Ignite.Options;
 
@@ -67,10 +66,7 @@ public sealed class IgniteClientOptions
     {
         if (configuration["ASPNETCORE_IGNITE_ENDPOINT"] is { } endpoints && !string.IsNullOrWhiteSpace(endpoints))
         {
-            Endpoints = endpoints.Split(',')
-                .Select(endpoint => endpoint.Trim())
-                .Where(endpoint => endpoint.Length > 0)
-                .ToList();
+            Endpoints = SplitEndpoints(endpoints);
         }
 
         UserName = configuration["ASPNETCORE_IGNITE_USER_NAME"] ?? UserName;
@@ -86,6 +82,9 @@ public sealed class IgniteClientOptions
         EnableClusterDiscovery = GetBool(configuration, "ASPNETCORE_IGNITE_ENABLE_CLUSTER_DISCOVERY") ??
                                  EnableClusterDiscovery;
     }
+
+    internal static List<string> SplitEndpoints(string endpoints) =>
+        [.. endpoints.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),];
 
     // Unset or empty keeps the current value. Anything but true or false fails, as on the server: a value that is
     // ignored (e.g., USE_SSL=1) would leave the setting off without a word.

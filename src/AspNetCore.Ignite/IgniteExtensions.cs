@@ -46,7 +46,8 @@ public static class IgniteExtensions
 
     /// <summary>
     ///     Registers <see cref="IIgniteManager" />, configured by a configuration section bound to
-    ///     <see cref="IgniteClientOptions" /> (e.g., <c>"Ignite": { "Endpoints": [ "ignite:10800" ], ... }</c>).
+    ///     <see cref="IgniteClientOptions" /> (e.g., <c>"Ignite": { "Endpoints": [ "ignite:10800" ], ... }</c>). The
+    ///     endpoints may also be one comma-separated value, which replaces a list.
     /// </summary>
     public static IServiceCollection AddIgnite(this IServiceCollection services, IConfiguration section)
     {
@@ -62,6 +63,17 @@ public static class IgniteExtensions
             }
         );
         services.Configure<IgniteClientOptions>(section);
+        // The binder ignores a single value for a list (e.g., Ignite__Endpoints=a:10800,b:10800 in the environment), and
+        // the client would connect to the default endpoint without a word.
+        services.Configure<IgniteClientOptions>(options =>
+            {
+                if (section[nameof(IgniteClientOptions.Endpoints)] is { } endpoints &&
+                    !string.IsNullOrWhiteSpace(endpoints))
+                {
+                    options.Endpoints = IgniteClientOptions.SplitEndpoints(endpoints);
+                }
+            }
+        );
 
         return services;
     }

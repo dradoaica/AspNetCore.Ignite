@@ -67,8 +67,8 @@ flowchart TB
 * **`Program`** reads the configuration, validates the settings (exit code `1` with every error listed), builds the
   host and returns the exit code of `ServerExit`. It cancels the default SIGTERM handling, so that the host stops the
   node gracefully and the process returns its own exit code.
-* **`IgniteServerHostedService`** owns the node for the lifetime of the host. When it is created, it logs the security
-  warnings, renders the Spring configuration and creates the runner, so an invalid configuration fails the host's
+* **`IgniteServerHostedService`** owns the node for the lifetime of the host. When it is created, it renders the Spring
+  configuration, creates the runner and logs the security warnings, so an invalid configuration fails the host's
   start (exit code `1`). It then starts the SSL restarts, stops the node with the host, and turns a failure into exit
   code `1` (and a stop that was not graceful into `2`).
 * **`IgniteServerRunner`** starts the node, has its cluster activated, registers the event listeners, and restarts or

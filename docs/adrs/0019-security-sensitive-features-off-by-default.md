@@ -21,8 +21,10 @@ Since 2.19.0, node-to-node TLS (`USE_SSL`) and thin-client TLS (`USE_CLIENT_SSL`
 no sample keystores; REST and the TCP binary protocol (`REST_ENABLED`) and peer assembly and class loading are off
 (Security and defaults in `docs/upgrading.md`, `IgniteServerSettings.PeerClassLoadingEnabled`,
 `IgniteServerSettings.PeerAssemblyLoading`, `IgniteServerSettings.ToSpringConfigXmlPlaceholders`). The server logs a
-warning when `USE_SSL` is off or peer assembly loading is on (`IgniteServerHostedService.LogSecurityWarnings`). This
-part documents a decision the code already embodies (existing-system map, D19).
+warning when nodes connect without SSL, when thin clients send passwords without it, or when peer assembly or class
+loading is on
+(`IgniteServerHostedService.LogSecurityWarnings`). This part documents a decision the code already embodies
+(existing-system map, D19).
 
 The SQL query history's default is new in 2.19.0. The node that applies a new `IGNITE_USER_PASSWORD` runs
 `ALTER USER … WITH PASSWORD '…'` (ADR-0010), and Ignite keeps each node's recent SQL statements in
@@ -52,6 +54,8 @@ with one default, as the chart already did, leaving the history one setting away
 * Bad, because by default nodes join and clients connect unencrypted, and any host reaching 47500/47100 can join
   (Network security in `docs/configuration.md`): the Helm chart restricts those ports with a NetworkPolicy by default;
   other deployments must enable TLS or restrict them
+* Bad, because the default configuration logs warnings at every start (no TLS for nodes, nor for the passwords of thin
+  clients), which operators may learn to ignore
 * Bad, because outside the chart, secure deployment depends on operators heeding warnings
 * Bad, because deployments that read `SYS.SQL_QUERIES_HISTORY` must now set `SQL_QUERY_HISTORY_SIZE`: a changed default
   of the configuration contract (ADR-0006), listed in `docs/upgrading.md` and the release's change record
@@ -62,14 +66,24 @@ with one default, as the chart already did, leaving the history one setting away
 
 `IgniteServerSettingsTests.Defaults_SecureAndObservable`,
 `SqlQueryHistorySize_IsZeroByDefault_EmptyForIgnitesDefault_AndNotNegative` and
-`SqlQueryHistorySize_IsZeroByDefault_AndIgnitesDefaultWhenUnset`; the integration tests
+`SqlQueryHistorySize_IsZeroByDefault_AndIgnitesDefaultWhenUnset`;
+`IgniteServerHostedServiceTests.JavaPeerClassLoading_IsWarnedAbout`,
+`IgniteServerHostedServiceTests.JavaPeerClassLoading_OfTheExtraProperties_IsWarnedAbout`,
+`IgniteServerHostedServiceTests.ThinClientPasswordsInPlaintext_AreWarnedAbout` and
+`IgniteServerHostedServiceTests.SecurityWarnings_FollowTheConfigurationFileToo`; the integration tests
 `Rest_IsOffByDefault_AndServesRequestsWhenEnabled`, `PeerClassLoading_IsOffByDefault` and
 `SqlQueryHistorySize_Zero_KeepsNoHistory`.
 
 ## More Information
 
-The SQL history default was implemented in 2.19.0, authorized by the maintainer on 2026-11-30 before acceptance, which
-remains the maintainer's (the decision-record gate binds from `main` onward). Independent of the Apache Ignite version.
+Fixed within this decision (Tier 3): Java peer class loading (`PEER_CLASS_LOADING_ENABLED`, or `peerClassLoadingEnabled`
+in `SPRING_EXTRA_PROPERTIES_FILE`) was not warned about, although it runs other nodes' code as peer assembly loading
+does; nor were the passwords that thin clients send in plaintext without `USE_CLIENT_SSL`; and the warning about nodes
+without SSL looked at `USE_SSL` only, so it was wrong when a `-ConfigFile` set an `sslContextFactory`.
+
+Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
+decision-record gate binds from `main` onward): the SQL history default on 2026-11-30 (independent of the Apache Ignite
+version), the warnings on 2026-12-23.
 
 ## Sources
 

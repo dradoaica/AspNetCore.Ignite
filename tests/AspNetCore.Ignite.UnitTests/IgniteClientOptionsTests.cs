@@ -171,4 +171,27 @@ public sealed class IgniteClientOptionsTests
         Assert.Equal(["env:10800",], options.Endpoints);
         Assert.Equal("user", options.UserName);
     }
+
+    [Theory]
+    [InlineData("a:10800, b:10800")]
+    [InlineData("a:10800,b:10800,")]
+    public void AddIgnite_SectionEndpoints_MayBeCommaSeparated(string endpoints)
+    {
+        // e.g., Ignite__Endpoints in the environment: the binder ignores a single value for a list
+        var configuration = Configuration(
+            new Dictionary<string, string?>
+            {
+                ["ASPNETCORE_IGNITE_ENDPOINT"] = "env:10800",
+                ["Ignite:Endpoints"] = endpoints,
+            }
+        );
+        ServiceCollection services = new();
+        services.AddSingleton(configuration);
+        services.AddIgnite(configuration.GetSection("Ignite"));
+        using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<IgniteClientOptions>>().Value;
+
+        Assert.Equal(["a:10800", "b:10800",], options.Endpoints);
+    }
 }

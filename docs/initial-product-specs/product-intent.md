@@ -66,7 +66,7 @@ Question: which of these are guaranteed, and which only happen to work?
 ## 6. Compatibility and deprecation
 
 As built (Inferred – confirm): the version follows Ignite's; breaking changes are listed in `docs/upgrading.md`;
-obsolete client members stay until the next major version (`docs/upgrading.md:85-87`); only the latest release gets
+obsolete client members stay until the next major version (`docs/upgrading.md:90-92`); only the latest release gets
 security fixes (`SECURITY.md:3-16`).
 
 Questions:
@@ -90,7 +90,7 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 | Startup | A node is ready within N seconds (without data to rebalance) | Startup probe allows 305 s |
 | Rebalance | A restarted node catches up within N minutes for D GB | Capped at 600 s for readiness |
 | Scale | Up to N nodes and M caches per cluster | Not stated; a `/metrics` scrape took 18 ms with 100 caches (ADR-0016) |
-| Resource use | Memory per node within the sizing formula | `docs/configuration.md:351-376` |
+| Resource use | Memory per node within the sizing formula | `docs/configuration.md:356-381` |
 
 **Intent:**
 
@@ -117,13 +117,13 @@ are documented today (Inferred – confirm which need a runbook):
 | Procedure | Documented in |
 |-----------|---------------|
 | Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md:43-48` |
-| Rotate the ignite user's password | `docs/configuration.md:261-286` |
-| Rotate certificates | `docs/configuration.md:287-317` |
+| Rotate the ignite user's password | `docs/configuration.md:266-291` |
+| Rotate certificates | `docs/configuration.md:292-322` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
-| Take, copy and restore snapshots | `docs/configuration.md:236-240` |
-| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:89-139` |
-| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:145-149` |
-| Size memory and volumes | `docs/configuration.md:351-376`, chart `values.yaml` |
+| Take, copy and restore snapshots | `docs/configuration.md:239-243` |
+| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:94-144` |
+| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:150-154` |
+| Size memory and volumes | `docs/configuration.md:356-381`, chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
 
@@ -144,11 +144,11 @@ test be required for every pull request?
 Found in the code and docs (Inferred – confirm each is accepted):
 
 - H2 1.4.197 CVEs, accepted until 2027-05-01 (`.trivyignore:3-7`).
-- REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:123-124`).
+- REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:126-127`).
   Resolved by Ignite 2.19, which moves REST to Jetty 12.1 (`docs/upgrading.md`, Moving to Apache Ignite 2.19.0).
 - The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:130-134`).
 - The obsolete blocking client members block for up to about 90 s while the cluster is unreachable, until their
-  removal in the next major version (`docs/client.md:52-57`).
+  removal in the next major version (`docs/client.md:54-59`).
 - In-memory clusters lose the data of departed nodes when lost partitions are reset (ADR-0014).
 
 **Intent:**

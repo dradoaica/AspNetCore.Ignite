@@ -127,7 +127,8 @@ internal sealed class RebalanceTracker(ILogger logger, TimeSpan maxWait, TimePro
             var now = timeProvider.GetUtcNow();
             if (runningSince is not { } running)
             {
-                return IsRebalancing(now);
+                // a probe that overlaps a restart (Reset): the next run has yet to catch up
+                return true;
             }
 
             if (!inBaseline)
