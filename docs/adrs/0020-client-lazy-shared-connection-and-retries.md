@@ -112,6 +112,11 @@ decision-record gate binds from `main` onward): the retry helper, the deprecatio
 keys on 2026-11-30 (independent of the Apache Ignite version), the end of the retries on `Dispose` on 2026-12-05, the
 single endpoints value on 2026-12-23.
 
+Documented in 2.19.0 (Tier 4): with SSL, the client checks the revocation of the server certificate by default
+(`IgniteClientOptions.SslCheckCertificateRevocation`), so it refuses a certificate of a private CA that publishes no
+revocation list, even where the machine trusts that CA, with an error that does not name the cause. `docs/client.md` now
+says that such a CA needs the setting to be `false`.
+
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D20; Risks, 18)

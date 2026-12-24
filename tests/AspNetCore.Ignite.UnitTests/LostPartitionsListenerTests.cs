@@ -25,7 +25,7 @@ public sealed class LostPartitionsListenerTests
         // one event per lost partition
         for (var i = 0; i < 3; i++)
         {
-            Lose(listener, "c");
+            Lose(cluster, listener, "c");
         }
 
         Assert.Empty(cluster.Calls);
@@ -44,7 +44,7 @@ public sealed class LostPartitionsListenerTests
         FakeTimeProvider time = new();
         using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, true, true, time);
 
-        Lose(listener, "c");
+        Lose(cluster, listener, "c");
         time.Advance(Debounce);
         listener.OnTopologyChanged();
         time.Advance(Debounce);
@@ -62,7 +62,7 @@ public sealed class LostPartitionsListenerTests
         FakeTimeProvider time = new();
         using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, true, true, time);
 
-        Lose(listener, "c");
+        Lose(cluster, listener, "c");
         time.Advance(Debounce);
         // the oldest node left before it reset them
         cluster.LocalIsOldest = true;
@@ -82,11 +82,11 @@ public sealed class LostPartitionsListenerTests
         FakeTimeProvider time = new();
         using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, true, true, time);
 
-        Lose(listener, "c");
-        Lose(listener, "d");
+        Lose(cluster, listener, "c");
+        Lose(cluster, listener, "d");
         time.Advance(Debounce);
         // the oldest node reset c before it left
-        cluster.WithoutLostPartitions.Add("c");
+        cluster.Lost.Remove("c");
         cluster.LocalIsOldest = true;
         listener.OnTopologyChanged();
         time.Advance(Debounce);
@@ -108,11 +108,11 @@ public sealed class LostPartitionsListenerTests
         using var logger = new LoggerConfiguration().WriteTo.Sink(sink).CreateLogger();
         using LostPartitionsListener listener = new(cluster.Ignite, logger, true, true, time);
 
-        Lose(listener, "c");
-        Lose(listener, "c");
+        Lose(cluster, listener, "c");
+        Lose(cluster, listener, "c");
         time.Advance(Debounce);
         // the oldest node resets nothing for this node to see: the cache loses partitions again
-        Lose(listener, "c");
+        Lose(cluster, listener, "c");
         time.Advance(Debounce);
 
         Assert.Equal(2, sink.Events.Count(evt => evt.Level == LogEventLevel.Error));
@@ -128,7 +128,7 @@ public sealed class LostPartitionsListenerTests
         FakeTimeProvider time = new();
         using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, true, true, time);
 
-        Lose(listener, "c");
+        Lose(cluster, listener, "c");
         time.Advance(Debounce);
         // no node that owns them is online: retried when a node joins
         Assert.Equal(["ResetLostPartitions c (failed)",], cluster.Calls);
@@ -139,6 +139,46 @@ public sealed class LostPartitionsListenerTests
 
         // the baseline is left as is: the departed nodes return with their data
         Assert.Equal(["ResetLostPartitions c (failed)", "ResetLostPartitions c",], cluster.Calls);
+    }
+
+    /// <summary>
+    ///     The listener gets no event for the partitions lost before it listens, e.g., when the first node of a
+    ///     persistent cluster that is back activates it alone (ACTIVATION_MIN_SERVER_NODES).
+    /// </summary>
+    [Fact]
+    public void LossesWithoutAnEvent_AreResetOnceANodeThatOwnsThemReturns()
+    {
+        FakeCluster cluster = new()
+        {
+            Lost = ["c",],
+            ResetFailures = 1,
+        };
+        FakeTimeProvider time = new();
+        using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, true, true, time);
+
+        time.Advance(Debounce);
+        Assert.Equal(["ResetLostPartitions c (failed)",], cluster.Calls);
+        listener.OnTopologyChanged();
+        time.Advance(Debounce);
+
+        Assert.Equal(["ResetLostPartitions c (failed)", "ResetLostPartitions c",], cluster.Calls);
+    }
+
+    [Fact]
+    public void AnInactiveCluster_IsNotReset()
+    {
+        FakeCluster cluster = new()
+        {
+            Active = false,
+            Lost = ["c",],
+        };
+        FakeTimeProvider time = new();
+        using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, true, true, time);
+
+        listener.OnTopologyChanged();
+        time.Advance(Debounce);
+
+        Assert.Empty(cluster.Calls);
     }
 
     [Fact]
@@ -152,7 +192,7 @@ public sealed class LostPartitionsListenerTests
         FakeTimeProvider time = new();
         using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, true, false, time);
 
-        Lose(listener, "c");
+        Lose(cluster, listener, "c");
         time.Advance(Debounce);
 
         Assert.Equal(
@@ -171,8 +211,8 @@ public sealed class LostPartitionsListenerTests
         FakeTimeProvider time = new();
         using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, true, true, time);
 
-        Lose(listener, "c");
-        Lose(listener, "d");
+        Lose(cluster, listener, "c");
+        Lose(cluster, listener, "d");
         cluster.CacheNames.Remove("c");
         time.Advance(Debounce);
 
@@ -189,7 +229,7 @@ public sealed class LostPartitionsListenerTests
         FakeTimeProvider time = new();
         using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, true, true, time);
 
-        Lose(listener, "c");
+        Lose(cluster, listener, "c");
         time.Advance(Debounce);
         Assert.Empty(cluster.Calls);
 
@@ -214,12 +254,12 @@ public sealed class LostPartitionsListenerTests
         };
         FakeTimeProvider time = new();
         using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, true, true, time);
-        Lose(listener, "c");
+        Lose(cluster, listener, "c");
         var first = Task.Run(listener.OnBatchEnded);
         await FakeNodeLauncher.Eventually(() => Volatile.Read(ref resets) == 1);
 
         // the cache loses partitions again while the first reset runs: that batch does not reset at the same time
-        Lose(listener, "c");
+        Lose(cluster, listener, "c");
         // it returns at once rather than waiting for the first reset
         await Task.Run(listener.OnBatchEnded).WaitAsync(timeout);
         Assert.Equal(1, Volatile.Read(ref resets));
@@ -237,15 +277,18 @@ public sealed class LostPartitionsListenerTests
         FakeTimeProvider time = new();
         using LostPartitionsListener listener = new(cluster.Ignite, Logger.None, false, false, time);
 
-        Lose(listener, "c");
+        Lose(cluster, listener, "c");
         listener.OnTopologyChanged();
         time.Advance(Debounce);
 
         Assert.Empty(cluster.Calls);
     }
 
-    private static void Lose(LostPartitionsListener listener, string cacheName) =>
+    private static void Lose(FakeCluster cluster, LostPartitionsListener listener, string cacheName)
+    {
+        cluster.Lost.Add(cacheName);
         listener.OnPartitionLost(cacheName, "NODE_LEFT", ["10.0.0.2",], ["ignite-1",]);
+    }
 
     /// <summary>The cluster of the listener's node (n1), recording the changes made to it.</summary>
     private sealed class FakeCluster
@@ -254,6 +297,7 @@ public sealed class LostPartitionsListenerTests
         {
             var cluster = Fake.Of<ICluster>((name, args) => name switch
                 {
+                    nameof(ICluster.IsActive) => Active,
                     nameof(ICluster.ForServers) => Group(Online),
                     nameof(ICluster.GetBaselineTopology) => Baseline.Select(id => Fake.Of<IBaselineNode>((_, _) => id))
                         .ToList(),
@@ -278,7 +322,8 @@ public sealed class LostPartitionsListenerTests
         public IIgnite Ignite { get; }
         public List<string> Calls { get; } = [];
         public bool LocalIsOldest { get; set; } = true;
-        public HashSet<string> WithoutLostPartitions { get; } = [];
+        public bool Active { get; init; } = true;
+        public HashSet<string> Lost { get; init; } = [];
         public string[] Baseline { get; init; } = ["n1",];
         public string[] Online { get; init; } = ["n1",];
         public int ResetFailures { get; set; }
@@ -307,8 +352,10 @@ public sealed class LostPartitionsListenerTests
             name switch
             {
                 nameof(ICache<,>.GetLostPartitions) => CountFailures-- > 0
-                    ? throw new IgniteException("Topology changed") : WithoutLostPartitions.Contains(cacheName)
-                        ? new List<int>() : [0,],
+                    ? throw new IgniteException("Topology changed") : Lost.Contains(cacheName) ? new List<int>
+                    {
+                        0,
+                    } : [],
                 _ => throw new NotSupportedException(name),
             }
         );
@@ -321,9 +368,10 @@ public sealed class LostPartitionsListenerTests
 
         private object? Reset(string caches)
         {
-            BeforeReset();
             if (ResetFailures-- <= 0)
             {
+                Lost.ExceptWith(caches.Split(','));
+                BeforeReset();
                 return Record($"ResetLostPartitions {caches}");
             }
 

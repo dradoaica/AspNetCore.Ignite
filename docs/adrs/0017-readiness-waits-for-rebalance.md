@@ -44,6 +44,10 @@ keeps every partition's copies, and the cap keeps a node from being unready fore
 * Bad, because every start is ready no sooner than 10 seconds after the node is first seen in the baseline, even with
   nothing to rebalance
 * Bad, because the catch-up is advanced by readiness reads, so it depends on probes or the `node_ready` gauge being read
+* Neutral, because readiness does not read the cluster's state again once the node runs
+  (`IgniteServerRunner.CheckReady`): a node stays ready when its cluster is deactivated later (e.g., with
+  `control.sh --set-state INACTIVE`), which `ignite_cluster_active` and the `IgniteClusterInactive` alert of
+  `docs/kubernetes.md` report
 
 ### Confirmation
 
@@ -63,6 +67,10 @@ acceptance remains the maintainer's.
 Also fixed within this decision (Tier 3): a probe that found the node running just before it restarted, and asked the
 tracker just after `RebalanceTracker.Reset`, was told that the node held its data. Before a node runs, it now always
 counts as catching up. Implemented in 2.19.0, authorized by the maintainer on 2026-12-23 before acceptance.
+
+Corrected in 2.19.0 (Tier 4, texts): `docs/configuration.md` (Management), the health check's answer
+(`IgniteNodeHealthCheck`) and the description of `ignite_node_ready` said that a ready node's cluster is active. They
+now say that it was activated.
 
 ## Sources
 

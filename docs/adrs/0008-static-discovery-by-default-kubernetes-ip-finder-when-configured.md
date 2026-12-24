@@ -23,8 +23,10 @@ Nodes must find each other. Without settings, a node is its own static discovery
 finder reads the endpoints of a headless Service (`IgniteServerSettings.UsesKubernetesDiscovery`,
 `IgniteConfigurationFactory.ApplyDiscovery`, `discoverySpi` in `src/AspNetCore.IgniteServer/config/spring-config.xml`).
 Settings that would fall back to multicast are refused (`IgniteServerSettings.ValidateCluster`). A `-ConfigFile` may
-configure the discovery itself, so with one, the resulting configuration is checked instead
-(`IgniteConfigurationFactory.ApplyDiscovery`); a file that names a multicast IP finder is accepted.
+configure the discovery itself, but its `ipFinder` is used only with `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` and no
+`CLUSTER_ENDPOINTS`: the resulting configuration is then checked instead (`IgniteConfigurationFactory.ApplyDiscovery`),
+and a multicast IP finder is accepted. Otherwise the endpoints of the settings replace it: `CLUSTER_ENDPOINTS`, or, with
+a warning, the node's own address (Usage in `docs/configuration.md`).
 
 This record documents a decision the code already embodies (existing-system map, D8); accepting it
 makes it binding.
@@ -46,21 +48,34 @@ pods, so it is refused.
 * Good, because works outside Kubernetes with no API access
 * Good, because misconfigured Kubernetes discovery fails at start, not silently
 * Bad, because pods without the Kubernetes settings form one-node clusters (`docs/kubernetes.md`)
+* Bad, because nodes that share a `-ConfigFile` with an `ipFinder`, but keep the default
+  `USE_TCP_DISCOVERY_STATIC_IP_FINDER=true`, form one-node clusters too: the server warns, but starts
 * Bad, because Kubernetes discovery needs a Role to read endpoints, an API that Kubernetes deprecates (Endpoints API in
   `docs/kubernetes.md`)
 
 ### Confirmation
 
 Settings and configuration factory unit tests (among them
-`IgniteConfigurationFactoryTests.AConfigurationFileWithoutDiscovery_IsRefused_WhenNothingElseConfiguresIt`); the chart
-job runs a two-node cluster with Kubernetes discovery in kind (job `chart` of `.github/workflows/tests.yml`).
+`IgniteConfigurationFactoryTests.AConfigurationFileWithoutDiscovery_IsRefused_WhenNothingElseConfiguresIt` and
+`IgniteConfigurationFactoryTests.ConfigurationFile_Discovery_WithTheDefaultStaticDiscovery`); the chart job runs a
+two-node cluster with Kubernetes discovery in kind (job `chart` of `.github/workflows/tests.yml`).
 
 ## More Information
 
-Fixed within this decision (Tier 3): with `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`, a `-ConfigFile` without a
-discovery was accepted, and the node failed in Java or fell back to multicast, which finds no other pods. It is now
-refused before the JVM starts. Implemented in 2.19.0, authorized by the maintainer on 2026-12-23 before acceptance,
-which remains the maintainer's (the decision-record gate binds from `main` onward).
+Fixed within this decision (Tier 3):
+
+* With `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`, a `-ConfigFile` without a discovery was accepted, and the node failed
+  in Java or fell back to multicast, which finds no other pods. It is now refused before the JVM starts.
+* The node's own address replaced the `ipFinder` of a `-ConfigFile` without a word: two nodes with a file that named
+  both ran as two active clusters of one node each, so their data diverged. A warning now names the settings that use
+  the file's finder or other nodes (`IgniteConfigurationFactory.ApplyDiscovery`). Keeping the file's finder instead
+  would change the documented precedence of the settings over the file (Tier 1).
+* The node's own endpoint was the machine's address and `SPI_PORT` or 47500, also when a `-ConfigFile` bound the
+  discovery elsewhere (`localPort` or `localAddress` of its `discoverySpi`, or `localhost`): the node looked for itself
+  where it did not listen, and never started. The endpoint is now the address and port it binds.
+
+Implemented in 2.19.0, authorized by the maintainer on 2026-12-23 (the first) and 2026-12-24 (the others) before
+acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 Open: the Kubernetes IP finder reads the Endpoints API, which Kubernetes deprecates; to revisit with Ignite upgrades
 (Endpoints API in `docs/kubernetes.md`; existing-system map, Risk 8).

@@ -59,6 +59,8 @@ with one default, as the chart already did, leaving the history one setting away
 * Bad, because outside the chart, secure deployment depends on operators heeding warnings
 * Bad, because deployments that read `SYS.SQL_QUERIES_HISTORY` must now set `SQL_QUERY_HISTORY_SIZE`: a changed default
   of the configuration contract (ADR-0006), listed in `docs/upgrading.md` and the release's change record
+* Neutral, because Ignite's update check stays on: each node asks `https://ignite.apache.org/latest` for the newest
+  version at its start (sending only its own) and every hour
 * Neutral, because the chart always passes the setting, an empty `sqlQueryHistorySize` as `SQL_QUERY_HISTORY_SIZE=""`,
   which the server reads as unset: the chart's empty value keeps meaning Ignite's default (1000), as it documents
 
@@ -85,12 +87,15 @@ Implemented in 2.19.0, authorized by the maintainer before acceptance, which rem
 decision-record gate binds from `main` onward): the SQL history default on 2026-11-30 (independent of the Apache Ignite
 version), the warnings on 2026-12-23.
 
+Documented in 2.19.0 (Tier 4): the update check, and `EXTRA_JVM_OPTS=-DIGNITE_UPDATE_NOTIFIER=false`, which turns it
+off, as a cluster without internet access may want (Network security in `docs/configuration.md`).
+
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D19; Risks, 12)
 - `docs/initial-product-specs/product-intent.md` (section 8)
 - `docs/upgrading.md` (Security and defaults)
-- `docs/configuration.md` (Authentication)
+- `docs/configuration.md` (Authentication; Network security)
 - `src/AspNetCore.IgniteServer/IgniteServerSettings.cs`
 - `src/AspNetCore.IgniteServer/IgniteServerHostedService.cs`
 - `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs`

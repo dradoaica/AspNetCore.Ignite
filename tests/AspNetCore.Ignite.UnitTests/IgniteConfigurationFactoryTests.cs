@@ -563,4 +563,58 @@ public sealed class IgniteConfigurationFactoryTests
             File.Delete(file);
         }
     }
+
+    /// <summary>
+    ///     With the default settings, the node is its own static endpoint: where a -ConfigFile binds it, and with a
+    ///     warning when that replaces an ipFinder of the file.
+    /// </summary>
+    [Theory]
+    [InlineData(
+        "<igniteConfiguration><discoverySpi type='TcpDiscoverySpi' localPort='48500' /></igniteConfiguration>",
+        LocalAddress.Value + ":48500",
+        false
+    )]
+    [InlineData(
+        "<igniteConfiguration><discoverySpi type='TcpDiscoverySpi' localAddress='127.0.0.1' /></igniteConfiguration>",
+        "127.0.0.1:47500",
+        false
+    )]
+    [InlineData("<igniteConfiguration localhost='127.0.0.1' />", "127.0.0.1:47500", false)]
+    [InlineData("<igniteConfiguration localhost='0.0.0.0' />", LocalAddress.Value + ":47500", false)]
+    [InlineData(
+        "<igniteConfiguration><discoverySpi type='TcpDiscoverySpi'><ipFinder type='TcpDiscoveryStaticIpFinder'>" +
+        "<endpoints><string>a:47500</string><string>b:47500</string></endpoints></ipFinder></discoverySpi>" +
+        "</igniteConfiguration>",
+        LocalAddress.Value + ":47500",
+        true
+    )]
+    public void ConfigurationFile_Discovery_WithTheDefaultStaticDiscovery(string xml, string endpoint, bool warned)
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, xml);
+            CollectingSink logs = new();
+            using var logger = logs.CreateLogger();
+
+            var spi = Assert.IsType<TcpDiscoverySpi>(
+                IgniteConfigurationFactory.Create(
+                        new IgniteServerSettings
+                        {
+                            ConfigFile = file,
+                        },
+                        logger,
+                        LocalAddress.Resolve
+                    )
+                    .DiscoverySpi
+            );
+
+            Assert.Equal([endpoint,], Assert.IsType<TcpDiscoveryStaticIpFinder>(spi.IpFinder).Endpoints);
+            Assert.Equal(warned, logs.Logged("ipFinder"));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
 }

@@ -166,9 +166,7 @@ internal sealed partial class IgniteServerSettings
             if (indexes.Count > 0)
             {
                 return indexes.OrderBy(index => int.TryParse(index, out var number) ? number : int.MaxValue)
-                    .Select(index => provider.TryGet($"{key}:{index}", out var item) ? item?.Trim() : null)
-                    .Where(item => !string.IsNullOrEmpty(item))
-                    .Select(item => item!)
+                    .SelectMany(index => SplitList(provider.TryGet($"{key}:{index}", out var item) ? item : null))
                     .ToList();
             }
 
@@ -294,11 +292,8 @@ internal sealed partial class IgniteServerSettings
                                        ReadFile(SpringExtraPropertiesFile),
     };
 
-    private static List<string> SplitList(string value) => value.Split(
-            ',',
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
-        )
-        .ToList();
+    private static List<string> SplitList(string? value) =>
+        [.. (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),];
 
     private static string ReadFile(string? path) => string.IsNullOrWhiteSpace(path) ? "" : File.ReadAllText(path);
 

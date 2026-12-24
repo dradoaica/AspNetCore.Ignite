@@ -183,7 +183,8 @@ internal sealed class IgniteServerRunner : IDisposable
     }
 
     /// <summary>
-    ///     True while the node is running and its cluster is active. With READY_WHEN_REBALANCED, the node must also have
+    ///     True from the activation of the cluster until the node stops. A later deactivation of the cluster is not
+    ///     read here (the metric ignite_cluster_active shows it). With READY_WHEN_REBALANCED, the node must also have
     ///     caught up after its start (received its partitions).
     ///     <para>
     ///         A method, not a property, because each call also advances that catch-up (
@@ -608,7 +609,9 @@ internal sealed class IgniteServerRunner : IDisposable
         /// </summary>
         Activating,
 
-        /// <summary>The cluster is active. The node is ready once it has caught up after its start (RebalanceTracker).</summary>
+        /// <summary>
+        ///     The cluster was activated. The node is ready once it has caught up after its start (RebalanceTracker).
+        /// </summary>
         Running,
 
         /// <summary>A restart stops the node. Once it has stopped, Run starts it again.</summary>

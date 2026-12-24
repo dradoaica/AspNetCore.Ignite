@@ -1,11 +1,9 @@
 using AspNetCore.IgniteServer;
 using AspNetCore.IgniteServer.Utils;
 using Microsoft.Extensions.Hosting;
-using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using System.Diagnostics;
-using System.Globalization;
 using Xunit;
 
 namespace AspNetCore.Ignite.UnitTests;
@@ -254,10 +252,12 @@ public sealed class IgniteServerHostedServiceTests
     {
         settings.EnableAuthentication = authentication;
         settings.ClusterEndpoints = ["127.0.0.1:47500",];
-        WarningSink sink = new();
-        using var logger = new LoggerConfiguration().WriteTo.Sink(sink).CreateLogger();
+        CollectingSink logs = new();
+        using var logger = logs.CreateLogger();
         using IgniteServerHostedService service = new(settings, logger, lifetime, nodeState, launcher, exit);
-        return sink.Warnings;
+        return logs.Events.Where(logEvent => logEvent.Level == LogEventLevel.Warning)
+            .Select(logEvent => logEvent.RenderMessage())
+            .ToList();
     }
 
     private IgniteServerHostedService CreateService(int gracefulStopTimeoutInSeconds = 1) => new(
@@ -281,19 +281,6 @@ public sealed class IgniteServerHostedServiceTests
         await service.StartAsync(CancellationToken.None);
         await FakeNodeLauncher.Eventually(() => nodeState.IsStarted);
         return service;
-    }
-
-    private sealed class WarningSink : ILogEventSink
-    {
-        public List<string> Warnings { get; } = [];
-
-        public void Emit(LogEvent logEvent)
-        {
-            if (logEvent.Level == LogEventLevel.Warning)
-            {
-                Warnings.Add(logEvent.RenderMessage(CultureInfo.InvariantCulture));
-            }
-        }
     }
 
     private sealed class FakeLifetime : IHostApplicationLifetime

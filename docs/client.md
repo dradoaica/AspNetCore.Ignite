@@ -47,7 +47,8 @@ fails when the options are first read, with the setting named:
 - `SslSkipServerCertificateValidation` (setting `ASPNETCORE_IGNITE_SSL_SKIP_SERVER_CERTIFICATE_VALIDATION`, default
   `false`): Skips server certificate validation (insecure, testing only).
 - `SslCheckCertificateRevocation` (setting `ASPNETCORE_IGNITE_SSL_CHECK_CERTIFICATE_REVOCATION`, default `true`): Checks
-  the revocation of the server certificate.
+  the revocation of the server certificate. Set it to `false` for a certificate of a private CA that publishes no
+  revocation list: the check fails then, and the connection with it, even where the machine trusts the CA.
 - `EnableClusterDiscovery` (setting `ASPNETCORE_IGNITE_ENABLE_CLUSTER_DISCOVERY`, default `true`): Connects to the other
   server nodes too (partition awareness): turn it off when their addresses are not reachable.
 - `RetryLimit`, `SocketTimeout` (default `5`, `30 s`): Thin client retries of read operations and socket timeout.

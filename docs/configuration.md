@@ -30,6 +30,9 @@ setting with a default replaces what the file sets for the same property; set th
 (the default data region), `ENABLE_OFF_HEAP_METRICS`, the `METRICS_*` frequencies, `SQL_QUERY_HISTORY_SIZE` (empty keeps
 the file's value), `ENABLE_AUTHENTICATION` (on by default; it only ever turns authentication, and with it persistence,
 on), `PEER_ASSEMBLY_LOADING`, `USE_SSL` (when on), and the static discovery (unless the node uses Kubernetes discovery).
+An `ipFinder` in the file is used only with `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` and no `CLUSTER_ENDPOINTS`: by
+default, the node uses its own address instead, so nodes that share the file do not find each other, and the server
+warns about it. The discovery port and address the file sets stay (`localPort`, `localAddress`, `localhost`).
 The settings that apply only when set (e.g., the timeouts and thread pools below) leave the file's value. The JVM
 options and event types the server needs stay even when the file sets `jvmOptions` or `includedEventTypes`: the
 `--add-opens` options of Java 17, `-Xrs`, and the discovery and rebalancing events, which readiness and the reset of
@@ -47,6 +50,10 @@ from the WAL on the next start). The cluster's last server node deactivates the 
 next start activates it again); to stop several nodes at once (e.g., `helm uninstall`), deactivate the cluster first
 (`control.sh --set-state INACTIVE --yes`).
 
+Docker kills a container that has not stopped within a limit of its own, 10 seconds at most by default: too short for a
+node that waits for those copies. For a cluster on Docker, set it above `SHUTDOWN_TIMEOUT_IN_SECONDS`, with
+`docker run --stop-timeout` or `stop_grace_period` in Compose.
+
 ### Exit codes
 
 | Exit code | Meaning                                                                                                            |
@@ -54,11 +61,13 @@ next start activates it again); to stop several nodes at once (e.g., `helm unins
 | `0`       | Stopped gracefully (SIGTERM/CTRL+C).                                                                               |
 | `1`       | Invalid arguments or settings, failed start, or the Ignite node stopped unexpectedly.                              |
 | `2`       | Stopped, but not within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, or its stop failed: the node stopped with the process. |
+| `3`       | The JVM ran out of memory, usually of heap: raise `DEFAULT_ON_HEAP_MEMORY`.                                        |
 | `130`     | Ignite halted the JVM, and so the process, on a critical failure (e.g., a full data region).                       |
 
-A password that cannot be applied (see [Authentication](#authentication)) is a failed start. Exit code `130` comes from
-Ignite itself: its failure handler halts the JVM on a critical error (e.g., `IgniteOutOfMemoryException` of a data
-region), which ends the process before the server can set its own code.
+A password that cannot be applied (see [Authentication](#authentication)) is a failed start. The exit codes `3` and
+`130` end the process before the server can set its own code: `3` comes from the JVM (`ExitOnOutOfMemoryError`), `130`
+from Ignite, whose failure handler halts the JVM on a critical error (e.g., `IgniteOutOfMemoryException` of a data
+region).
 
 ## Settings
 
@@ -72,9 +81,9 @@ unless its description says otherwise.
 - `DEFAULT_ON_HEAP_MEMORY` / `DEFAULT_OFF_HEAP_MEMORY` (option `-OnHeap` / `-OffHeap`, default `1024` / `2048`): Memory
   (MB), see [Configuring Memory](#configuring-memory).
 - `SPI_PORT` (option `-SpiPort`, default _(Ignite default)_): Discovery port.
-- `CLUSTER_ENDPOINTS` (option `-Cluster`, default _(empty)_): Static discovery endpoints: comma-separated, or
-  `CLUSTER_ENDPOINTS__0`, `CLUSTER_ENDPOINTS__1`, ... The list of the source of the highest priority replaces the
-  others (e.g., `-Cluster` the whole list of the environment), as for `SQL_SCHEMAS`.
+- `CLUSTER_ENDPOINTS` (option `-Cluster`, default _(empty)_): Static discovery endpoints: comma-separated, in several
+  `-Cluster` options, or in `CLUSTER_ENDPOINTS__0`, `CLUSTER_ENDPOINTS__1`, ... The list of the source of the highest
+  priority replaces the others (e.g., `-Cluster` the whole list of the environment), as for `SQL_SCHEMAS`.
 - `USE_TCP_DISCOVERY_STATIC_IP_FINDER` (default `true`): Use the local address (and `SPI_PORT`) as the static discovery
   endpoint when no cluster endpoints are given. Set it to `false` for Kubernetes discovery (with neither
   `CLUSTER_ENDPOINTS` nor `SPI_PORT`), which needs `K8S_NAMESPACE` and `K8S_SERVICE_NAME`. With `false`, the server
@@ -103,7 +112,9 @@ unless its description says otherwise.
   another node left) do not make it unready.
 - `AUTO_RESET_LOST_PARTITIONS` (default `true`): Reset lost partitions automatically so caches stay usable: an in-memory
   cluster first drops the departed nodes from the baseline (**the lost data is not recovered**); a persistent one resets
-  them once a node that owns them returns, with its data. Data loss is always logged as an error.
+  them once a node that owns them returns, with the data its disk still has. This includes the partitions that were lost
+  when the cluster was activated, before all its nodes were back. A loss while the node runs is logged as an error,
+  whatever this setting.
 
 ### Spring configuration, SQL, REST and code loading
 
@@ -158,7 +169,7 @@ unless its description says otherwise.
 - `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` (default `20`): Time the node may take to stop gracefully; less than
   `SHUTDOWN_TIMEOUT_IN_SECONDS`.
 - `SHUTDOWN_TIMEOUT_IN_SECONDS` (default `30`): Time the whole stop may take; keep it below the pod's
-  `terminationGracePeriodSeconds`.
+  `terminationGracePeriodSeconds`, or Docker's stop limit ([Usage](#usage)).
 - `MANAGEMENT_ENABLED` / `MANAGEMENT_PORT` (default `true` / `9464`): Health and metrics endpoints (see
   [Management](#management-health-and-metrics)).
 - `ENABLE_OFF_HEAP_METRICS` (default `true`): Data region metrics.
@@ -168,7 +179,8 @@ unless its description says otherwise.
   expire time and the update frequency must be positive.
 - `OTEL_EXPORTER_OTLP_ENDPOINT` (default _(empty)_): With the management endpoints (`MANAGEMENT_ENABLED`), pushes the
   instruments of `/metrics` (meter `Ignite`, e.g., `node_ready`) to an OpenTelemetry collector too, as the other
-  `OTEL_*` settings say (e.g., `OTEL_EXPORTER_OTLP_PROTOCOL`; service name `aspnetcore-ignite-server` by default).
+  `OTEL_*` settings say (e.g., `OTEL_EXPORTER_OTLP_PROTOCOL`, or `OTEL_SERVICE_NAME`, by default
+  `aspnetcore-ignite-server`).
 
 ### JVM, timeouts, thread pools and storage paths
 
@@ -204,10 +216,11 @@ With `MANAGEMENT_ENABLED` (the default), the server listens on `MANAGEMENT_PORT`
 
 - `/health/liveness`: `200` while the process runs (liveness probe).
 - `/health/startup`: `200` once the node runs, also while it waits for activation (startup probe).
-- `/health/readiness`: `200` when the node is running, its cluster is active and, after its start, it holds its data
-  (`READY_WHEN_REBALANCED`); `503` while starting, waiting for activation, joining the baseline, receiving its data,
-  restarting or stopping (readiness probe). Later rebalances do not make a ready node unready, so the cluster stays
-  reachable while it rebalances.
+- `/health/readiness`: `200` when the node is running, its cluster was activated and, after its start, it holds its
+  data (`READY_WHEN_REBALANCED`); `503` while starting, waiting for activation, joining the baseline, receiving its
+  data, restarting or stopping (readiness probe). Later rebalances do not make a ready node unready, so the cluster
+  stays reachable while it rebalances. Neither does a later deactivation of the cluster: `ignite_cluster_active` shows
+  it.
 - `/metrics`: Prometheus metrics: `ignite_node_*` (heap, CPU, threads, jobs, traffic), `ignite_cluster_*` (active,
   server and baseline nodes, lost partitions), `ignite_data_region_*` (off-heap, RAM, checkpoint buffer, dirty pages,
   fill factor, evictions; by `region`), `ignite_cache_local_entries`, `ignite_cache_lost_partitions` and
@@ -247,7 +260,8 @@ node).
 Logs go to the console (Serilog, `serilog.config.json`, level `Information`); the Docker image writes them as JSON
 lines (`RenderedCompactJsonFormatter`). Other sinks can be added with the usual Serilog settings, e.g., a file:
 `Serilog__WriteTo__1__Name=File`, `Serilog__WriteTo__1__Args__path=/app/work/logs/log-.log`,
-`Serilog__WriteTo__1__Args__rollingInterval=Day`.
+`Serilog__WriteTo__1__Args__rollingInterval=Day`. Unhealthy probes are not logged, as every node is unhealthy until it
+is ready: `ignite_node_ready` shows the state.
 
 ### Network security
 
@@ -262,6 +276,10 @@ warns when one is on.
 The node attributes, which every node and client sees, contain no environment variables or Java system properties
 (Ignite's `includeProperties` is empty), so secrets passed as environment variables (`IGNITE_USER_PASSWORD`,
 `SSL_*_PASSWORD`) stay on the node; attributes of your own go in `userAttributes` (`SPRING_EXTRA_PROPERTIES_FILE`).
+
+Each node asks `https://ignite.apache.org/latest` for the newest Ignite version, at its start (sending only its own
+version) and every hour. `EXTRA_JVM_OPTS=-DIGNITE_UPDATE_NOTIFIER=false` turns this off, e.g., in a cluster without
+internet access.
 
 ### Authentication
 
@@ -343,9 +361,9 @@ cluster records the topology information, which is used when the cluster is resu
 
 The server does this automatically: an inactive persistent cluster, a new one or one that was stopped completely (its
 last server node deactivates it when it stops), is activated once `ACTIVATION_MIN_SERVER_NODES` server nodes have
-joined (set it to the cluster size), while a resumed cluster that is already active is left as is. The last server node
-of a cluster that restarts (e.g., for renewed SSL files) activates it again at once, whatever the number of server
-nodes.
+joined (set it to the cluster size: with a lower one, the partitions that only the missing nodes hold are lost until
+those are back), while a resumed cluster that is already active is left as is. The last server node of a cluster that
+restarts (e.g., for renewed SSL files) activates it again at once, whatever the number of server nodes.
 Afterward, baseline auto-adjust (`BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS`) keeps the baseline in sync with the
 topology, 5 minutes after it changed by default: a node that restarts within that time keeps its place in the baseline
 and its data, which is otherwise moved to the other nodes (and back once the node returns).

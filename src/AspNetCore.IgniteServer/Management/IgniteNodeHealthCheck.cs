@@ -5,14 +5,14 @@ using System.Threading.Tasks;
 namespace AspNetCore.IgniteServer.Management;
 
 /// <summary>
-///     Ready when the node is running, its cluster is active and it has caught up after its start (not while
+///     Ready when the node is running, its cluster was activated and it has caught up after its start (not while
 ///     starting, receiving its data, restarting or stopping).
 /// </summary>
 internal sealed class IgniteNodeHealthCheck(IgniteNodeState nodeState) : IHealthCheck
 {
     public Task<HealthCheckResult>
         CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) => Task.FromResult(
-        nodeState.CheckReady() ? HealthCheckResult.Healthy("The Ignite node is running and its cluster is active.")
+        nodeState.CheckReady() ? HealthCheckResult.Healthy("The Ignite node is running and its cluster was activated.")
             : new HealthCheckResult(
                 context.Registration.FailureStatus,
                 "The Ignite node is not ready (starting, receiving its data, restarting or stopping)."

@@ -194,6 +194,69 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         );
     }
 
+    [SkippableFact]
+    public async Task PartitionsLostAtTheActivation_AreResetOnceTheirNodeReturns_WithTheirData()
+    {
+        Skip.IfNot(fixture.IsDockerAvailable, "Docker is not available.");
+        await using var network = new NetworkBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await network.CreateAsync();
+        await using var volumeR = new VolumeBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await volumeR.CreateAsync();
+        await using var volumeS = new VolumeBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await volumeS.CreateAsync();
+        const string clusterEndpoints = "ignite-r:47500,ignite-s:47500";
+        List<KeyValuePair<int, int>> entries =
+            [.. Enumerable.Range(0, 1000).Select(i => new KeyValuePair<int, int>(i, i)),];
+        await using (var nodeR = PersistentNode(network, "ignite-r", clusterEndpoints, volumeR)
+                         .WithWaitStrategy(
+                             Wait.ForUnixContainer().UntilMessageIsLogged(ServerLog.WaitingForServerNodes)
+                         )
+                         .Build())
+        await using (var nodeS = PersistentNode(network, "ignite-s", clusterEndpoints, volumeS).Build())
+        {
+            await nodeR.StartAsync();
+            await nodeS.StartAsync();
+            using var igniteClient = IgniteClientFactory.ConnectAsClient(
+                IgniteServerFixture.ClientConfiguration(IgniteServerFixture.GetEndpoint(nodeS))
+            );
+            igniteClient.GetOrCreateCache<int, int>(
+                    new CacheClientConfiguration("durable")
+                    {
+                        Backups = 0,
+                        PartitionLossPolicy = PartitionLossPolicy.ReadWriteSafe,
+                    }
+                )
+                .PutAll(entries);
+        }
+
+        // the first node back activates the cluster alone: it finds the partitions of the other one lost, and gets no
+        // events for them, as it listens only after the activation
+        await using var first = PersistentNode(network, "ignite-r", clusterEndpoints, volumeR)
+            .WithEnvironment("ACTIVATION_MIN_SERVER_NODES", "1")
+            .Build();
+        await first.StartAsync();
+        await TestContainerLogs.WaitForMessageAsync(
+            first,
+            ServerLog.LostPartitionsWaitForOwner,
+            1,
+            TimeSpan.FromSeconds(30)
+        );
+        await using var second = PersistentNode(network, "ignite-s", clusterEndpoints, volumeS).Build();
+        await second.StartAsync();
+
+        await TestContainerLogs.WaitForMessageAsync(
+            first,
+            ServerLog.LostPartitionsResetWithReturnedData,
+            1,
+            TimeSpan.FromSeconds(60)
+        );
+        using var client = IgniteClientFactory.ConnectAsClient(
+            IgniteServerFixture.ClientConfiguration(IgniteServerFixture.GetEndpoint(first))
+        );
+        // a lost partition fails the read of its entries
+        Assert.Equal(entries.Count, client.GetCache<int, int>("durable").GetAll(entries.Select(e => e.Key)).Count);
+    }
+
     private static bool Succeeds(Action action)
     {
         try

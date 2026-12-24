@@ -139,13 +139,16 @@ public sealed class IgniteServerSettingsTests
         Assert.Equal(["ENV",], settings.SqlSchemas);
     }
 
-    [Fact]
-    public void Load_ClusterEndpoints_CommaSeparated() => Assert.Equal(
+    [Theory]
+    [InlineData("CLUSTER_ENDPOINTS")]
+    // -Cluster "a:47500, b:47500"
+    [InlineData("CLUSTER_ENDPOINTS:0")]
+    public void Load_ClusterEndpoints_CommaSeparated(string key) => Assert.Equal(
         ["a:47500", "b:47500",],
         Load(
                 new Dictionary<string, string?>
                 {
-                    ["CLUSTER_ENDPOINTS"] = "a:47500, b:47500",
+                    [key] = "a:47500, b:47500",
                 }
             )
             .ClusterEndpoints

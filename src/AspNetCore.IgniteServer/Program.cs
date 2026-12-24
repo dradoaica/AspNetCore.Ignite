@@ -141,7 +141,9 @@ static IHost BuildWithManagement(IConfiguration configuration, IgniteServerSetti
     {
         builder.Services.AddOpenTelemetry()
             .ConfigureResource(resource =>
-                resource.AddService(configuration["OTEL_SERVICE_NAME"] ?? "aspnetcore-ignite-server")
+                resource.AddService(
+                    configuration["OTEL_SERVICE_NAME"] is { Length: > 0, } name ? name : "aspnetcore-ignite-server"
+                )
             )
             .WithMetrics(metrics => metrics.AddMeter(IgniteNodeMetrics.MeterName).AddOtlpExporter());
     }

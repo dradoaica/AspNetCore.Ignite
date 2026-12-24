@@ -51,7 +51,7 @@ internal sealed class IgniteNodeMetrics : IDisposable
         meter.CreateObservableGauge(
             "node_ready",
             () => nodeState.CheckReady() ? 1 : 0,
-            description: "1 when the node is running, its cluster is active and it has caught up after its start."
+            description: "1 when the node is running, its cluster was activated and it has caught up after its start."
         );
         meter.CreateObservableGauge(
             "node_rebalancing_caches",

@@ -25,7 +25,9 @@ the .NET host handles SIGTERM (`IgniteConfigurationFactory.ReduceSignalUsageJvmO
 `src/AspNetCore.IgniteServer/Program.cs`). The process exits `0` after a graceful stop, `1` after a failure (a password
 that cannot be applied included), `2` when the stop was not graceful (`src/AspNetCore.IgniteServer/ServerExit.cs`). On a
 critical failure (e.g., a full data region), Ignite's own failure handler halts the JVM, and so the process, with exit
-code 130, before the server can set its code (`docs/configuration.md`, Exit codes).
+code 130, before the server can set its code (`docs/configuration.md`, Exit codes). A JVM that runs out of memory (e.g.,
+its heap) ends the process with `3` in the same way (`-XX:+ExitOnOutOfMemoryError` in
+`IgniteConfigurationFactory.CreateDefault`).
 
 This record documents a decision the code already embodies (existing-system map, D12); accepting it
 makes it binding.
@@ -46,7 +48,9 @@ orchestrator what happened.
 
 * Good, because rolling restarts do not drop partitions with backups
 * Good, because operators can tell a clean stop from a failure
-* Bad, because the stop timeouts must be ordered: graceful < shutdown < termination grace period (validated, and refused by the chart)
+* Bad, because the stop timeouts must be ordered: graceful < shutdown < termination grace period (validated, and refused
+  by the chart); outside Kubernetes, the operator has to raise the container runtime's own limit (Usage in
+  `docs/configuration.md`)
 * Bad, because stopping all pods at once needs a deactivation first (`docs/kubernetes.md`), or nodes wait for each other
 
 ### Confirmation
@@ -71,11 +75,19 @@ Fixed within this decision (Tier 3):
 Both were implemented in 2.19.0, authorized by the maintainer on 2026-12-21 before acceptance, which remains the
 maintainer's (the decision-record gate binds from `main` onward).
 
+Documented in 2.19.0 (Tier 4), in `docs/configuration.md`:
+
+* Exit code `3` (Exit codes): an `OutOfMemoryError` of the JVM, whose usual cure is a larger `DEFAULT_ON_HEAP_MEMORY`.
+* Docker's own stop limit (Usage), as the docs named only the pod's `terminationGracePeriodSeconds`. By default, it is
+  shorter than `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`: Docker 29.9 killed a node that was waiting for copies of its
+  partitions after 3 seconds (exit code 137). In a cluster on Docker, `--stop-timeout` (Compose: `stop_grace_period`)
+  has to be above `SHUTDOWN_TIMEOUT_IN_SECONDS`.
+
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D12)
 - `src/AspNetCore.IgniteServer/ServerExit.cs`
 - `src/AspNetCore.IgniteServer/ClusterActivator.cs`
 - `src/AspNetCore.IgniteServer/config/spring-config.xml`
-- `docs/configuration.md` (Exit codes)
+- `docs/configuration.md` (Usage; Exit codes)
 - ADR-0015

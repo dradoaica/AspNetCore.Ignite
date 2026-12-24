@@ -157,7 +157,7 @@ its node, the signals of its start and stop, and its one stop. The states inside
 
 * **Started** (`/health/startup`) once the node has joined the topology, also while its cluster waits for
   `ACTIVATION_MIN_SERVER_NODES`, so that a startup probe does not restart nodes waiting for each other.
-* **Ready** (`/health/readiness`) once the cluster is active and, with `READY_WHEN_REBALANCED`, the node has caught up:
+* **Ready** (`/health/readiness`) once the cluster was activated and, with `READY_WHEN_REBALANCED`, the node caught up:
   it is in the baseline (which the baseline auto-adjust adds it to) and has not rebalanced for 10 seconds
   (`RebalanceTracker`). A rolling restart therefore moves on only once the restarted node holds its data again. The
   catch-up advances when readiness is read (the probe, the `node_ready` gauge), because the baseline is read from
@@ -249,10 +249,11 @@ the first cause: a failure stops the server, and that stop is then not graceful 
   a password another node applied first counts as applied. A password that cannot be applied fails the run, so the
   server stops with exit code `1` rather than serve with another password
   ([ADR-0010](adrs/0010-node-applies-the-user-password-through-its-own-connector.md)).
-* **Lost partitions** (`LostPartitionsListener`): every node logs and remembers the caches that lost partitions; the
-  oldest server node resets them, once per batch of events and again on every topology change. A persistent cluster
-  waits for a node that owns them to return; an in-memory one drops the departed nodes from the baseline first, and that
-  data is gone.
+* **Lost partitions** (`LostPartitionsListener`): every node logs the losses that Ignite reports to it. The oldest
+  server node asks Ignite which partitions are lost, after its start, after each batch of reported losses and after each
+  topology change, and resets them: Ignite reports no losses to a node that was not listening yet, e.g., those found
+  while it activated the cluster. A persistent cluster waits for a node that owns them to return; an in-memory one drops
+  the departed nodes from the baseline first, and that data is gone.
 
 ## Client library
 

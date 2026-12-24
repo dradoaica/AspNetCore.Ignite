@@ -18,8 +18,8 @@ internal sealed class IgniteNodeState
     public IReadOnlyCollection<string> RebalancingCaches => runner?.RebalanceTracker.RebalancingCaches ?? [];
 
     /// <summary>
-    ///     True once the node is running, its cluster is active and it has caught up after its start. Each call advances
-    ///     the catch-up (<see cref="IgniteServerRunner.CheckReady" />).
+    ///     True once the node is running, its cluster was activated and it has caught up after its start. Each call
+    ///     advances the catch-up (<see cref="IgniteServerRunner.CheckReady" />).
     /// </summary>
     public bool CheckReady() => runner?.CheckReady() == true;
 

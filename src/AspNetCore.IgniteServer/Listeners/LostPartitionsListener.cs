@@ -18,9 +18,10 @@ namespace AspNetCore.IgniteServer.Listeners;
 ///         per batch, and the reset runs once at the end of the batch, off the Ignite thread that raised the events.
 ///     </para>
 ///     <para>
-///         Every node remembers the caches that lost partitions, but only the oldest server node resets them. The reset
-///         is tried again whenever a node joins or leaves: a node that owns the partitions may be back, or this node may
-///         have become the oldest one.
+///         Only the oldest server node resets. It asks Ignite which partitions are lost, instead of remembering the
+///         events, because it gets none for the losses before it listens: those found while it activated the cluster
+///         (whose other nodes were not back yet), and those from before it joined. It asks after its start and whenever
+///         a node joins or leaves: a node that owns the partitions may be back, or this node may now be the oldest.
 ///     </para>
 ///     <para>
 ///         Ignite resets partitions only while a baseline node that owns them is online. A persistent cluster therefore
@@ -32,7 +33,8 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
     IDisposable
 {
     private const string ResetWithReturnedData =
-        "The {Partitions} lost partitions of cache {CacheName} were reset, with the data of the nodes that returned.";
+        "The {Partitions} lost partitions of cache {CacheName} were reset, with the data of the nodes that returned: " +
+        "what their disks no longer have is gone.";
 
     private const string ResetWithoutData =
         "The {Partitions} lost partitions of cache {CacheName} were reset; their data is gone.";
@@ -42,9 +44,6 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
     private readonly bool autoReset;
     private readonly IIgnite ignite;
     private readonly ILogger logger;
-
-    // the caches that lost partitions, until they are reset
-    private readonly ConcurrentDictionary<string, byte> lost = new(StringComparer.Ordinal);
     private readonly bool persistent;
 
     // the caches whose loss was logged in the current batch of losses
@@ -70,7 +69,7 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
         timer = (timeProvider ?? TimeProvider.System).CreateTimer(
             _ => OnBatchEnded(),
             null,
-            Timeout.InfiniteTimeSpan,
+            Debounce,
             Timeout.InfiniteTimeSpan
         );
     }
@@ -112,9 +111,6 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
     )
     {
         // Ignite raises one event per lost partition: only the first event of each cache in a batch is logged.
-        // `reported` is cleared after every batch, so a new loss is logged even when `lost` still has the cache from an
-        // earlier one (e.g., that another node has reset since).
-        lost.TryAdd(cacheName, 0);
         if (reported.TryAdd(cacheName, 0))
         {
             logger.Error(
@@ -130,14 +126,8 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
         ScheduleBatchEnd();
     }
 
-    internal void OnTopologyChanged()
-    {
-        // A node that owns lost partitions may be back, or the oldest node (which resets them) may have left.
-        if (autoReset && !lost.IsEmpty)
-        {
-            ScheduleBatchEnd();
-        }
-    }
+    // A node that owns lost partitions may be back, or the oldest node (which resets them) may have left.
+    internal void OnTopologyChanged() => ScheduleBatchEnd();
 
     private void ScheduleBatchEnd()
     {
@@ -172,34 +162,38 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
 
     private void Reset()
     {
-        if (lost.IsEmpty || Volatile.Read(ref disposed) == 1)
+        if (Volatile.Read(ref disposed) == 1)
         {
             return;
         }
 
+        Dictionary<string, int> partitions = [];
         try
         {
-            var cacheNames = ignite.GetCacheNames().ToHashSet(StringComparer.Ordinal);
-            Dictionary<string, int> partitions = [];
-            foreach (var cacheName in lost.Keys)
+            var cluster = ignite.GetCluster();
+            if (!cluster.IsActive() || !cluster.ForServers().ForOldest().GetNodes().Any(node => node.IsLocal))
             {
-                // A failure to count (e.g., during a topology change) propagates: the record stays for the next try.
-                var count = cacheNames.Contains(cacheName)
-                    ? ignite.GetCache<object, object>(cacheName).GetLostPartitions().Count : 0;
-                if (count == 0)
+                return;
+            }
+
+            foreach (var cacheName in ignite.GetCacheNames())
+            {
+                try
                 {
-                    // Nothing is lost any more: the oldest node reset the cache, or the cache was destroyed.
-                    lost.TryRemove(cacheName, out _);
+                    var count = ignite.GetCache<object, object>(cacheName).GetLostPartitions().Count;
+                    if (count > 0)
+                    {
+                        partitions[cacheName] = count;
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
-                    partitions[cacheName] = count;
+                    // E.g., the cache was destroyed meanwhile. The others are still reset.
+                    logger.Debug(ex, "The lost partitions of cache {CacheName} were not read.", cacheName);
                 }
             }
 
-            var cluster = ignite.GetCluster();
-            // Only the oldest node resets. The others keep their record, in case it leaves before it has done so.
-            if (partitions.Count == 0 || !cluster.ForServers().ForOldest().GetNodes().Any(node => node.IsLocal))
+            if (partitions.Count == 0)
             {
                 return;
             }
@@ -209,26 +203,7 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
                 DropDepartedBaselineNodes(cluster);
             }
 
-            // Removed before the reset: a loss reported while the reset runs adds the cache again, for the next reset.
-            foreach (var cacheName in partitions.Keys)
-            {
-                lost.TryRemove(cacheName, out _);
-            }
-
-            try
-            {
-                ignite.ResetLostPartitions(partitions.Keys.ToArray());
-            }
-            catch
-            {
-                foreach (var cacheName in partitions.Keys)
-                {
-                    lost.TryAdd(cacheName, 0);
-                }
-
-                throw;
-            }
-
+            ignite.ResetLostPartitions(partitions.Keys.ToArray());
             foreach (var (cacheName, count) in partitions)
             {
                 // Two calls rather than one with ?:, so that each message template is a constant (CA2254).
@@ -242,12 +217,17 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
                 }
             }
         }
+        catch (Exception ex) when (partitions.Count == 0)
+        {
+            // No loss is known: e.g., the node is stopping, just after another one left.
+            logger.Debug(ex, "The lost partitions were not read.");
+        }
         catch (ClusterTopologyException ex)
         {
             logger.Warning(
-                "The lost partitions of caches {CacheNames} are reset once a node that owns them returns (or is " +
-                "removed from the baseline): {Reason}",
-                string.Join(", ", lost.Keys),
+                "The lost partitions of caches {CacheNames} are reset once a node that owns them returns (if none " +
+                "does, remove them from the baseline and reset the caches with control.sh): {Reason}",
+                string.Join(", ", partitions.Keys),
                 ex.Message
             );
         }
@@ -256,7 +236,7 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
             logger.Warning(
                 ex,
                 "Failed to reset the lost partitions of caches {CacheNames}.",
-                string.Join(", ", lost.Keys)
+                string.Join(", ", partitions.Keys)
             );
         }
     }

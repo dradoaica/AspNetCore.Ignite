@@ -24,8 +24,8 @@ a StatefulSet. A deployment should:
   Kubernetes node failure takes as few Ignite nodes, and copies of the same partitions, as possible,
 * add a PodDisruptionBudget (`maxUnavailable: 1`) so that drains evict one node at a time,
 * alert on data loss and missing nodes ([Alerts](#alerts)), and use the image's control utility for the baseline, lost
-  partitions and snapshots (`kubectl exec <pod> -- control.sh --baseline`): a persistent node that never returns has to
-  be removed from the baseline (`--baseline remove`) before its partitions are reset,
+  partitions and snapshots (`kubectl exec <pod> -- control.sh --baseline`), also when
+  [a persistent node never returns](#a-persistent-node-that-never-returns),
 * give `helm upgrade --wait` a `--timeout` above its 5 minute default: a rolling restart waits for each node to
   rebalance, up to `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` per node (e.g., `--timeout 60m` for 5 nodes and the
   default 10 minutes; less with little data),
@@ -126,6 +126,24 @@ groups:
         annotations:
           summary: An in-memory data region is full and evicts entries.
 ```
+
+## A persistent node that never returns
+
+The auto-adjust removes a node from the baseline once it has been away for `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS`,
+unless that node held the only copy of some partitions: those stay lost, and the baseline as it is, until the node is
+back with its data. If it will not be back, give that data up with these commands, in one of the remaining pods:
+
+```
+control.sh --baseline auto_adjust disable --yes
+control.sh --baseline remove <consistent id> --yes
+control.sh --cache reset_lost_partitions <cache>,<cache>
+control.sh --baseline auto_adjust enable timeout 300000 --yes
+```
+
+The first one is needed because Ignite refuses to change the baseline by hand while the auto-adjust is on, and the last
+one turns it on again, with its timeout in milliseconds (it otherwise stays off until a node starts).
+`control.sh --baseline` lists the consistent ids (the pod names, with the Helm chart), and
+`ignite_cache_lost_partitions` the caches.
 
 ## Endpoints API
 

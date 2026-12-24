@@ -33,7 +33,8 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
 * Baseline auto-adjust waits 5 minutes with persistence (it waited 30 seconds, as in-memory clusters still do), so that
   restarted nodes keep their data: set `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS` for another delay.
 * Lost partitions (`AUTO_RESET_LOST_PARTITIONS`) are reset once a node that owns them is back (persistence), or after
-  the departed nodes are dropped from the baseline (in-memory); the reset used to fail while their nodes were away.
+  the departed nodes are dropped from the baseline (in-memory); the reset used to fail while their nodes were away. The
+  partitions that were already lost when the cluster was activated are reset too: they used to stay lost.
 * SSL restarts are graceful and jittered; the process exits with `1` on failures and with `2` when the node did not
   stop gracefully (it always exited with `0`).
 * An SSL restart also waits, up to 10 minutes, while a node of the baseline is offline and other server nodes are
@@ -45,6 +46,9 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
   being reset at once without their data.
 * A `-ConfigFile` that sets `springConfigUrl` gets a warning: the server's own Spring configuration replaces it (as it
   always did), so put those beans in `SPRING_EXTRA_BEANS_FILE` and `SPRING_EXTRA_PROPERTIES_FILE`.
+* A `-ConfigFile` that sets an `ipFinder` gets a warning when the node's own address replaces it (as it always did with
+  `USE_TCP_DISCOVERY_STATIC_IP_FINDER=true`, the default, and no `CLUSTER_ENDPOINTS`): set
+  `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` to use the file's.
 * `USE_CLIENT_SSL` with a `-ConfigFile` that sets a `clientConnectorConfiguration` stops the server (exit code `1`):
   that connector replaced the one with SSL, and the thin client port served plaintext without a word. Remove the element
   from the file.

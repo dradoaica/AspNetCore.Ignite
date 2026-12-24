@@ -58,8 +58,10 @@ into one clear exit code, and a list setting comes from one source only, so sour
 
 `DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; the settings tests (among them
 `IgniteServerSettingsTests.MetricsTimes_ThatIgniteRefuses_AreInvalid`,
-`IgniteServerSettingsTests.EmptyTextSetting_IsNotSet`, `IgniteServerSettingsTests.EmptyNumberOrSwitch_IsNotSet` and
-`IgniteServerSettingsTests.ValuesOfTheWrongType_AreListedWithTheOtherErrors`); new settings must be
+`IgniteServerSettingsTests.EmptyTextSetting_IsNotSet`, `IgniteServerSettingsTests.EmptyNumberOrSwitch_IsNotSet`,
+`IgniteServerSettingsTests.ValuesOfTheWrongType_AreListedWithTheOtherErrors` and
+`IgniteServerSettingsTests.Load_ClusterEndpoints_CommaSeparated`); the integration test
+`Metrics_ArePushedToAnOpenTelemetryCollector` (with an empty `OTEL_SERVICE_NAME`); new settings must be
 environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).
 
 ## More Information
@@ -78,10 +80,17 @@ Fixed within this decision (Tier 3):
   reached Java as an empty name. It is now not set.
 * An empty number or true/false setting (e.g., `MANAGEMENT_PORT=`), or one of the wrong type, stopped the server with a
   stack trace that named only the first of them. An empty one is now not set, and the wrong ones are listed.
+* A list setting was split at its commas only when it was one value, not when it was an indexed item, as which
+  `ServerCommandLine` passes each `-Cluster` option: `-Cluster "a:47500,b:47500"` and
+  `CLUSTER_ENDPOINTS__0=a:47500,b:47500` named one host that no node could resolve, and the node never started. Every
+  item is now split (`IgniteServerSettings.GetList`).
+* An empty `OTEL_SERVICE_NAME`, which the server reads outside `IgniteServerSettings`, ended the start with exit code
+  `1` and a stack trace that did not name it, when `OTEL_EXPORTER_OTLP_ENDPOINT` was set. It now means the default name
+  (`BuildWithManagement` in `src/AspNetCore.IgniteServer/Program.cs`).
 
-They were implemented in 2.19.0, authorized by the maintainer on 2026-12-21 (the metrics times) and 2026-12-23 (the
-empty and mistyped settings) before acceptance, which remains the maintainer's (the decision-record gate binds from
-`main` onward).
+They were implemented in 2.19.0, authorized by the maintainer on 2026-12-21 (the metrics times), 2026-12-23 (the empty
+and mistyped settings) and 2026-12-24 (the lists and the service name) before acceptance, which remains the maintainer's
+(the decision-record gate binds from `main` onward).
 
 ## Sources
 

@@ -40,10 +40,12 @@ deployment then needs no operator step to start, scale out or replace nodes.
 
 * Good, because clusters start and scale without manual steps
 * Good, because a node that restarts within 5 minutes keeps its place and data
-* Bad, because `ACTIVATION_MIN_SERVER_NODES` must match the replicas, and pods must start in parallel (`docs/kubernetes.md`)
+* Bad, because `ACTIVATION_MIN_SERVER_NODES` must match the replicas, and pods must start in parallel
+  (`docs/kubernetes.md`)
 * Bad, because a persistent node that never returns while it held the only copy of some partitions has to be removed
-  from the baseline by hand: auto-adjust does not change the baseline while partitions are lost
-  (`LostPartitionsListener`, `docs/kubernetes.md`)
+  from the baseline by hand: auto-adjust does not change the baseline while partitions are lost, and Ignite refuses a
+  change by hand while auto-adjust is on, so it has to be turned off first (A persistent node that never returns in
+  `docs/kubernetes.md`)
 * Bad, because a node away longer than the timeout leaves the baseline, so `ignite_cluster_baseline_nodes` equals
   `ignite_cluster_server_nodes` again: an alert on their difference must fire before the timeout, and a node gone for
   good needs a rule on the cluster's size (`IgniteBaselineNodeOffline` and `IgniteServerNodesMissing` in
@@ -69,6 +71,10 @@ Fixed within this decision:
   only while lost partitions held the baseline back, when `IgnitePartitionsLost` fires anyway, and no example rule
   reported a node gone for good. It now waits 4 minutes, and `IgniteServerNodesMissing` compares the server nodes with
   the replicas (Tier 4).
+* For a persistent node that never returns, `docs/kubernetes.md` named only `--baseline remove`, which Ignite refuses,
+  as every node start turns auto-adjust on (`ClusterActivator.ActivateAsync`). It now lists the commands that work,
+  checked on a two-node cluster that had lost one node: auto-adjust off, `--baseline remove`,
+  `--cache reset_lost_partitions`, auto-adjust on (Tier 4).
 
 The first was implemented in 2.19.0, authorized by the maintainer on 2026-12-05 before acceptance, which remains the
 maintainer's (the decision-record gate binds from `main` onward).
@@ -79,5 +85,6 @@ maintainer's (the decision-record gate binds from `main` onward).
 - `src/AspNetCore.IgniteServer/ClusterActivator.cs`
 - `src/AspNetCore.IgniteServer/IgniteServerRunner.cs`
 - `docs/configuration.md` (Persistent Mode)
+- `docs/kubernetes.md` (A persistent node that never returns; Alerts)
 - `docs/architecture.md` (Cluster maintenance on the node)
 - ADR-0009

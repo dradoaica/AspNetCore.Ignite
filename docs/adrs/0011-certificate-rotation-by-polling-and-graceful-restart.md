@@ -45,7 +45,8 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 ### Consequences
 
 * Good, because no extra component for rotation
-* Good, because the last server node deactivates and reactivates its cluster around the restart, so it does not wait for itself
+* Good, because the last server node deactivates and reactivates its cluster around the restart, so it does not wait
+  for itself
 * Good, because a node does not restart while another one of the baseline is away (e.g., restarting for the same
   renewal): the jitter alone made overlap the usual case, as three nodes whose files change at the same moment draw
   their delays from 0 to 60 s and all restart at least 20 s apart with a probability of only (1 − 40/60)³ ≈ 4%
@@ -62,10 +63,9 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 
 `SslFileRestarterTests` (among them `OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay`,
 `BaselineNodesOnline_DoNotDelayTheRestart`, `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`,
-`NodeCatchingUp_DelaysTheRestart`, `SslFiles_WithoutAClientCertificate_AreTheStores` and
-`RestartThatThrows_FailsTheServer_InsteadOfTheProcess` and
-`RestartThatThrows_OnceRunTookTheRestart_IsARestart`), `FileChangeWatcherTests` (including
-Kubernetes symlink swaps); the integration tests of `SslScenarioTests`.
+`NodeCatchingUp_DelaysTheRestart`, `SslFiles_WithoutAClientCertificate_AreTheStores`,
+`RestartThatThrows_FailsTheServer_InsteadOfTheProcess` and `RestartThatThrows_OnceRunTookTheRestart_IsARestart`),
+`FileChangeWatcherTests` (including Kubernetes symlink swaps); the integration tests of `SslScenarioTests`.
 
 ## More Information
 

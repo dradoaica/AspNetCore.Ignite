@@ -27,7 +27,6 @@ internal static class IgniteConfigurationFactory
     /// </summary>
     internal const string ReduceSignalUsageJvmOption = "-Xrs";
 
-    private const int DefaultDiscoveryPort = 47500;
     private const int WalSegmentSize = 256 * 1024 * 1024;
 
     /// <summary>
@@ -86,7 +85,7 @@ internal static class IgniteConfigurationFactory
         igniteConfiguration.MetricsUpdateFrequency = TimeSpan.FromSeconds(settings.MetricsUpdateFrequencyInSeconds);
         EnsureConsistentTimeouts(igniteConfiguration, logger);
         ApplyStorage(igniteConfiguration, settings);
-        ApplyDiscovery(igniteConfiguration, settings, getLocalIpAddress);
+        ApplyDiscovery(igniteConfiguration, settings, getLocalIpAddress, logger);
         if (!string.IsNullOrWhiteSpace(settings.ConsistentId))
         {
             igniteConfiguration.ConsistentId = settings.ConsistentId;
@@ -434,7 +433,8 @@ internal static class IgniteConfigurationFactory
     private static void ApplyDiscovery(
         IgniteConfiguration igniteConfiguration,
         IgniteServerSettings settings,
-        Func<string> getLocalIpAddress
+        Func<string> getLocalIpAddress,
+        ILogger logger
     )
     {
         if (settings.UsesKubernetesDiscovery)
@@ -457,12 +457,6 @@ internal static class IgniteConfigurationFactory
             return;
         }
 
-        // Without CLUSTER_ENDPOINTS, no other node is known, so the node is its own discovery endpoint (on its own
-        // port). Other nodes join it by naming it in their CLUSTER_ENDPOINTS.
-        var endpoints = settings.ClusterEndpoints.Count > 0 ? settings.ClusterEndpoints
-            : settings.UseTcpDiscoveryStaticIpFinder
-                ? [$"{getLocalIpAddress()}:{settings.SpiPort ?? DefaultDiscoveryPort}",] : [];
-
         if (igniteConfiguration.DiscoverySpi is not null and not TcpDiscoverySpi)
         {
             throw new InvalidOperationException(
@@ -473,6 +467,23 @@ internal static class IgniteConfigurationFactory
 
         var discoverySpi = (TcpDiscoverySpi)(igniteConfiguration.DiscoverySpi ??= new TcpDiscoverySpi());
         discoverySpi.LocalPort = settings.SpiPort ?? discoverySpi.LocalPort;
+        var endpoints = settings.ClusterEndpoints;
+        if (endpoints.Count == 0 && settings.UseTcpDiscoveryStaticIpFinder)
+        {
+            // No other node is known, so the node is its own discovery endpoint, at the address and port it binds (a
+            // -ConfigFile may set them). Other nodes join it by naming it in their CLUSTER_ENDPOINTS.
+            var address = discoverySpi.LocalAddress ?? igniteConfiguration.Localhost;
+            address = address is null or "" or "0.0.0.0" ? getLocalIpAddress() : address;
+            endpoints = [$"{address}:{discoverySpi.LocalPort}",];
+            if (discoverySpi.IpFinder != null)
+            {
+                logger.Warning(
+                    "The configuration file sets an ipFinder, but this node uses its own address only: set " +
+                    "USE_TCP_DISCOVERY_STATIC_IP_FINDER=false to use the file's, or CLUSTER_ENDPOINTS."
+                );
+            }
+        }
+
         if (endpoints.Count > 0)
         {
             discoverySpi.IpFinder = new TcpDiscoveryStaticIpFinder

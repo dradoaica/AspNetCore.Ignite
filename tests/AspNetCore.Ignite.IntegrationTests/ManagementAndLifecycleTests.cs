@@ -224,6 +224,8 @@ public sealed class ManagementAndLifecycleTests(IgniteServerFixture fixture)
             .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", $"http://collector:{port}")
             .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
             .WithEnvironment("OTEL_METRIC_EXPORT_INTERVAL", "1000")
+            // an empty setting is not set
+            .WithEnvironment("OTEL_SERVICE_NAME", "")
             .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(ServerLog.Running))
             .Build();
         await node.StartAsync();
