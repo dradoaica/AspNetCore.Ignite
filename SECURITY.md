@@ -87,4 +87,5 @@ shared or production environment:
   topology and cache names, so admit only your monitoring to it where that matters.
 - **Keep up to date** with the latest release of this project, which picks up Apache Ignite and .NET security fixes.
   E.g., up to 2.18.x a JDBC client of a protocol version before 2.5.0 reaches the thin client port (10800) without
-  credentials, even with authentication enabled; 2.19.0 (Apache Ignite 2.19.0) rejects it.
+  credentials, even with authentication enabled, and every user who can log in reads the passwords of the key and trust
+  stores with SQL (`SYS.CONFIGURATION`); 2.19.0 (Apache Ignite 2.19.0) closes both.

@@ -39,8 +39,8 @@ permissions:
 
 jobs:
   # the names of docs/architecture.md's "Where to change what" exist, the Mermaid diagrams of docs/ parse, the
-  # release scripts give the expected results (they run only at a release otherwise), and the governance checker
-  # (.agents/rules/02-governance-checks.md) and its tests pass
+  # scripts of the workflows give the expected results (some run only at a release otherwise), and the governance
+  # checker (.agents/rules/02-governance-checks.md) and its tests pass
   docs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -49,8 +49,8 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Check Docs
         run: scripts/ci/check-docs.sh --diagrams
-      - name: Test Release Scripts
-        run: scripts/ci/test-release-tags.sh
+      - name: Test Scripts
+        run: scripts/ci/test-release-tags.sh && scripts/ci/test-scripts.sh
       # the checker needs Python 3.13 or later; the runner has 3.12
       - name: Setup Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0

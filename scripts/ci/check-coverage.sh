@@ -8,7 +8,7 @@ report="${1:?usage: check-coverage.sh <cobertura.xml> <minimum-percent>}"
 minimum="${2:?usage: check-coverage.sh <cobertura.xml> <minimum-percent>}"
 # the line-rate of the root element: the report as a whole
 rate="$(grep -oE '<coverage [^>]*line-rate="[0-9.]+"' "$report" | head -n 1 | grep -oE 'line-rate="[0-9.]+"' \
-  | grep -oE '[0-9.]+')"
+  | grep -oE '[0-9.]+' || true)"
 if [[ -z "$rate" ]]; then
   echo "::error::No line-rate in ${report}."
   exit 1

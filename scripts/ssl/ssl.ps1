@@ -1,7 +1,10 @@
 # Generates the sample CA, server key store (server.jks), trust store (trust.jks) and thin client certificate
 # (thin-client-cert.pfx), password 123456. Run it from this directory: the *.cnf, index.txt and serial files are
 # resolved relative to it. Copy the results to src/AspNetCore.IgniteServer/config.
+# For a set of your own, put the host names that clients connect to in server_key.cnf (DNS.1, DNS.2, ...) first, and let
+# the clients trust ca.crt.
 
+Remove-Item *.jks, *.attr
 openssl genrsa -out ca.key 2048
 openssl req -x509 -new -nodes -key ca.key -out ca.crt -sha256 -days 3650 -config ca_key.cnf
 keytool -deststorepass 123456 -noprompt -import -v -trustcacerts -file ca.crt -alias certificateauthority -keystore trust.jks

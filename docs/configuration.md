@@ -50,6 +50,10 @@ from the WAL on the next start). The cluster's last server node deactivates the 
 next start activates it again); to stop several nodes at once (e.g., `helm uninstall`), deactivate the cluster first
 (`control.sh --set-state INACTIVE --yes`).
 
+A persistent cluster that is deactivated and activated again while its nodes keep running needs them restarted
+afterward, one after another. Until then, Ignite (up to 2.19 at least) does not slow down writers that are faster than
+the disk, and a heavy load, such as a rebalance, can halt a node (exit code `130`).
+
 Docker kills a container that has not stopped within a limit of its own, 10 seconds at most by default: too short for a
 node that waits for those copies. For a cluster on Docker, set it above `SHUTDOWN_TIMEOUT_IN_SECONDS`, with
 `docker run --stop-timeout` or `stop_grace_period` in Compose.
@@ -62,12 +66,12 @@ node that waits for those copies. For a cluster on Docker, set it above `SHUTDOW
 | `1`       | Invalid arguments or settings, failed start, or the Ignite node stopped unexpectedly.                              |
 | `2`       | Stopped, but not within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, or its stop failed: the node stopped with the process. |
 | `3`       | The JVM ran out of memory, usually of heap: raise `DEFAULT_ON_HEAP_MEMORY`.                                        |
-| `130`     | Ignite halted the JVM, and so the process, on a critical failure (e.g., a full data region).                       |
+| `130`     | Ignite halted the JVM, and so the process, on a critical failure (e.g., a full data region, or a full disk).       |
 
 A password that cannot be applied (see [Authentication](#authentication)) is a failed start. The exit codes `3` and
 `130` end the process before the server can set its own code: `3` comes from the JVM (`ExitOnOutOfMemoryError`), `130`
 from Ignite, whose failure handler halts the JVM on a critical error (e.g., `IgniteOutOfMemoryException` of a data
-region).
+region, or no space left for the [WAL](#persistent-mode)).
 
 ## Settings
 
@@ -193,7 +197,8 @@ These settings apply only when set (otherwise the default configuration, or `-Co
   [Configuring Memory](#configuring-memory)).
 - `JVM_G1_HEAP_REGION_MB`: G1 heap region size (power of 2, 1-32).
 - `EXTRA_JVM_OPTS`: Extra JVM options, separated by spaces. Double or single quotes keep a value with spaces in one
-  option, as in a shell: `-Xss1m "-Dapp.name=my app"`.
+  option, as in a shell: `-Xss1m "-Dapp.name=my app"`. The server's own options limit the JVM to IPv4: on a network with
+  only IPv6, nodes find each other with `-Djava.net.preferIPv4Stack=false` here and `CLUSTER_ENDPOINTS`.
 - `EXTRA_CLASSPATH`: Extra Java classpath entries separated by `:` (a directory adds its jars), e.g., extra Ignite
   modules on a volume (Linux paths: `:` and `;` both separate entries).
 - `FAILURE_DETECTION_TIMEOUT_MS` / `CLIENT_FAILURE_DETECTION_TIMEOUT_MS` / `NETWORK_TIMEOUT_MS`: Timeouts (defaults
@@ -201,7 +206,7 @@ These settings apply only when set (otherwise the default configuration, or `-Co
 - `PUBLIC_THREAD_POOL_SIZE`, `SYSTEM_THREAD_POOL_SIZE`, `QUERY_THREAD_POOL_SIZE`, `SERVICE_THREAD_POOL_SIZE`,
   `STRIPED_THREAD_POOL_SIZE`, `DATA_STREAMER_THREAD_POOL_SIZE`: Thread pool sizes.
 - `STORAGE_PATH` / `WAL_PATH` / `WAL_ARCHIVE_PATH`: Data and indexes, WAL and WAL archive directories (dedicated volumes
-  recommended); default under `/app/work`.
+  recommended; for their size, see [Persistent Mode](#persistent-mode)); default under `/app/work`.
 - `WAL_COMPACTION_ENABLED` / `WAL_MODE`: WAL archive compaction; WAL mode (`Fsync`, `LogOnly`, `Background`, `None`).
 
 Invalid settings are reported at startup (exit code `1`).
@@ -209,7 +214,7 @@ Invalid settings are reported at startup (exit code `1`).
 The keystores in `config/` (`server.jks`, `trust.jks`, `thin-client-cert.pfx`, password `123456`) are **samples for
 local development and tests only**: they are copied to the output of Debug builds (and used by `launchSettings.json`),
 but are not part of Release builds or the Docker image. Mount your own certificates and point the `SSL_*` settings at
-them; `scripts/ssl/ssl.ps1` shows how such a set (CA, key store, trust store, client certificate) is generated.
+them; `scripts/ssl/ssl.ps1` generates such a set (CA, key store, trust store, client certificate) for your host names.
 
 ### Management (health and metrics)
 
@@ -276,8 +281,11 @@ loading (`PEER_CLASS_LOADING_ENABLED`) let any node run code on the others, so t
 warns when one is on.
 
 The node attributes, which every node and client sees, contain no environment variables or Java system properties
-(Ignite's `includeProperties` is empty), so secrets passed as environment variables (`IGNITE_USER_PASSWORD`,
-`SSL_*_PASSWORD`) stay on the node; attributes of your own go in `userAttributes` (`SPRING_EXTRA_PROPERTIES_FILE`).
+(Ignite's `includeProperties` is empty), so secrets passed as environment variables (e.g., `IGNITE_USER_PASSWORD`) do
+not leave the node that way; attributes of your own go in `userAttributes` (`SPRING_EXTRA_PROPERTIES_FILE`). Up to
+Ignite 2.18, though, every user who can log in reads the passwords of the key and trust stores with SQL, in the system
+view `SYS.CONFIGURATION` (with `USE_SSL` or `USE_CLIENT_SSL`; Ignite 2.19 hides them): use a password that opens
+nothing else, and let nobody but the node read the store files.
 
 Each node asks `https://ignite.apache.org/latest` for the newest Ignite version, at its start (sending only its own
 version) and every hour. `EXTRA_JVM_OPTS=-DIGNITE_UPDATE_NOTIFIER=false` turns this off, e.g., in a cluster without
@@ -288,7 +296,8 @@ internet access.
 With authentication enabled, every start makes `IGNITE_USER_PASSWORD` the password of the `ignite` user: nothing
 happens when it is already accepted; otherwise it replaces `IGNITE_USER_PREVIOUS_PASSWORD` (to rotate the password,
 set both) or the default password `ignite` (first start). If none of them is accepted, or the change fails, the
-server stops with exit code `1`, so that no node becomes ready with another password, such as the default one. Without
+server stops with exit code `1`, so that no node becomes ready with another password, such as the default one. A
+password with an emoji cannot be applied: Ignite.NET garbles it ([Names and text](client.md#names-and-text)). Without
 `IGNITE_USER_PASSWORD` the well-known default password is kept and a warning is logged.
 
 The password belongs to the cluster: the first node that starts with a new `IGNITE_USER_PASSWORD` changes it for all
@@ -351,7 +360,9 @@ Certificates).
 dotnet AspNetCore.IgniteServer.dll -OnHeap 1024 -OffHeap 2048 -Cluster "127.0.0.1:47500"
 ```
 
-`scripts/ignite-run-inmem.cmd` runs this from the build output directory on Windows.
+`scripts/ignite-run-inmem.cmd` runs this from the build output directory on Windows. Despite the script's name, the
+node keeps its data on disk (`work`, next to the server), as authentication needs persistence:
+`ENABLE_AUTHENTICATION=false` keeps the data in memory only.
 
 ## Persistent Mode
 
@@ -372,6 +383,11 @@ and its data, which is otherwise moved to the other nodes (and back once the nod
 
 In containers, mount a volume at `/app/work` (persistence and WAL) and give every node a unique, stable
 `DEFAULT_CONSISTENT_ID`.
+
+Besides the data and its snapshots, plan 4 GB of disk per node for the WAL, however little data there is: 10 segments of
+256 MB and an archive of up to 1 GB. A `-ConfigFile` can make them smaller (`walSegments`, `walSegmentSize` and
+`maxWalArchiveSize` of `dataStorageConfiguration`, in bytes). A node that runs out of disk halts (exit code `130`), and
+halts again at every start until there is space.
 
 ## Configuring Memory
 

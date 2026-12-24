@@ -22,7 +22,7 @@ RUN dotnet publish "src/AspNetCore.IgniteServer/AspNetCore.IgniteServer.csproj" 
 # modules for Unsafe (jdk.unsupported), management/metrics, TLS (jdk.crypto.ec) and DNS (Kubernetes discovery)
 FROM eclipse-temurin:17-jdk-noble@sha256:ec2c8050c856a00986776ddd94d4facc9e872430c27799108ca318a26f9f1887 AS jre
 RUN jlink \
-        --add-modules java.se,jdk.unsupported,jdk.management,jdk.management.agent,jdk.internal.jvmstat,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.naming.dns,jdk.zipfs,jdk.httpserver,jdk.jfr \
+        --add-modules java.se,jdk.unsupported,jdk.management,jdk.management.agent,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.naming.dns,jdk.zipfs,jdk.httpserver,jdk.jfr \
         --strip-debug --no-man-pages --no-header-files --compress=2 \
         --output /jre
 

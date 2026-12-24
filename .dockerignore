@@ -13,3 +13,6 @@
 **/secrets.dev.yaml
 **/values.dev.yaml
 **/tests
+# data and logs of local nodes, and what scripts/ssl/ssl.ps1 generates (private keys)
+**/work
+scripts/ssl

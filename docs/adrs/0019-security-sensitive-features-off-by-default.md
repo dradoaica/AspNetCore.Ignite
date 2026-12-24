@@ -59,6 +59,8 @@ with one default, as the chart already did, leaving the history one setting away
 * Bad, because outside the chart, secure deployment depends on operators heeding warnings
 * Bad, because deployments that read `SYS.SQL_QUERIES_HISTORY` must now set `SQL_QUERY_HISTORY_SIZE`: a changed default
   of the configuration contract (ADR-0006), listed in `docs/upgrading.md` and the release's change record
+* Bad, because with TLS on, every user who can log in reads the passwords of the key and trust stores in Ignite's system
+  view `SYS.CONFIGURATION`, up to Ignite 2.18
 * Neutral, because Ignite's update check stays on: each node asks `https://ignite.apache.org/latest` for the newest
   version at its start (sending only its own) and every hour
 * Neutral, because the chart always passes the setting, an empty `sqlQueryHistorySize` as `SQL_QUERY_HISTORY_SIZE=""`,
@@ -74,7 +76,8 @@ with one default, as the chart already did, leaving the history one setting away
 `IgniteServerHostedServiceTests.ThinClientPasswordsInPlaintext_AreWarnedAbout` and
 `IgniteServerHostedServiceTests.SecurityWarnings_FollowTheConfigurationFileToo`; the integration tests
 `Rest_IsOffByDefault_AndServesRequestsWhenEnabled`, `PeerClassLoading_IsOffByDefault` and
-`SqlQueryHistorySize_Zero_KeepsNoHistory`.
+`SqlQueryHistorySize_Zero_KeepsNoHistory`; `scripts/ci/test-scripts.sh`, which generates certificates with
+`scripts/ssl/ssl.ps1` twice and checks both the certificates and the stores.
 
 ## More Information
 
@@ -83,22 +86,43 @@ in `SPRING_EXTRA_PROPERTIES_FILE`) was not warned about, although it runs other 
 does; nor were the passwords that thin clients send in plaintext without `USE_CLIENT_SSL`; and the warning about nodes
 without SSL looked at `USE_SSL` only, so it was wrong when a `-ConfigFile` set an `sslContextFactory`.
 
+Also fixed within it (Tier 3): `scripts/ssl/ssl.ps1`, which `docs/configuration.md` names for certificates of one's own,
+made a set that validating clients refuse:
+
+* With OpenSSL 3.5, which writes version 3 certificates, the CA was not marked as one. A .NET client on Linux that
+  trusted it refused the server ("The remote certificate was rejected"), and only skipping the validation helped. With
+  OpenSSL 3.0, the certificates have version 1, without such a mark, and clients accept them.
+* The host names in `server_key.cnf` never reached the certificate, so clients could only connect to its common name.
+* A second run ended with exit code `0`, but left a new `ca.crt` beside the stores of the old CA.
+
+The CA is now marked as one, the server certificate has its host names, and each run replaces the whole set.
+
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the SQL history default on 2026-11-30 (independent of the Apache Ignite
-version), the warnings on 2026-12-23.
+version), the warnings on 2026-12-23, the certificates on 2026-12-24.
 
 Documented in 2.19.0 (Tier 4): the update check, and `EXTRA_JVM_OPTS=-DIGNITE_UPDATE_NOTIFIER=false`, which turns it
 off, as a cluster without internet access may want (Network security in `docs/configuration.md`).
+
+Corrected in 2.19.0 (Tier 4): `docs/configuration.md` said that the `SSL_*_PASSWORD` settings stay on the node. On
+Ignite 2.18.0 (2026-12-24), an ordinary user read them with a `SELECT` from `SYS.CONFIGURATION` (`KeyStorePassword`,
+`TrustStorePassword`), those of `USE_SSL` as well as those of `USE_CLIENT_SSL`. No setting turns the view off, and the
+stores need their passwords, so there is nothing to change in the server: a password alone opens no connection without
+its store file. Network security in `docs/configuration.md` and `SECURITY.md` now say so. Ignite's 2.19 branch leaves
+such properties out of the view (its release notes call them masked); the release checks it on the published image.
 
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D19; Risks, 12)
 - `docs/initial-product-specs/product-intent.md` (section 8)
 - `docs/upgrading.md` (Security and defaults)
-- `docs/configuration.md` (Authentication; Network security)
+- `docs/configuration.md` (Settings; Authentication; Network security)
+- Apache Ignite, branch `ignite-2.19`: `RELEASE_NOTES.txt` (System views) and `IgniteConfigurationIterable.java`
 - `src/AspNetCore.IgniteServer/IgniteServerSettings.cs`
 - `src/AspNetCore.IgniteServer/IgniteServerHostedService.cs`
 - `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs`
+- `scripts/ssl/ssl.ps1`
+- `scripts/ci/test-scripts.sh`
 - `SECURITY.md` (Securing Your Deployment)
 - ADR-0006
 - ADR-0010

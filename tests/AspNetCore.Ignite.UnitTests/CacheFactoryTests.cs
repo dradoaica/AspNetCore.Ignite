@@ -1,4 +1,6 @@
+using Apache.Ignite.Core;
 using Apache.Ignite.Core.Client;
+using Apache.Ignite.Core.Client.Cache;
 using AspNetCore.Ignite.Options;
 using System.Text;
 using Xunit;
@@ -7,6 +9,26 @@ namespace AspNetCore.Ignite.UnitTests;
 
 public sealed class CacheFactoryTests
 {
+    /// <summary>
+    ///     A directory name has at most 255 bytes, <c>cache-</c> or <c>cacheGroup-</c> included. In a group, the name
+    ///     of the cache may be longer: such a cache works, and refusing it would cut applications off from its entries.
+    /// </summary>
+    public static readonly TheoryData<string, string?> LongestNames = new()
+    {
+        { new string('n', 249), null },
+        { new string('n', 300), new string('g', 244) },
+    };
+
+    public static readonly TheoryData<string, string?> UnusableNames = new()
+    {
+        { new string('n', 250), null },
+        { new string('ü', 125), null },
+        { "n", new string('g', 245) },
+        { "\U0001F600", null },
+        { "\U0001F600", "g" },
+        { "n", "\U0001F600" },
+    };
+
     [Fact]
     public void CacheDefaults_PlatformCacheIsOptIn()
     {
@@ -59,6 +81,38 @@ public sealed class CacheFactoryTests
 
         Assert.StartsWith("String[]", shortened);
         Assert.InRange(Encoding.UTF8.GetByteCount(shortened), 1, longest.FullName.Length);
+    }
+
+    [Theory]
+    [MemberData(nameof(LongestNames))]
+    public void NamesThatFitADirectoryName_AreCreated(string cacheName, string? groupName)
+    {
+        string? created = null;
+        var client = Fake.Of<IIgniteClient>((_, arguments) =>
+            {
+                created = ((CacheClientConfiguration)arguments[0]!).Name;
+                return null;
+            }
+        );
+
+        CacheFactory.GetOrCreateCacheClient<int, string>(client, cacheName, cache => cache.GroupName = groupName);
+
+        Assert.Equal(cacheName, created);
+    }
+
+    [Theory]
+    [MemberData(nameof(UnusableNames))]
+    public void NamesThatDoNotWork_AreRefused_BeforeAnyServerSeesThem(string cacheName, string? groupName)
+    {
+        var client = Fake.Of<IIgniteClient>((member, _) => throw new NotSupportedException(member));
+        var node = Fake.Of<IIgnite>((member, _) => throw new NotSupportedException(member));
+
+        Assert.Throws<ArgumentException>(() =>
+            CacheFactory.GetOrCreateCacheClient<int, string>(client, cacheName, cache => cache.GroupName = groupName)
+        );
+        Assert.Throws<ArgumentException>(() =>
+            CacheFactory.GetOrCreateCache<int, string>(node, cacheName, cache => cache.GroupName = groupName)
+        );
     }
 
     [Fact]

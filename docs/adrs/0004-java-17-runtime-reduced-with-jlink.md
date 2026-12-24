@@ -19,7 +19,7 @@ superseded-by: ""
 
 The embedded node needs a JVM in the .NET image. The `Dockerfile` builds a Java 17 runtime with `jlink` from the Eclipse
 Temurin 17 JDK, with only the modules Ignite needs, and copies it into the ASP.NET Core runtime image (the `jre` stage
-of `Dockerfile`). Ignite needs 25 `--add-opens` options on Java 17
+of `Dockerfile`). Ignite needs 24 `--add-opens` options on Java 17
 (`src/AspNetCore.IgniteServer/config/jvm-add-opens.args`).
 
 This record documents a decision the code already embodies (existing-system map, D4); accepting it
@@ -74,8 +74,13 @@ Ignite names the files of a persistent cache after the cache and its group. Show
 With `LANG=C.UTF-8` in the final stage of the `Dockerfile`, all of them were back with their entries: those of the
 2.18.0 volume, and those of a node that had halted.
 
-Implemented in 2.19.0, authorized by the maintainer on 2026-12-24 before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward).
+Also simplified within this decision (Tier 3): the module `jdk.internal.jvmstat` is no longer in the runtime, nor in the
+`--add-opens` list. Ignite's own list has it, but no class in the image's jars uses it, and the JVM does not resolve it:
+every `control.sh` call began with the warning "Unknown module: jdk.internal.jvmstat specified to --add-opens". A node's
+start still logs that warning, and the one for `--add-exports`, as Ignite.NET adds both options itself.
+
+Both were implemented in 2.19.0, authorized by the maintainer on 2026-12-24 before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 

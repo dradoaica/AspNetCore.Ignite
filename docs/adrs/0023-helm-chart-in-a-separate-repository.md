@@ -47,13 +47,21 @@ publishes several charts together, while pairing keeps the server and chart rele
 ### Confirmation
 
 The `chart` job of the Tests workflow and `scripts/ci/check-paired-versions.sh`; the `chart` job of the Release
-workflow skips a prerelease with a notice.
+workflow skips a prerelease with a notice; `scripts/ci/test-scripts.sh` checks in every build which chart revision
+`scripts/ci/resolve-chart-ref.sh` picks.
 
 ## More Information
 
 Before prereleases skipped the chart, `scripts/ci/bump-chart.sh` read `2.19.1-rc.1` as minor version `2.19.1-rc` and
 warned that the chart was on another minor version. The skip was implemented in 2.19.0, authorized by the maintainer on
 2026-11-30 before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
+
+Fixed within this decision (Tier 3): `scripts/ci/resolve-chart-ref.sh` took every failed lookup for a missing branch.
+With the chart repository out of reach, it printed `main` and succeeded: CI would have tested the wrong chart, and a
+release would have opened its pull request on the wrong branch. Only the exit code with which `git ls-remote` reports a
+missing branch (2) now means `main`, and any other failure fails the job, also in the Release workflow, where `echo`
+hid it. The branch also has to match as a whole: `2.19.0` matched a chart branch `release/2.19.0`. Implemented in
+2.19.0, authorized by the maintainer on 2026-12-24 before acceptance.
 
 ## Sources
 
@@ -63,5 +71,6 @@ warned that the chart was on another minor version. The skip was implemented in 
 - `.github/workflows/release.yml` (chart job)
 - `scripts/ci/bump-chart.sh`
 - `scripts/ci/resolve-chart-ref.sh`
+- `scripts/ci/test-scripts.sh`
 - `scripts/ci/check-paired-versions.sh`
 - ADR-0022

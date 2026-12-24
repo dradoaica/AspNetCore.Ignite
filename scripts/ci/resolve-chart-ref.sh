@@ -11,8 +11,14 @@ repository="${HELM_CHARTS_REPOSITORY:-https://github.com/dradoaica/helm-charts.g
 
 if [[ -n "$requested" ]]; then
   echo "$requested"
-elif git ls-remote --exit-code --heads "$repository" "$branch" > /dev/null; then
-  echo "$branch"
-else
-  echo main
+  exit
 fi
+
+# 2 means that there is no such branch; a repository that cannot be read is an error, not a reason to take main
+status=0
+git ls-remote --exit-code "$repository" "refs/heads/${branch}" > /dev/null || status=$?
+case "$status" in
+  0) echo "$branch" ;;
+  2) echo main ;;
+  *) exit "$status" ;;
+esac

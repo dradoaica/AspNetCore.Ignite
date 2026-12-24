@@ -1,11 +1,11 @@
 # The JDK internals Ignite needs on Java 17, one JVM option per line (a Java argument file): read by the server for
-# the node's JVM and by control.sh for the control utility.
+# the node's JVM and by control.sh for the control utility. Ignite's own list also opens jdk.internal.jvmstat, which
+# none of its jars uses: the JVM only warned about it.
 --add-opens=java.base/jdk.internal.access=ALL-UNNAMED
 --add-opens=java.base/jdk.internal.misc=ALL-UNNAMED
 --add-opens=java.base/sun.nio.ch=ALL-UNNAMED
 --add-opens=java.base/sun.util.calendar=ALL-UNNAMED
 --add-opens=java.management/com.sun.jmx.mbeanserver=ALL-UNNAMED
---add-opens=jdk.internal.jvmstat/sun.jvmstat.monitor=ALL-UNNAMED
 --add-opens=java.base/sun.reflect.generics.reflectiveObjects=ALL-UNNAMED
 --add-opens=jdk.management/com.sun.management.internal=ALL-UNNAMED
 --add-opens=java.base/java.io=ALL-UNNAMED

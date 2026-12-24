@@ -51,6 +51,10 @@ deployment then needs no operator step to start, scale out or replace nodes.
   good needs a rule on the cluster's size (`IgniteBaselineNodeOffline` and `IgniteServerNodesMissing` in
   `docs/kubernetes.md`, Alerts). With the 30 s in-memory default, the first cannot fire, and only the rule on the
   cluster's size reports a missing node
+* Neutral, because an operator can still deactivate and activate a cluster by hand, but Ignite is not prepared for it:
+  the nodes that kept running no longer slow down writers that are faster than the disk, and a heavy load can halt them
+  (exit code `130`) until they are restarted (Usage in `docs/configuration.md`). The server never does this itself: its
+  last node deactivates the cluster only to stop, and a new node activates it
 
 ### Confirmation
 
@@ -75,6 +79,13 @@ Fixed within this decision:
   as every node start turns auto-adjust on (`ClusterActivator.ActivateAsync`). It now lists the commands that work,
   checked on a two-node cluster that had lost one node: auto-adjust off, `--baseline remove`,
   `--cache reset_lost_partitions`, auto-adjust on (Tier 4).
+* No document said that a cluster activated again by hand needs its nodes restarted (Tier 4). Ignite's
+  `CheckpointTimeoutLock` keeps the `Checkpointer` of the first activation, while an activation creates a new one, so
+  the limit on dirty pages no longer triggers a checkpoint. On Ignite 2.18.0 (2026-12-24), a node with a region of
+  768 MB whose cluster was deactivated and activated during its rebalance halted 5 times out of 5 ("no pages to
+  replace"), while an ordinary join of an empty node with the same data was ready 6 times out of 6. The code is the same
+  in Ignite's `ignite-2.19` and `master` branches. `docs/configuration.md` and `docs/kubernetes.md` now name the
+  restart.
 
 The first was implemented in 2.19.0, authorized by the maintainer on 2026-12-05 before acceptance, which remains the
 maintainer's (the decision-record gate binds from `main` onward).
@@ -84,7 +95,9 @@ maintainer's (the decision-record gate binds from `main` onward).
 - `docs/initial-product-specs/existing-system-map.md` (D13)
 - `src/AspNetCore.IgniteServer/ClusterActivator.cs`
 - `src/AspNetCore.IgniteServer/IgniteServerRunner.cs`
-- `docs/configuration.md` (Persistent Mode)
+- `docs/configuration.md` (Usage; Persistent Mode)
 - `docs/kubernetes.md` (A persistent node that never returns; Alerts)
+- Apache Ignite, `CheckpointTimeoutLock.java` and `CheckpointManager.java` (branches `ignite-2.18`, `ignite-2.19`,
+  `master`)
 - `docs/architecture.md` (Cluster maintenance on the node)
 - ADR-0009

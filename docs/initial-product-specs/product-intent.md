@@ -45,7 +45,8 @@ Candidates found in the code and docs (Inferred – confirm or strike each):
 
 - Apache Ignite 3 (ADR-0002).
 - Authorization beyond Ignite's single `ignite` user (no per-user or per-cache rights exist).
-- IPv6 or dual-stack clusters (the JVM prefers IPv4; the chart's Service is IPv4 single-stack).
+- IPv6 or dual-stack clusters (the JVM uses IPv4 unless `EXTRA_JVM_OPTS` says otherwise; the chart's Service is IPv4
+  single-stack).
 - Node authentication (Ignite 2 has none; TLS and network policy are the only controls).
 - Automatic scale-down (the chart's autoscaler only scales up, ADR-0024).
 - Recovering in-memory data lost with departed nodes (ADR-0014).
@@ -66,7 +67,7 @@ Question: which of these are guaranteed, and which only happen to work?
 ## 6. Compatibility and deprecation
 
 As built (Inferred – confirm): the version follows Ignite's; breaking changes are listed in `docs/upgrading.md`;
-obsolete client members stay until the next major version (`docs/upgrading.md:98-100`); only the latest release gets
+obsolete client members stay until the next major version (`docs/upgrading.md:101-103`); only the latest release gets
 security fixes (`SECURITY.md:3-16`).
 
 Questions:
@@ -90,7 +91,7 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 | Startup | A node is ready within N seconds (without data to rebalance) | Startup probe allows 305 s |
 | Rebalance | A restarted node catches up within N minutes for D GB | Capped at 600 s for readiness |
 | Scale | Up to N nodes and M caches per cluster | Not stated; a `/metrics` scrape took 18 ms with 100 caches (ADR-0016) |
-| Resource use | Memory per node within the sizing formula | `docs/configuration.md:376-401` |
+| Resource use | Memory per node within the sizing formula | `docs/configuration.md:392-417` |
 
 **Intent:**
 
@@ -116,14 +117,14 @@ are documented today (Inferred – confirm which need a runbook):
 
 | Procedure | Documented in |
 |-----------|---------------|
-| Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md:46-51` |
-| Rotate the ignite user's password | `docs/configuration.md:286-311` |
-| Rotate certificates | `docs/configuration.md:312-342` |
+| Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md:46-55` |
+| Rotate the ignite user's password | `docs/configuration.md:294-319` |
+| Rotate certificates | `docs/configuration.md:321-351` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
-| Take, copy and restore snapshots | `docs/configuration.md:254-258` |
-| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:102-152` |
-| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:158-162` |
-| Size memory and volumes | `docs/configuration.md:376-401`, chart `values.yaml` |
+| Take, copy and restore snapshots | `docs/configuration.md:259-263` |
+| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:105-155` |
+| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:161-166` |
+| Size memory and volumes | `docs/configuration.md:392-417` (memory), `:384-390` (volumes), chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
 
@@ -144,12 +145,14 @@ test be required for every pull request?
 Found in the code and docs (Inferred – confirm each is accepted):
 
 - H2 1.4.197 CVEs, accepted until 2027-05-01 (`.trivyignore:3-7`).
-- REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:138-139`).
+- REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:142-143`).
   Resolved by Ignite 2.19, which moves REST to Jetty 12.1 (`docs/upgrading.md`, Moving to Apache Ignite 2.19.0).
-- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:148-152`).
+- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:149-153`).
 - The obsolete blocking client members block for up to about 90 s while the cluster is unreachable, until their
   removal in the next major version (`docs/client.md:56-60`).
 - In-memory clusters lose the data of departed nodes when lost partitions are reset (ADR-0014).
+- Defects of Ignite 2 that the docs work around (existing-system map, Risk 32): store passwords readable by SQL users
+  (up to 2.18), nodes to restart after a manual deactivation and activation, and garbled emoji.
 
 **Intent:**
 

@@ -49,11 +49,11 @@ selects another revision.
 
 The logic of the workflows lives in scripts that also run locally: `scripts/test-chart.sh` (the chart test, against any
 cluster that has the image; its header shows how to load the image into kind or microk8s) and `scripts/ci/` (which chart
-revision is tested, the paired versions check, the chart update of a release, the floating tags a release moves
-(`release-tags.sh`, whose cases `test-release-tags.sh` checks on every build), and `check-docs.sh`, which checks that
-the names of [Architecture](architecture.md)'s "Where to change what" table exist and, with `--diagrams`, that its
-Mermaid diagrams parse, and `check-tla.sh`, which model-checks the TLA+ spec of the node lifecycle with TLC, see
-[docs/tlaplus](tlaplus/README.md)).
+revision is tested, the paired versions check, the chart update of a release, the floating tags a release moves,
+`check-docs.sh`, which checks that the names of [Architecture](architecture.md)'s "Where to change what" table exist
+and, with `--diagrams`, that its Mermaid diagrams parse, and `check-tla.sh`, which model-checks the TLA+ spec of the
+node lifecycle with TLC, see [docs/tlaplus](tlaplus/README.md)). `test-release-tags.sh` and `test-scripts.sh` check
+the cases of these scripts, and the certificates that `scripts/ssl/ssl.ps1` generates, on every build.
 
 The same job runs the governance checker, `scripts/govern_check.py` (with the pull request's base, or the commit before
 a push, so that approved records change only their status), and its tests.

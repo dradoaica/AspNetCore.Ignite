@@ -107,6 +107,24 @@ public sealed class RebalanceTrackerTests
     }
 
     [Fact]
+    public void ARebalanceThatItsCacheCutOff_IsNotLoggedAsFinished()
+    {
+        CollectingSink sink = new();
+        using var logger = sink.CreateLogger();
+        RebalanceTracker tracker = new(logger, MaxWait);
+        tracker.OnStarted("a");
+        tracker.OnStarted("b");
+
+        // e.g., the cluster is deactivated: "b" has not received its data
+        tracker.OnStopped("a");
+        tracker.OnDestroyed("b");
+
+        Assert.True(sink.Logged("Rebalancing of cache \"a\" finished in"));
+        Assert.False(sink.Logged("Rebalancing of cache \"b\" finished"));
+        Assert.True(sink.Logged("Rebalancing of cache \"b\" was cut off"));
+    }
+
+    [Fact]
     public void ADestroyedCacheThatWasNotRebalancing_DoesNotDelayTheEndOfTheCatchUp()
     {
         FakeTimeProvider time = new();

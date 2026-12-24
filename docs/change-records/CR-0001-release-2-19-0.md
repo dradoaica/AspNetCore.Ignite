@@ -24,7 +24,8 @@ only by restoring a backup taken before the upgrade.
 ## Motivation / drivers
 
 - Ignite 2.19 closes an authentication gap of every image up to 2.18.x: JDBC clients of protocol versions before 2.5.0
-  reach port 10800 without credentials (ADR-0009, More Information).
+  reach port 10800 without credentials (ADR-0009, More Information). Every user who can log in to such an image also
+  reads the passwords of its key and trust stores in `SYS.CONFIGURATION`, where Ignite 2.19 leaves them out.
 - Ignite 2.19 moves REST to a supported Jetty (12.1) and makes Calcite the default SQL engine.
 - The 2.19.0 changes are done and wait only for Ignite 2.19.0 (ADR-0002, Consequences; ADR-0022).
 
@@ -90,7 +91,8 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 
 - The Release workflow succeeds; the image has both platforms and its attestations; the package is on both feeds.
 - The published image's quick start (README): `/health/readiness` is `Healthy`, the node logs Ignite 2.19.0, and a
-  thin client logs in with the set password and runs `SELECT 1`.
+  thin client logs in with the set password and runs `SELECT 1`. With `USE_CLIENT_SSL`, `SYS.CONFIGURATION` has no
+  store password (seen only in the source of Ignite's 2.19 branch so far).
 - On MicroK8s, a fresh install and a part B migration end with every pod ready, `control.sh --state` `ACTIVE`, and the
   data written before the migration readable.
 

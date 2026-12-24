@@ -53,12 +53,23 @@ run other code with the release secrets, and updates arrive as reviewable pull r
 
 ### Confirmation
 
-The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`; the governance check of the `docs` job.
+The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`; the governance check of the `docs` job, which also
+runs the cases of `scripts/ci/check-coverage.sh` (`scripts/ci/test-scripts.sh`).
 
 ## More Information
 
 The governance check in CI was added in 2.19.0, authorized by the maintainer on 2026-11-30 before acceptance, which
 remains the maintainer's (the decision-record gate binds from `main` onward).
+
+Fixed within this decision (Tier 3), implemented in 2.19.0, authorized by the maintainer on 2026-12-24 before
+acceptance:
+
+* Two gates failed without a word. `scripts/check-vulnerable-packages.sh` kept the errors of `dotnet` to itself (e.g.,
+  with the package source out of reach), and `scripts/ci/check-coverage.sh` never reached its message about a report
+  without coverage. Both now say why they fail.
+* The Docker build copied the data of local nodes (`work/`) and the private keys that `scripts/ssl/ssl.ps1` generates
+  into its build stage, and so into the build cache of the developer's machine. `.dockerignore` now excludes them; the
+  image never had them.
 
 ## Sources
 
@@ -68,6 +79,9 @@ remains the maintainer's (the decision-record gate binds from `main` onward).
 - `Directory.Packages.props`
 - `Directory.Build.props`
 - `.trivyignore`
+- `.dockerignore`
 - `scripts/check-vulnerable-packages.sh`
+- `scripts/ci/check-coverage.sh`
+- `scripts/ci/test-scripts.sh`
 - `scripts/govern_check.py`
 - `.github/workflows/tests.yml` (docs job)

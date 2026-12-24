@@ -58,6 +58,7 @@ keeps every partition's copies, and the cap keeps a node from being unready fore
 `InTheBaseline_TheNodeIsReadyOnlyAfterTheSettleTime`,
 `InTheBaseline_ContinualRebalances_DelayReadinessAtMostTheMaxWait`,
 `ACacheDestroyedDuringItsRebalance_IsNotWaitedFor`,
+`ARebalanceThatItsCacheCutOff_IsNotLoggedAsFinished`,
 `ADestroyedCacheThatWasNotRebalancing_DoesNotDelayTheEndOfTheCatchUp` and
 `Reset_KeepsAProbeThatOverlapsTheRestartUnready`); integration tests `JoiningNode_RebalancesBeforeItIsReady` and
 `ACacheDestroyedDuringItsRebalance_DoesNotHoldTheJoiningNodeBack`.
@@ -79,8 +80,10 @@ stayed unready for the 56 s observed after the destroy (by the code, up to `REBA
 which holds up a rolling restart, and `ignite_node_rebalancing_caches` would have counted the cache until the node
 restarted. The tracker now also listens to `CacheStopped` and forgets the cache; the node was then ready 10 s after the
 destroy. Other destroyed caches do not count as rebalancing: an application that keeps destroying temporary ones would
-otherwise hold a starting node back (`RebalanceTracker.OnDestroyed`). Implemented in 2.19.0, authorized by the
-maintainer on 2026-12-24 before acceptance.
+otherwise hold a starting node back (`RebalanceTracker.OnDestroyed`). The end of such a rebalance is logged as "cut
+off", not as "finished": the same event comes when the cluster is deactivated, and a node that had received only a part
+of its data logged that the rebalance had finished. Implemented in 2.19.0, authorized by the maintainer on 2026-12-24
+before acceptance.
 
 Documented in 2.19.0 (Tier 4): caches with `eventsDisabled`. A joining node was ready after 10 s with 1,024 partitions
 of one still to receive; the next node's graceful stop still waits for the copies.

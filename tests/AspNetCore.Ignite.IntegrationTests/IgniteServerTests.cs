@@ -97,6 +97,14 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
         accents.Put(1, "one");
         Assert.Equal("one", accents.Get(1));
 
+        // the longest name that the library accepts for a cache without a group
+        var longest = await igniteManager.GetOrCreateCacheClientAsync<int, string>(
+            new string('n', 249),
+            configuration => configuration.GroupName = null
+        );
+        longest.Put(1, "one");
+        Assert.Equal("one", longest.Get(1));
+
         var nested =
             await igniteManager.GetOrCreateCacheClientAsync<int, Dictionary<string, List<Dictionary<string, int>>>>(
                 "nested"

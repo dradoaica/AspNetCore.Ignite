@@ -95,6 +95,9 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
 * `GroupByValueType` names the cache groups of generic value types with several type arguments without assembly
   versions, and shortens names over 227 bytes, with which persistent servers halted or could not restore a snapshot:
   new caches of such types may join another group than the existing ones, which keep theirs.
+* `IIgniteManager` and `CacheFactory` refuse (`ArgumentException`) an emoji in the name of a cache or group, and a name
+  over 249 bytes for a cache without a group or over 244 for a group: persistent servers halted on them. In-memory
+  clusters accepted the long ones: rename such a cache, or create it through Ignite's own API (`GetClientAsync`).
 * `CacheFactory.GetIgniteClientConfiguration`, `CacheFactory.ConnectAsClient` and `CacheFactory.DefaultEndpoint` move
   to `IgniteClientFactory`, with the same parameters; the old members still work, but are obsolete (warning `CS0618`)
   and will be removed in the next major version. `CacheFactory` keeps the methods that create caches.
@@ -159,7 +162,8 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
   nodes drop the connections of 2.19 ones, and a 2.19 node of a Kubernetes cluster starts a second cluster beside them.
   Move as a full cluster restart: deactivate the cluster (`control.sh --set-state INACTIVE --yes`), stop every node,
   then start them on the new image. The chart refuses a rolling upgrade across Ignite minor versions (it records the
-  Ignite version of its image).
+  Ignite version of its image). As after any full restart, caches in a group whose names have a `/` or more than 237
+  bytes are missing until an application creates them again ([Names and text](client.md#names-and-text)).
 * SQL runs on the Calcite engine by default (IGNITE-29117), with H2 still available (the `QUERY_ENGINE('h2')` hint, or
   `IndexingQueryEngineConfiguration` as the default engine of `SqlConfiguration`); the image brings the `ignite-calcite`
   module with its dependencies. On Calcite, fractional `FETCH`, `OFFSET` and `LIMIT` values are rounded down, and
@@ -170,6 +174,8 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
 * Authentication no longer has a gap for JDBC: up to Ignite 2.18, a JDBC client of a protocol version before 2.5.0
   connected to the thin client port (10800) without credentials, even with authentication enabled. Until a cluster
   runs 2.19.0, admit only trusted hosts to that port (`networkPolicy.ingress` in the chart).
+* The passwords of the key and trust stores are no longer in the system view `SYS.CONFIGURATION`, where every user who
+  can log in reads them up to Ignite 2.18. Change them after the upgrade if such a user could also reach the files.
 * The REST API moves to Jetty 12.1, which removes the reason for the REST caveat of the chart's Ingress.
 * With SSL, nodes reload their key and trust stores on their own, 7 days before a certificate expires (Ignite's
   automatic reload, on by default; the SSL settings of the server cannot turn it off), and `control.sh --ssl reload`

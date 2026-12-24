@@ -42,6 +42,10 @@ anonymous clients by default is unsafe, and Ignite 2 cannot authenticate without
 * Good, because users survive restarts
 * Bad, because the default image is a persistent cluster (baseline, activation, lost-partition semantics), which surprises users who expect an in-memory cache
 * Bad, because without a volume, data lives in the container layer, or in an `emptyDir` in the chart (the chart warns in its notes)
+* Bad, because every node by default needs disk for a WAL, however little data it has: 10 segments of 256 MB (the
+  server's segment size, `IgniteConfigurationFactory.CreateDefault`) and an archive of up to 1 GB. A node that runs out
+  of disk halts (exit code `130`), and halts again at every start until there is space. A `-ConfigFile` can make the WAL
+  smaller (Persistent Mode in `docs/configuration.md`)
 * Bad, because the default `ignite` user keeps its well-known password until `IGNITE_USER_PASSWORD` is set (warned,
   `IgniteServerHostedService.LogSecurityWarnings`)
 
@@ -59,6 +63,14 @@ password and nothing was logged. The warning now follows the configuration of th
 authorized by the maintainer on 2026-12-23 before acceptance, which remains the maintainer's (the decision-record gate
 binds from `main` onward).
 
+Documented in 2.19.0 (Tier 4), as no document named them (measured on Ignite 2.18.0, 2026-12-24):
+
+* The disk space of the WAL: a node with 45 MB of data wrote 3 GB of WAL and archive (450 MB with 4 segments of 64 MB
+  and an archive of 256 MB). On a volume of 1 GB, a node halted after 146 MB of writes ("Failed to archive WAL
+  segment"), and on each of three starts afterward. Persistent Mode in `docs/configuration.md` now names 4 GB per node.
+* `scripts/ignite-run-inmem.cmd` starts a persistent node despite its name, as authentication is on by default. The
+  script and Examples in `docs/configuration.md` now say how to keep the data in memory only.
+
 Up to Ignite 2.18, a JDBC client of a protocol version before 2.5.0 connected to the client connector (10800, where
 JDBC is enabled, as the server leaves Ignite's default) without credentials, even with authentication enabled; Ignite
 2.19 authenticates it with empty credentials and rejects it (its 2.19.0 release notes, SSL and security; found on
@@ -72,4 +84,5 @@ maintainer's review.
 - `docs/initial-product-specs/existing-system-map.md` (D9)
 - `src/AspNetCore.IgniteServer/IgniteServerSettings.cs`
 - `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs`
-- `docs/configuration.md` (Authentication and SSL)
+- `docs/configuration.md` (Authentication and SSL; Persistent Mode; Examples)
+- `scripts/ignite-run-inmem.cmd`

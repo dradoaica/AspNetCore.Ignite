@@ -21,7 +21,8 @@ superseded-by: ""
 backup, a `QueryEntity` from the key and value types, and puts every cache of the same value type into one cache group
 named after the type without assembly versions, or after its short name and a hash where that name is too long for a
 directory (`CacheFactory.GetOrCreateCache`, `CacheFactory.GetOrCreateCacheClient`, `CacheFactory.GetGroupName`,
-`IgniteCacheOptions`). Platform caches are opt-in and refused for thin clients.
+`IgniteCacheOptions`). Platform caches are opt-in and refused for thin clients. Names that do not work are refused for
+both (`CacheFactory.RefuseUnusableNames`).
 
 This record documents a decision the code already embodies (existing-system map, D21); accepting it
 makes it binding.
@@ -47,12 +48,20 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
   created the first. Such a cache needs `GroupByValueType=false` (`docs/client.md`)
 * Bad, because the group of a type with a long name, as nested generic types have, tells operators only the type's short
   name (e.g., in `control.sh --cache list`)
+* Bad, because the group hides names that persistent servers cannot save: a name with a `/`, which Ignite refuses
+  without a group, or of more than 237 bytes. Ignite creates the cache and only logs "Error while saving cache
+  configurations on disk" on the server. After a restart of the whole cluster, or in a restored snapshot, the cache is
+  missing, for SQL and `control.sh` too, until an application asks this library for it again, which brings all its
+  entries back. The library accepts such names, as a refusal would cut applications off from caches that work (Names and
+  text in `docs/client.md`)
 
 ### Confirmation
 
 `CacheFactoryTests` (among them `AGroupNameTooLongForADirectory_IsShortened`, which pins the shortened name, and
-`AGroupName_FitsADirectoryName_AlsoWhileASnapshotIsRestored`), `SystemExtensionsTests`; the integration test
-`NamesThatAreNoPlainFileNames_DoNotHaltTheNode` creates a cache of such a type.
+`AGroupName_FitsADirectoryName_AlsoWhileASnapshotIsRestored`; `NamesThatDoNotWork_AreRefused_BeforeAnyServerSeesThem`
+and `NamesThatFitADirectoryName_AreCreated` for the names that a caller chooses), `SystemExtensionsTests`; the
+integration test `NamesThatAreNoPlainFileNames_DoNotHaltTheNode` creates a cache of a type with a long name, and one
+with the longest name that is accepted without a group.
 
 ## More Information
 
@@ -72,8 +81,22 @@ A name of more than 227 bytes is now the type's short name and a SHA-256 hash of
 existing caches keep their group; new caches of a type with a longer name join another one (Client library in
 `docs/upgrading.md`).
 
-Implemented in 2.19.0, authorized by the maintainer on 2026-12-24 before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward).
+Fixed within this decision (Tier 1, as the public methods now refuse input that they accepted): the name of a cache, and
+of a group that the caller sets in `extendConfigurationAction`, went to the servers unchecked, and one call of a client
+could halt all of them with exit code `130`. Shown on Ignite 2.18.0 (2026-12-24):
+
+* Without a group, a name of 250 bytes halted the node, and one of 249 did not (its directory is `cache-<name>`); for a
+  group, 245 and 244 bytes.
+* So did an emoji in a group's name, or in the name of a cache without a group: Ignite.NET adds NUL characters to such
+  text, and no file name can hold them. In a group, the thin client does not find the cache that it has just created
+  ("Cache doesn't exist").
+
+`GetOrCreateCache` and `GetOrCreateCacheClient` now refuse these names (`ArgumentException`) before a server sees them.
+In-memory servers accepted the long ones: such a cache is renamed, or created through Ignite's own API (Client library
+in `docs/upgrading.md`).
+
+Both were implemented in 2.19.0, authorized by the maintainer on 2026-12-24 before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 
@@ -81,3 +104,4 @@ decision-record gate binds from `main` onward).
 - `src/AspNetCore.Ignite/CacheFactory.cs`
 - `src/AspNetCore.Ignite/Options/IgniteCacheOptions.cs`
 - `docs/client.md`
+- `docs/upgrading.md` (Client library)

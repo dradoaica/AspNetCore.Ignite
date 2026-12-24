@@ -281,7 +281,7 @@ jobs:
         if: env.UPDATE_CHART == 'true'
         env:
           VERSION: ${{ needs.version.outputs.version }}
-        run: echo "ref=$(scripts/ci/resolve-chart-ref.sh "" "release/${VERSION}")" >> "$GITHUB_OUTPUT"
+        run: ref="$(scripts/ci/resolve-chart-ref.sh "" "release/${VERSION}")" && echo "ref=${ref}" >> "$GITHUB_OUTPUT"
 
       - name: Checkout Helm Chart
         if: env.UPDATE_CHART == 'true'

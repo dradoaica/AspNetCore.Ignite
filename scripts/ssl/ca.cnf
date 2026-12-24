@@ -10,6 +10,8 @@ default_md = default
 policy = policy_match
 serial = ./serial
 default_days = 3650
+copy_extensions = copy
+unique_subject = no
 
 [policy_match]
 commonName = supplied

@@ -69,6 +69,23 @@ fails when the options are first read, with the setting named:
   the existing ones of its value type is refused ("Backups mismatch for caches related to the same group"), also when
   another application created those: create it with `false`.
 
+## Names and text
+
+Persistent servers name files after caches and their groups. With names of at most 227 bytes (in UTF-8), without `/` and
+without emoji, caches survive restarts and their snapshots can be restored. Otherwise:
+
+- The library refuses (`ArgumentException`) names that do not work: a name that is too long for its directory, over 249
+  bytes for a cache without a group and over 244 for a group, on which persistent servers halt, and an emoji in the name
+  of a cache or group, on which they halt too or with which clients do not find the cache.
+- A cache in a group whose name contains a `/` or has more than 237 bytes works, but servers cannot save its
+  configuration: after a restart of the whole cluster, and in a restored snapshot, it is missing until an application
+  creates it again, which brings its entries back.
+
+Ignite.NET garbles text with characters outside the Basic Multilingual Plane, e.g., emoji: each of them adds two NUL
+characters at the end, so `😀` is read back as `😀\0\0` (Ignite 2.18 and 2.19). Trim them after reading
+(`TrimEnd('\0')`). .NET clients find the entries of such keys, and SQL finds such values as parameters, but not as
+literals of the statement; other clients see the NUL characters.
+
 ## Thick clients
 
 A thick client is a client node: `IgniteClientFactory.ConnectAsClient` with an `IgniteConfiguration` starts it, and a

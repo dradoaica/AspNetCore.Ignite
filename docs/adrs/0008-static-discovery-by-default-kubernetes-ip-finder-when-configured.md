@@ -52,6 +52,9 @@ pods, so it is refused.
   `USE_TCP_DISCOVERY_STATIC_IP_FINDER=true`, form one-node clusters too: the server warns, but starts
 * Bad, because Kubernetes discovery needs a Role to read endpoints, an API that Kubernetes deprecates (Endpoints API in
   `docs/kubernetes.md`)
+* Bad, because nodes use IPv4 only (`-Djava.net.preferIPv4Stack=true` in `IgniteConfigurationFactory.CreateDefault`, and
+  `DnsUtils` for a node's own endpoint): on a network with only IPv6, they find each other only with that option turned
+  off and `CLUSTER_ENDPOINTS` (`EXTRA_JVM_OPTS` in `docs/configuration.md`)
 
 ### Confirmation
 
@@ -77,6 +80,11 @@ Fixed within this decision (Tier 3):
 Implemented in 2.19.0, authorized by the maintainer on 2026-12-23 (the first) and 2026-12-24 (the others) before
 acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
+Documented in 2.19.0 (Tier 4): networks with only IPv6. On one, two nodes with `CLUSTER_ENDPOINTS` never became ready
+("Failed to resolve address from IP finder"); with `EXTRA_JVM_OPTS=-Djava.net.preferIPv4Stack=false`, they formed a
+cluster at once, and the thin client, communication and management ports answered over IPv6 (Ignite 2.18.0,
+2026-12-24). Kubernetes discovery on such a network is unverified.
+
 Open: the Kubernetes IP finder reads the Endpoints API, which Kubernetes deprecates; to revisit with Ignite upgrades
 (Endpoints API in `docs/kubernetes.md`; existing-system map, Risk 8).
 
@@ -86,5 +94,6 @@ Open: the Kubernetes IP finder reads the Endpoints API, which Kubernetes depreca
 - `src/AspNetCore.IgniteServer/IgniteServerSettings.cs`
 - `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs`
 - `src/AspNetCore.IgniteServer/config/spring-config.xml`
+- `docs/configuration.md` (Node, memory and discovery; JVM, timeouts, thread pools and storage paths)
 - `docs/kubernetes.md`
 - ADR-0005

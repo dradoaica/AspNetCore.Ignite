@@ -7,6 +7,7 @@ using Apache.Ignite.Core.Log;
 using AspNetCore.Ignite.Options;
 using AspNetCore.Ignite.Utils;
 using System;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -90,6 +91,7 @@ public static class CacheFactory
     /// <param name="cacheOptions">The cache defaults (<see cref="IgniteCacheOptions" /> when null).</param>
     /// <typeparam name="TKey">The key type.</typeparam>
     /// <typeparam name="TData">The value type.</typeparam>
+    /// <exception cref="ArgumentException">The name of the cache, or of its group, does not work.</exception>
     public static ICache<TKey, TData> GetOrCreateCache<TKey, TData>(
         IIgnite ignite,
         string cacheName,
@@ -115,6 +117,7 @@ public static class CacheFactory
             PlatformCacheConfiguration = GetPlatformCacheConfiguration<TKey, TData>(cacheOptions),
         };
         extendConfigurationAction?.Invoke(cacheCfg);
+        RefuseUnusableNames(cacheCfg.Name, cacheCfg.GroupName);
 
         return ignite.GetOrCreateCache<TKey, TData>(cacheCfg);
     }
@@ -130,6 +133,7 @@ public static class CacheFactory
     ///     <see cref="IgniteCacheOptions.EnablePlatformCache" /> is set: a thin client
     ///     cannot configure a platform cache.
     /// </exception>
+    /// <exception cref="ArgumentException">The name of the cache, or of its group, does not work.</exception>
     public static ICacheClient<TKey, TData> GetOrCreateCacheClient<TKey, TData>(
         IIgniteClient ignite,
         string cacheName,
@@ -163,8 +167,27 @@ public static class CacheFactory
             Backups = cacheOptions.Backups,
         };
         extendConfigurationAction?.Invoke(cacheCfg);
+        RefuseUnusableNames(cacheCfg.Name, cacheCfg.GroupName);
 
         return ignite.GetOrCreateCache<TKey, TData>(cacheCfg);
+    }
+
+    /// <summary>
+    ///     Refuses names that do not work. Ignite keeps a persistent cache in the directory <c>cacheGroup-GROUP</c> or,
+    ///     without a group, <c>cache-NAME</c>, and every server halts when it cannot make it: a file name has at most
+    ///     255 bytes. Ignite.NET adds NUL characters to a text with a surrogate pair (e.g., an emoji): servers halt on
+    ///     them in the name of a directory too, and thin clients do not find a cache with such a name.
+    /// </summary>
+    internal static void RefuseUnusableNames(string cacheName, string? groupName)
+    {
+        var directory = groupName is null ? $"cache-{cacheName}" : $"cacheGroup-{groupName}";
+        if (Encoding.UTF8.GetByteCount(directory) > 255 || $"{cacheName}{groupName}".Any(char.IsSurrogate))
+        {
+            throw new ArgumentException(
+                $"The cache '{cacheName}' is not created. Persistent servers would halt on a directory name over 255 " +
+                $"bytes ('{directory}'), and neither the cache nor its group can have an emoji in its name."
+            );
+        }
     }
 
     internal static string? GetGroupName<TData>(IgniteCacheOptions cacheOptions) =>
