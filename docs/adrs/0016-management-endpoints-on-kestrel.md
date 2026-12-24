@@ -57,6 +57,8 @@ monitoring stacks consume, probes and scrapers expect the port open, and the cha
   Measured on one node (2026-11-30): a median of 9 ms without caches and 18 ms with 100; the default data region (1 GiB)
   ran out at about 200 caches before the scrape cost mattered
 * Bad, because a second listener per pod
+* Bad, because `/metrics` repeats the last value of a series for 5 minutes once it is no longer measured (open, see
+  More Information)
 
 ### Confirmation
 
@@ -68,6 +70,13 @@ the port exposes and how to narrow it.
 
 The documentation of the exposure was added in 2.19.0, authorized by the maintainer on 2026-11-30 before acceptance,
 which remains the maintainer's (the decision-record gate binds from `main` onward).
+
+Open (Tier 4, documentation): `docs/configuration.md` (Management) says that the cache metrics and
+`ignite_cluster_lost_partitions` are left out while the cluster is inactive. OTLP leaves them out at the next export,
+but `/metrics` repeats their last values for 5 minutes, as it does those of a destroyed cache (measured on 2026-12-24):
+prometheus-net keeps a series that long (the default of `MeterAdapterOptions.MetricsExpireAfter`). An alert on them
+stays on as long. `IgniteNodeMetricsTests.InactiveCluster_IsReportedWithoutItsCaches` reads the instruments, not the
+endpoint. The page has to name the 5 minutes.
 
 ## Sources
 

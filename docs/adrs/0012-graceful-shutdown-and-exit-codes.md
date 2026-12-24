@@ -52,6 +52,9 @@ orchestrator what happened.
   by the chart); outside Kubernetes, the operator has to raise the container runtime's own limit (Usage in
   `docs/configuration.md`)
 * Bad, because stopping all pods at once needs a deactivation first (`docs/kubernetes.md`), or nodes wait for each other
+* Bad, because Ignite admits only nodes with the cluster's shutdown policy, thick clients (client nodes) included, and
+  Ignite.NET has no property for it: they need a Spring file, which the documentation does not say (open, see More
+  Information)
 
 ### Confirmation
 
@@ -82,6 +85,13 @@ Documented in 2.19.0 (Tier 4), in `docs/configuration.md`:
   shorter than `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`: Docker 29.9 killed a node that was waiting for copies of its
   partitions after 3 seconds (exit code 137). In a cluster on Docker, `--stop-timeout` (Compose: `stop_grace_period`)
   has to be above `SHUTDOWN_TIMEOUT_IN_SECONDS`.
+
+Open (Tier 4, documentation): a thick client configured as `docs/client.md` and `docs/kubernetes.md` describe, which
+name only the ports, cannot join. Shown on Ignite 2.18.0 (2026-12-24): a server with the default settings refuses it
+until its `IgniteConfiguration` sets `AuthenticationEnabled = true`, and then for its shutdown policy, Ignite's default
+`IMMEDIATE` ("Remote node has shutdoun policy different from local"). It joined and used caches with a `SpringConfigUrl`
+that names a Spring file whose `IgniteConfiguration` sets `shutdownPolicy` to `GRACEFUL`. Both pages have to say so,
+with that file as an example.
 
 ## Sources
 

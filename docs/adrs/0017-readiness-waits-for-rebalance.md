@@ -44,6 +44,8 @@ keeps every partition's copies, and the cap keeps a node from being unready fore
 * Bad, because every start is ready no sooner than 10 seconds after the node is first seen in the baseline, even with
   nothing to rebalance
 * Bad, because the catch-up is advanced by readiness reads, so it depends on probes or the `node_ready` gauge being read
+* Bad, because the server knows a rebalance only from its events: one that ends without them holds the node back, and
+  one without any is not waited for (both open, see More Information)
 * Neutral, because readiness does not read the cluster's state again once the node runs
   (`IgniteServerRunner.CheckReady`): a node stays ready when its cluster is deactivated later (e.g., with
   `control.sh --set-state INACTIVE`), which `ignite_cluster_active` and the `IgniteClusterInactive` alert of
@@ -71,6 +73,19 @@ counts as catching up. Implemented in 2.19.0, authorized by the maintainer on 20
 Corrected in 2.19.0 (Tier 4, texts): `docs/configuration.md` (Management), the health check's answer
 (`IgniteNodeHealthCheck`) and the description of `ignite_node_ready` said that a ready node's cluster is active. They
 now say that it was activated.
+
+Open, both shown on Ignite 2.18.0 (2026-12-24):
+
+* A cache destroyed while a node receives its partitions (Tier 3): Ignite raises no `CacheRebalanceStopped` for it, so
+  `RebalanceTracker` waits for it. A joining node stayed unready for the 56 s observed after the destroy (by the code,
+  up to `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS`), which holds up a rolling restart, and
+  `ignite_node_rebalancing_caches` counts the cache until the node restarts. Fix: the tracker also listens to
+  `CacheStopped` and forgets the cache; the node was then ready 10 s after the destroy. A test in
+  `RebalanceTrackerTests` covers it.
+* A cache with `eventsDisabled` (Tier 4, documentation): it raises no rebalance events, so a joining node was ready
+  after 10 s with 1,024 partitions still to receive. Only `SPRING_EXTRA_PROPERTIES_FILE` or a Java node can configure
+  one, as Ignite.NET has no such property, and the next node's graceful stop still waits for the copies.
+  `docs/configuration.md` (Management) has to name the exception.
 
 ## Sources
 

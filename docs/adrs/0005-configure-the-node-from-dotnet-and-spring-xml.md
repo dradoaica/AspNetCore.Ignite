@@ -48,6 +48,8 @@ set, while keeping the settings an environment-variable contract.
 * Bad, because the rendered template always replaces a `springConfigUrl` that a `-ConfigFile` sets
   (`IgniteConfigurationFactory.ApplyConfigurationFile` skips it with a warning that names `SPRING_EXTRA_BEANS_FILE` and
   `SPRING_EXTRA_PROPERTIES_FILE`)
+* Bad, because the two templates are copies but for one block, so a change to one must be made in the other (open, see
+  More Information)
 * Bad, because a `-ConfigFile` cannot set a `clientConnectorConfiguration` together with `USE_CLIENT_SSL`: it replaces
   the template's connector, and Ignite.NET's `ClientConnectorConfiguration` has no TLS property to put back, so
   `IgniteConfigurationFactory.Create` refuses the combination
@@ -74,6 +76,10 @@ Fixed within this decision:
 
 Both were implemented in 2.19.0, authorized by the maintainer on 2026-12-05 (the warning) and 2026-12-21 (the refusal)
 before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
+
+Open (Tier 3, optional): `spring-config-client-with-ssl.xml` is `spring-config.xml` plus its 19-line
+`clientConnectorConfiguration`. One template with a marker for that block, as the extra beans and properties have, would
+remove about 49 lines and the second copy to maintain.
 
 ## Sources
 

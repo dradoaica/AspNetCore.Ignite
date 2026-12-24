@@ -18,8 +18,8 @@ superseded-by: ""
 ## Context and Problem Statement
 
 With authentication, Ignite's `ignite` user starts with the password `ignite`. After activation, the server makes
-`IGNITE_USER_PASSWORD` its password: it connects as a thin client to its own connector only (loopback, or an address of
-this machine) and runs `ALTER USER` through a temporary cache. It tries the most likely current password first, with
+`IGNITE_USER_PASSWORD` its password: it connects as a thin client to its own connector (loopback, or an address of this
+machine) and runs `ALTER USER` through a temporary cache. It tries the most likely current password first, with
 `IGNITE_USER_PREVIOUS_PASSWORD` for rotation, and a password another node applied first counts as applied
 (`IgniteUserPasswordManager.Apply`, `IgniteUserPasswordManager.GetThinClientEndpoint`).
 
@@ -53,14 +53,16 @@ What happens when it cannot be applied:
 ## Decision Outcome
 
 Chosen options: "The node, through its own connector", because rotation is then a configuration change and the password
-stays on the machine; and "Stop the server with exit code 1" (new in 2.19.0), because it reuses the failure path the
-server has: a run that throws fails the hosted service, which exits with 1 (ADR-0012), so the container restarts and
+need not leave the machine; and "Stop the server with exit code 1" (new in 2.19.0), because it reuses the failure path
+the server has: a run that throws fails the hosted service, which exits with 1 (ADR-0012), so the container restarts and
 retries, the pod never becomes ready, and a rolling update stops at that pod while the others keep serving
 (`ClusterActivator.ActivateAsync`).
 
 ### Consequences
 
-* Good, because password rotation is a configuration change, and the password never travels to another host
+* Good, because password rotation is a configuration change, and no other host needs the password
+* Bad, because the password still reaches the other nodes: Ignite.NET ignores that the client must not discover them
+  (open, see More Information)
 * Good, because a misconfigured password can no longer leave a ready cluster on the default password; the failure shows
   as a restarting pod, with the error message
 * Good, because a user created while the default password was accepted is named in an error when the server changes
@@ -115,6 +117,19 @@ lists a user created with `CREATE USER` (names only, no password hashes).
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the stop on failure on 2026-11-30 (independent of the Apache Ignite
 version), the documentation and the detection on 2026-12-05 and 2026-12-06.
+
+Open (Tier 3): the client that applies the password also logs in to the other nodes. `GetClientConfiguration` of
+`IgniteUserPasswordManager` turns the cluster discovery off for that reason, but Ignite.NET ignores it while heartbeats
+are on, which `IgniteClientFactory.GetIgniteClientConfiguration` always sets. Shown on Ignite 2.18.0 (2026-12-24):
+
+* While one node of two restarted, the other accepted a session of the user `ignite` from it: the password reaches
+  other hosts, whose certificates this client does not validate, which the decision was to rule out.
+* Where a node cannot reach port 10800 of the others (e.g., with a NetworkPolicy that admits only the applications
+  there), its start took 61 s longer with one such node and 121 s longer with two.
+
+Fix: no heartbeats in a client whose discovery is off. No session reached the other node then, and the step took 0.13 s
+with the ports closed. An integration test with two nodes counts the sessions on the other one. To recheck on an Ignite
+upgrade.
 
 ## Sources
 

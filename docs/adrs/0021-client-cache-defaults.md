@@ -44,10 +44,33 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
 * Bad, because Ignite requires the same number of backups in a whole group: with the default grouping, a second cache of
   a value type with another `Backups` is refused (checked on Ignite 2.18.0, 2026-12-21), also when another application
   created the first. Such a cache needs `GroupByValueType=false` (`docs/client.md`)
+* Bad, because the group is named after the type, whose name can be longer than the file name that Ignite makes of it:
+  such a cache halts the servers (open, see More Information)
 
 ### Confirmation
 
 `CacheFactoryTests`, `SystemExtensionsTests`.
+
+## More Information
+
+Open (Tier 3): a value type with a long name halts persistent servers. Ignite keeps a persistent group in the directory
+`cacheGroup-<name>`, and a file name has at most 255 bytes, which leaves 244 for the group. `CacheFactory.GetGroupName`
+sets no limit, and the name of a generic type holds the full name and assembly of every type argument: 256 characters
+for `Dictionary<string, List<OrderLineAllocationDto>>` of a namespace `MyCompany.Ordering.Application.Contracts.Orders`.
+Shown on Ignite 2.18.0 (2026-12-24):
+
+* Creating such a cache halted both nodes of a cluster with exit code `130` ("Failed to initialize cache working
+  directory").
+* The client took the halt for a lost connection and asked again: with a restart policy, one start of the application
+  halted a single node four times.
+* A group name of 228 to 244 bytes works, but its snapshots cannot be restored, as Ignite then prefixes the directory
+  with `_tmp_snp_restore_`.
+
+Fix: a name of more than 227 bytes becomes the type's short name and a SHA-256 hash of the full name. Shorter names
+stay. Existing caches keep their group in any case; new caches of a type with a longer name join another one, which
+`docs/upgrading.md` (Client library) has to say. A unit test covers both sides of the limit.
+
+Until then, such a type needs `GroupByValueType=false`.
 
 ## Sources
 
