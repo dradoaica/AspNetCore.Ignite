@@ -18,34 +18,34 @@ unless stated. Anything inferred starts with "Inferred:".
 
 Sources and precedence: `appsettings.json` (`{}` as shipped) < `serilog.config.json` < environment < command line
 (`Program.cs:43-49`). A list setting (`CLUSTER_ENDPOINTS`, `SQL_SCHEMAS`) is comma-separated, indexed (`KEY__0`,
-`KEY__1`, ...) or both, and comes from the single source of the highest priority (`IgniteServerSettings.cs:118-180`).
-Invalid values fail the start with every error listed and exit code `1` (`IgniteServerSettings.cs:183-194`). Each key is
-documented in `docs/configuration.md:72-211`, which `DocumentationTests` enforces; with `OTEL_EXPORTER_OTLP_ENDPOINT`
+`KEY__1`, ...) or both, and comes from the single source of the highest priority (`IgniteServerSettings.cs:144-206`).
+Invalid values fail the start with every error listed and exit code `1` (`IgniteServerSettings.cs:209-220`). Each key is
+documented in `docs/configuration.md:72-212`, which `DocumentationTests` enforces; with `OTEL_EXPORTER_OTLP_ENDPOINT`
 (below), the documentation lists 71 settings.
 
 "Unset" means the setting applies only when set; the default configuration (or `-ConfigFile`) decides otherwise.
 
 | Key | Default | CLI option | Declared at |
 |-----|---------|------------|-------------|
-| `CONFIG_FILE` | unset | `-ConfigFile` | `IgniteServerSettings.cs:32` |
-| `SPI_PORT` | unset (Ignite: 47500, the first free one) | `-SpiPort` | `IgniteServerSettings.cs:35` |
-| `CLUSTER_ENDPOINTS` | empty list | `-Cluster` (repeatable, comma-separated) | `IgniteServerSettings.cs:38` |
-| `USE_TCP_DISCOVERY_STATIC_IP_FINDER` | `true` | | `IgniteServerSettings.cs:41` |
-| `DEFAULT_CONSISTENT_ID` | unset (Ignite derives one) | `-ConsistentId` | `IgniteServerSettings.cs:44` |
-| `SPRING_EXTRA_BEANS_FILE` | unset | | `IgniteServerSettings.cs:51` |
-| `SPRING_EXTRA_PROPERTIES_FILE` | unset | | `IgniteServerSettings.cs:61` |
-| `SQL_SCHEMAS` | empty list | | `IgniteServerSettings.cs:68` |
-| `SQL_QUERY_HISTORY_SIZE` | `0` (empty: Ignite's 1000) | | `IgniteServerSettings.cs:76` |
-| `PEER_CLASS_LOADING_ENABLED` | `false` | | `IgniteServerSettings.cs:80` |
-| `PEER_ASSEMBLY_LOADING` | `false` | | `IgniteServerSettings.cs:83` |
-| `ENABLE_AUTHENTICATION` | `true` (forces persistence) | | `IgniteServerSettings.cs:86` |
-| `IGNITE_USER_PASSWORD` | unset (the user keeps `ignite`) | | `IgniteServerSettings.cs:89` |
-| `IGNITE_USER_PREVIOUS_PASSWORD` | unset | | `IgniteServerSettings.cs:92` |
-| `K8S_NAMESPACE` | unset | | `IgniteServerSettings.cs:95` |
-| `K8S_SERVICE_NAME` | unset | | `IgniteServerSettings.cs:98` |
-| `ACTIVATION_MIN_SERVER_NODES` | `1` | | `IgniteServerSettings.cs:101` |
-| `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS` | unset: 300 with persistence, 30 without | | `IgniteServerSettings.cs:105` |
-| `AUTO_RESET_LOST_PARTITIONS` | `true` | | `IgniteServerSettings.cs:108` |
+| `CONFIG_FILE` | unset | `-ConfigFile` | `IgniteServerSettings.cs:58` |
+| `SPI_PORT` | unset (Ignite: 47500, the first free one) | `-SpiPort` | `IgniteServerSettings.cs:61` |
+| `CLUSTER_ENDPOINTS` | empty list | `-Cluster` (repeatable, comma-separated) | `IgniteServerSettings.cs:64` |
+| `USE_TCP_DISCOVERY_STATIC_IP_FINDER` | `true` | | `IgniteServerSettings.cs:67` |
+| `DEFAULT_CONSISTENT_ID` | unset (Ignite derives one) | `-ConsistentId` | `IgniteServerSettings.cs:70` |
+| `SPRING_EXTRA_BEANS_FILE` | unset | | `IgniteServerSettings.cs:77` |
+| `SPRING_EXTRA_PROPERTIES_FILE` | unset | | `IgniteServerSettings.cs:87` |
+| `SQL_SCHEMAS` | empty list | | `IgniteServerSettings.cs:94` |
+| `SQL_QUERY_HISTORY_SIZE` | `0` (empty: Ignite's 1000) | | `IgniteServerSettings.cs:102` |
+| `PEER_CLASS_LOADING_ENABLED` | `false` | | `IgniteServerSettings.cs:106` |
+| `PEER_ASSEMBLY_LOADING` | `false` | | `IgniteServerSettings.cs:109` |
+| `ENABLE_AUTHENTICATION` | `true` (forces persistence) | | `IgniteServerSettings.cs:112` |
+| `IGNITE_USER_PASSWORD` | unset (the user keeps `ignite`) | | `IgniteServerSettings.cs:115` |
+| `IGNITE_USER_PREVIOUS_PASSWORD` | unset | | `IgniteServerSettings.cs:118` |
+| `K8S_NAMESPACE` | unset | | `IgniteServerSettings.cs:121` |
+| `K8S_SERVICE_NAME` | unset | | `IgniteServerSettings.cs:124` |
+| `ACTIVATION_MIN_SERVER_NODES` | `1` | | `IgniteServerSettings.cs:127` |
+| `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS` | unset: 300 with persistence, 30 without | | `IgniteServerSettings.cs:131` |
+| `AUTO_RESET_LOST_PARTITIONS` | `true` | | `IgniteServerSettings.cs:134` |
 | `DEFAULT_ON_HEAP_MEMORY` | `1024` (MB; initial = max heap) | `-OnHeap` | `IgniteServerSettings.Jvm.cs:10` |
 | `DEFAULT_OFF_HEAP_MEMORY` | `2048` (MB; default region) | `-OffHeap` | `IgniteServerSettings.Jvm.cs:13` |
 | `JVM_MAX_METASPACE_MB` | unset (256) | | `IgniteServerSettings.Jvm.cs:16` |
@@ -98,7 +98,7 @@ documented in `docs/configuration.md:72-211`, which `DocumentationTests` enforce
 | `WAL_COMPACTION_ENABLED` | unset (Ignite's default) | | `IgniteServerSettings.Storage.cs:31` |
 | `WAL_MODE` | unset (Ignite: `LogOnly`) | | `IgniteServerSettings.Storage.cs:35` |
 
-Enum values accept both naming styles (`LogOnly` or `LOG_ONLY`, `IgniteServerSettings.cs:300-304`).
+Enum values accept both naming styles (`LogOnly` or `LOG_ONLY`, `IgniteServerSettings.cs:329-333`).
 
 Other keys the server reads:
 
@@ -106,8 +106,8 @@ Other keys the server reads:
 |-----|--------|----------|
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | With management on, also push the metrics over OTLP | `Program.cs:139-149` |
 | `OTEL_SERVICE_NAME` | Service name of the OTLP resource (default, also when empty, `aspnetcore-ignite-server`) | `Program.cs:144-146` |
-| other `OTEL_*` | Read by the OpenTelemetry exporter (e.g., `OTEL_EXPORTER_OTLP_PROTOCOL`) | `docs/configuration.md:180-183` |
-| `Serilog__*` | Serilog settings (sinks, levels); the image sets the console formatter | `Dockerfile:38-39`, `docs/configuration.md:258-264` |
+| other `OTEL_*` | Read by the OpenTelemetry exporter (e.g., `OTEL_EXPORTER_OTLP_PROTOCOL`) | `docs/configuration.md:181-184` |
+| `Serilog__*` | Serilog settings (sinks, levels); the image sets the console formatter | `Dockerfile:41-42`, `docs/configuration.md:260-266` |
 
 ## 2. Command line
 
@@ -123,7 +123,7 @@ without starting (`tests/AspNetCore.Ignite.UnitTests/ServerCommandLineTests.cs:7
 | `0` | Stopped gracefully (SIGTERM/CTRL+C) | `docs/configuration.md:57-63` |
 | `1` | Invalid arguments or settings, failed start (a password that cannot be applied included), node stopped on its own, SSL restart timed out | `ServerExit.cs:11-15`, `SslFileRestarter.cs:169-178` |
 | `2` | Stopped, but the node did not stop gracefully within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, or its stop failed | `ServerExit.cs:17-21` |
-| `3` | The JVM ran out of memory (`ExitOnOutOfMemoryError`), usually of heap | `IgniteConfigurationFactory.cs:141`, `docs/configuration.md:57-71` |
+| `3` | The JVM ran out of memory (`ExitOnOutOfMemoryError`), usually of heap | `IgniteConfigurationFactory.cs:143`, `docs/configuration.md:57-71` |
 | `130` | Ignite's failure handler halted the JVM, and so the process, after a critical failure (e.g., a full data region) | `docs/configuration.md:57-71` |
 
 The first cause wins (`ServerExit.cs:5-8`); `3` and `130` bypass the server, which cannot set its code then.
@@ -132,11 +132,11 @@ The first cause wins (`ServerExit.cs:5-8`); `3` and `130` bypass the server, whi
 
 | Port | Protocol | When | Evidence |
 |------|----------|------|----------|
-| 10800 | Thin client, JDBC, ODBC, control utility (TLS with `USE_CLIENT_SSL`) | always | `Dockerfile:58-60` |
-| 47100 | Communication SPI (TLS with `USE_SSL`) | always | `Dockerfile:58-60` |
-| 47500 | Discovery SPI (TLS with `USE_SSL`) | always; `SPI_PORT` changes it | `Dockerfile:58-60` |
+| 10800 | Thin client, JDBC, ODBC, control utility (TLS with `USE_CLIENT_SSL`) | always | `Dockerfile:61-63` |
+| 47100 | Communication SPI (TLS with `USE_SSL`) | always | `Dockerfile:61-63` |
+| 47500 | Discovery SPI (TLS with `USE_SSL`) | always; `SPI_PORT` changes it | `Dockerfile:61-63` |
 | 9464 | HTTP management, all interfaces, no authentication | `MANAGEMENT_ENABLED`; `MANAGEMENT_PORT` changes it | `Program.cs:130` |
-| 8080, 11211 | REST (Jetty), TCP binary protocol, unencrypted | `REST_ENABLED` | `IgniteServerSettings.cs:286-288` |
+| 8080, 11211 | REST (Jetty), TCP binary protocol, unencrypted | `REST_ENABLED` | `IgniteServerSettings.cs:315-317` |
 
 ## 5. HTTP management endpoints
 
@@ -147,7 +147,7 @@ The first cause wins (`ServerExit.cs:5-8`); `3` and `130` bypass the server, whi
 | `/health/readiness` | the node runs, the cluster was activated, and (with `READY_WHEN_REBALANCED`) it has caught up; check `ignite-node` | `Program.cs:152`, `:172-178` |
 | `/metrics` | Prometheus exposition | `Program.cs:179` |
 
-Unhealthy answers are 503 (`docs/configuration.md:219-223`). The two health checks are also exported to Prometheus
+Unhealthy answers are 503 (`docs/configuration.md:220-224`). The two health checks are also exported to Prometheus
 (`Program.cs:154`). Inferred: their series name comes from prometheus-net.AspNetCore.HealthChecks (not checked).
 
 ## 6. Metrics
@@ -166,14 +166,16 @@ Meter `Ignite`; prometheus-net prefixes the names with `ignite_` (`Management/Ig
 | `cache_local_entries`, `cache_lost_partitions`, `cache_rebalancing` | gauge, by `cache` | `METRICS_PER_CACHE`, cluster active | `IgniteNodeMetrics.cs:146-174` |
 
 Inferred: the exposed names of the two counters may carry a `_total` suffix added by the exporter (not checked). The
-.NET runtime metrics of prometheus-net are exposed too (`docs/configuration.md:224-227`). OTLP pushes the same meter.
+.NET runtime metrics of prometheus-net are exposed too (`docs/configuration.md:225-228`). OTLP pushes the same meter.
+`/metrics` repeats the last value of a series that is no longer measured (e.g., of a destroyed cache, or of an inactive
+cluster) for 5 minutes (`docs/configuration.md:229-231`).
 The alert rules in `docs/kubernetes.md:88-128` depend on `ignite_cluster_lost_partitions`,
 `ignite_cluster_baseline_nodes`, `ignite_cluster_server_nodes`, `ignite_cluster_active`, `ignite_node_ready` and
 `ignite_data_region_eviction_rate`.
 
 ## 7. Logs
 
-- Console only; JSON lines with rendered messages in the image (`RenderedCompactJsonFormatter`, `Dockerfile:38-39`);
+- Console only; JSON lines with rendered messages in the image (`RenderedCompactJsonFormatter`, `Dockerfile:41-42`);
   properties `Application=AspNetCore.IgniteServer`, `Audience=System`, machine name and thread id
   (`serilog.config.json:1-26`).
 - Ignite's own messages are logged verbatim, Info and above, with the Ignite category as `SourceContext`
@@ -195,23 +197,24 @@ The alert rules in `docs/kubernetes.md:88-128` depend on `ignite_cluster_lost_pa
 | Name | `ghcr.io/dradoaica/aspnetcore.ignite-server` | `.github/workflows/release.yml:77-80` |
 | Tags | the version; `<major>.<minor>`, `<major>`, `latest` only for the highest release of their line; none for a prerelease | `scripts/ci/release-tags.sh:1-28` |
 | Platforms | linux/amd64, linux/arm64; SBOM and provenance attached | `.github/workflows/release.yml:137-200` |
-| Entry point | `dotnet AspNetCore.IgniteServer.dll` in `/app` | `Dockerfile:41`, `:56` |
-| User | 1001 (group 0 may write `/app/work`) | `Dockerfile:44-49` |
-| Data | `/app/work` (persistence, WAL; `snapshots/` for snapshots) | `Dockerfile:44-46`, `docs/configuration.md:252-256` |
+| Entry point | `dotnet AspNetCore.IgniteServer.dll` in `/app` | `Dockerfile:44`, `:59` |
+| User | 1001 (group 0 may write `/app/work`) | `Dockerfile:47-52` |
+| Data | `/app/work` (persistence, WAL; `snapshots/` for snapshots) | `Dockerfile:47-49`, `docs/configuration.md:254-258` |
 | Java | `/usr/lib/jvm/java-17` (`JAVA_HOME`); Ignite jars in `/app/libs` | `Dockerfile:33-34`, `docs/upgrading.md:64-66` |
+| Locale | `LANG=C.UTF-8`, so that Java can name files after caches with names outside ASCII | `Dockerfile:35-37` |
 | Shipped `-ConfigFile`s | `config/default-config.xml`, `config/persistent-config.xml` | `ManagementAndLifecycleTests.cs:72-75` (integration tests) |
-| Control utility | `control.sh` on `PATH` | `Dockerfile:46-47` |
-| Temporary files | `/tmp/aspnetcore-ignite-server-<pid>/` (rendered Spring file); `/tmp/heapdump.hprof` on out-of-memory | `Utils/SpringConfigRenderer.cs:13-15`, `IgniteConfigurationFactory.cs:139-142` |
-| Docker health check | `/health/liveness` every 30 s, unless `MANAGEMENT_ENABLED=false` | `Dockerfile:51-54` |
+| Control utility | `control.sh` on `PATH` | `Dockerfile:49-50` |
+| Temporary files | `/tmp/aspnetcore-ignite-server-<pid>/` (rendered Spring file); `/tmp/heapdump.hprof` on out-of-memory | `Utils/SpringConfigRenderer.cs:13-15`, `IgniteConfigurationFactory.cs:141-144` |
+| Docker health check | `/health/liveness` every 30 s, unless `MANAGEMENT_ENABLED=false` | `Dockerfile:54-57` |
 
 ## 9. Spring XML extension points
 
 - `SPRING_EXTRA_BEANS_FILE`: `<bean>` elements inserted next to the `IgniteConfiguration` bean.
 - `SPRING_EXTRA_PROPERTIES_FILE`: `<property>` elements inserted into the `IgniteConfiguration` bean; the .NET
   configuration wins for SQL, encryption, discovery, communication, data storage and the client connector
-  (`docs/configuration.md:121-129`).
-- Both are inserted verbatim and must make well-formed XML (`IgniteServerHostedService.cs:156-168`). Values the server
-  inserts are XML-escaped, and `#{` is refused in them (`IgniteServerSettings.cs:243-258`).
+  (`docs/configuration.md:122-130`).
+- Both are inserted verbatim and must make well-formed XML (`IgniteServerHostedService.cs:152-164`). Values the server
+  inserts are XML-escaped, and `#{` is refused in them (`IgniteServerSettings.cs:269-284`).
 - `-ConfigFile` (Ignite.NET XML): the root properties it names override the defaults; the server keeps its JVM options
   and event types (`docs/configuration.md:24-44`).
 
@@ -219,7 +222,7 @@ The alert rules in `docs/kubernetes.md:88-128` depend on `ignite_cluster_lost_pa
 
 Ignite's `CommandHandler` in its own JVM (heap up to 256 MB), connecting to the node of its container with the node's
 user and password and, with `USE_CLIENT_SSL`, its stores, unless `--user` or `--keystore` are given; without
-`IGNITE_USER_PASSWORD`, it uses the default password (`control.sh:1-62`, `docs/configuration.md:236-256`).
+`IGNITE_USER_PASSWORD`, it uses the default password (`control.sh:1-62`, `docs/configuration.md:238-258`).
 
 ## 11. Client library (`AspNetCore.Ignite`)
 
@@ -228,13 +231,13 @@ Package `AspNetCore.Ignite`, `net10.0`, MIT, published to GitHub Packages and, w
 
 | Public type | Members | Evidence |
 |-------------|---------|----------|
-| `IIgniteManager` | `GetClientAsync`, `GetOrCreateCacheClientAsync<TKey, TData>`, `DestroyCacheAsync`; obsolete (blocking, removal planned for the next major version): `GetOrCreateCacheClient<TKey, TData>`, `DestroyCache` | `Abstractions/IIgniteManager.cs:10-60` |
-| `IgniteManager` | constructors from `IConfiguration`, `IOptions<IgniteClientOptions>`, `IgniteClientOptions`; the members above; `Dispose`, `protected virtual Dispose(bool)` | `IgniteManager.cs:19-150` |
+| `IIgniteManager` | `GetClientAsync`, `GetOrCreateCacheClientAsync<TKey, TData>`, `DestroyCacheAsync`; obsolete (blocking, removal planned for the next major version): `GetOrCreateCacheClient<TKey, TData>`, `DestroyCache` | `Abstractions/IIgniteManager.cs:10-63` |
+| `IgniteManager` | constructors from `IConfiguration`, `IOptions<IgniteClientOptions>`, `IgniteClientOptions`; the members above; `Dispose`, `protected virtual Dispose(bool)` | `IgniteManager.cs:19-167` |
 | `IgniteExtensions` | `AddIgnite(IServiceCollection, Action<IgniteClientOptions>?)`, `AddIgnite(IServiceCollection, IConfiguration)`, `AddIgnite(IHealthChecksBuilder, name = "ignite", failureStatus, tags, timeout)` | `IgniteExtensions.cs:17-98` |
 | `IgniteClientOptions` | `Endpoints`, `UserName`, `Password`, `UseSsl`, `SslCertificatePath`, `SslCertificatePassword`, `SslSkipServerCertificateValidation`, `SslCheckCertificateRevocation` (true), `EnableClusterDiscovery` (true), `RetryLimit` (5), `SocketTimeout` (30 s), `ConnectRetryCount` (6), `OperationRetryCount` (3), `Cache`, `ApplyConfigurationKeys` | `Options/IgniteClientOptions.cs:8-97` |
 | `IgniteCacheOptions` | `Backups` (1), `EnablePlatformCache` (false), `GroupByValueType` (true) | `Options/IgniteCacheOptions.cs:4-22` |
-| `IgniteClientFactory` | `DefaultEndpoint` (`127.0.0.1`), `GetIgniteClientConfiguration` (two overloads), `ConnectAsClient` (thin; thick: starts a JVM in the process) | `IgniteClientFactory.cs:14-113` |
-| `CacheFactory` | `GetOrCreateCache` (thick), `GetOrCreateCacheClient` (thin); obsolete: `DefaultEndpoint`, `GetIgniteClientConfiguration`, `ConnectAsClient` (removal planned for the next major version) | `CacheFactory.cs:18-160`, `docs/upgrading.md:94-96` |
+| `IgniteClientFactory` | `DefaultEndpoint` (`127.0.0.1`), `GetIgniteClientConfiguration` (two overloads), `ConnectAsClient` (thin; thick: starts a JVM in the process) | `IgniteClientFactory.cs:14-115` |
+| `CacheFactory` | `GetOrCreateCache` (thick), `GetOrCreateCacheClient` (thin); obsolete: `DefaultEndpoint`, `GetIgniteClientConfiguration`, `ConnectAsClient` (removal planned for the next major version) | `CacheFactory.cs:20-168`, `docs/upgrading.md:98-100` |
 | `IgniteHealthCheck` | `DefaultTimeout` (10 s), constructors, `CheckHealthAsync` | `HealthChecks/IgniteHealthCheck.cs:10-62` |
 | `IgniteLoggerAdapter` | `CategoryName` (`Apache.Ignite`), constructors, `Log`, `IsEnabled` | `Logging/IgniteLoggerAdapter.cs:9-55` |
 | `SystemExtensions` | `FullNameWithoutAssemblyInfo(Type)` (cache group names) | `Utils/SystemExtensions.cs:7-20` |
@@ -247,15 +250,18 @@ Flat configuration keys: `ASPNETCORE_IGNITE_ENDPOINT` (comma-separated), `ASPNET
 value fails when the options are first read (`:89-96`). A bound section's `Endpoints` replace those of the flat key
 and may be a list or one comma-separated value (`IgniteExtensions.cs:47-79`).
 
-Behavior users rely on (`docs/client.md:20-66`):
+Behavior users rely on (`docs/client.md:20-70`):
 
 - Connection on first use, one shared attempt; retry waits 2, 4, 8, 16, then 30 seconds, by the library's own retry
-  helpers (`IgniteManager.cs:164-283`).
+  helpers (`IgniteManager.cs:183-302`).
 - Only transient failures are retried: socket, IO and timeout errors, and a cluster not active yet
-  (`IgniteManager.cs:285-295`).
+  (`IgniteManager.cs:304-314`), when a cache is created or destroyed too (`IgniteManager.cs:90-138`).
+- With `EnableClusterDiscovery` off, the client connects to its endpoints only and sends no heartbeats
+  (`IgniteClientFactory.cs:70-73`).
 - Created caches: partitioned, `Cache.Backups` backups, a query entity of the key and value types, a cache group per
-  value type (`CacheFactory.cs:142-163`); `EnablePlatformCache` with a thin client throws `NotSupportedException`
-  (`CacheFactory.cs:132-140`).
+  value type (`CacheFactory.cs:150-171`), named after the type, or after its short name and a hash when that name is
+  longer than 227 bytes (`CacheFactory.cs:173-188`); `EnablePlatformCache` with a thin client throws
+  `NotSupportedException` (`CacheFactory.cs:140-148`).
 - The health check is healthy when the cluster is reachable and active, within its timeout
   (`HealthChecks/IgniteHealthCheck.cs:22-60`).
 

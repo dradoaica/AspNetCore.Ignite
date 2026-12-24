@@ -90,6 +90,38 @@ public sealed class RebalanceTrackerTests
     }
 
     [Fact]
+    public void ACacheDestroyedDuringItsRebalance_IsNotWaitedFor()
+    {
+        FakeTimeProvider time = new();
+        RebalanceTracker tracker = new(Logger.None, MaxWait, time);
+        tracker.OnRunning();
+        tracker.OnStarted("a");
+        Assert.True(tracker.ObserveCatchingUp(InBaseline));
+
+        // Ignite reports no end of its rebalance
+        tracker.OnDestroyed("a");
+
+        Assert.Empty(tracker.RebalancingCaches);
+        time.Advance(RebalanceTracker.CatchUpSettleTime);
+        Assert.False(tracker.ObserveCatchingUp(InBaseline));
+    }
+
+    [Fact]
+    public void ADestroyedCacheThatWasNotRebalancing_DoesNotDelayTheEndOfTheCatchUp()
+    {
+        FakeTimeProvider time = new();
+        RebalanceTracker tracker = new(Logger.None, MaxWait, time);
+        tracker.OnRunning();
+        Assert.True(tracker.ObserveCatchingUp(InBaseline));
+        time.Advance(RebalanceTracker.CatchUpSettleTime);
+
+        // e.g., an application that keeps creating and destroying temporary caches
+        tracker.OnDestroyed("temporary");
+
+        Assert.False(tracker.ObserveCatchingUp(InBaseline));
+    }
+
+    [Fact]
     public void RestartedRebalances_DoNotExtendTheMaxWait()
     {
         FakeTimeProvider time = new();

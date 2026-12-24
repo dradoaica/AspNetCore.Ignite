@@ -68,7 +68,9 @@ public static class IgniteClientFactory
             SocketTimeout = options.SocketTimeout,
             EnablePartitionAwareness = true,
             EnableClusterDiscovery = options.EnableClusterDiscovery,
-            EnableHeartbeats = true,
+            // With heartbeats, Ignite.NET discovers and connects to the other nodes whatever EnableClusterDiscovery is
+            // (docs/adrs/0020; recheck on an Ignite upgrade).
+            EnableHeartbeats = options.EnableClusterDiscovery,
             Logger = logger,
         };
         if (!string.IsNullOrWhiteSpace(options.UserName))

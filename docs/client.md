@@ -26,9 +26,8 @@ next major version. The client logs through `Microsoft.Extensions.Logging` (cate
 add the `Apache.Ignite.Linq` package.
 
 Without dependency injection, `IgniteClientFactory` builds the thin client configuration from the same options
-(`GetIgniteClientConfiguration`) and connects (`ConnectAsClient`, thin or thick), and `CacheFactory` creates caches
-with the defaults below. A thick client is a client node: it joins the cluster through the discovery and communication
-ports, which the Helm chart's NetworkPolicy admits from the release's pods only (see [Kubernetes](kubernetes.md)).
+(`GetIgniteClientConfiguration`) and connects (`ConnectAsClient`, thin or [thick](#thick-clients)), and `CacheFactory`
+creates caches with the defaults below.
 
 The options (`IgniteClientOptions`), each with the flat setting (e.g., an environment variable) that also sets it, where
 there is one. A true/false setting takes only `true` or `false` (in any case), or nothing; another value (e.g., `1`)
@@ -50,7 +49,9 @@ fails when the options are first read, with the setting named:
   the revocation of the server certificate. Set it to `false` for a certificate of a private CA that publishes no
   revocation list: the check fails then, and the connection with it, even where the machine trusts the CA.
 - `EnableClusterDiscovery` (setting `ASPNETCORE_IGNITE_ENABLE_CLUSTER_DISCOVERY`, default `true`): Connects to the other
-  server nodes too (partition awareness): turn it off when their addresses are not reachable.
+  server nodes too (partition awareness): turn it off when their addresses are not reachable. The client then sends no
+  heartbeats either, as Ignite.NET would discover the nodes through them: it notices a connection that was dropped in
+  silence (e.g., an idle one, by a load balancer) only at its next call, after `SocketTimeout` at worst.
 - `RetryLimit`, `SocketTimeout` (default `5`, `30 s`): Thin client retries of read operations and socket timeout.
 - `ConnectRetryCount`, `OperationRetryCount` (default `6`, `3`): Retries of connecting and, once connected, of
   transient failures (lost connection, cluster not active), after waits of 2, 4, 8 and 16 seconds, then of 30 seconds
@@ -63,6 +64,39 @@ fails when the options are first read, with the setting named:
   thick client or a server node (`CacheFactory.GetOrCreateCache`): a thin client cannot configure a platform cache, so
   `IIgniteManager` refuses to create a cache with it (`NotSupportedException`).
 - `Cache.GroupByValueType` (default `true`): Puts the caches of the same value type into one cache group (shared
-  partitions and storage). Ignite requires the same number of backups in the whole group, so a cache with another
-  `Backups` than the existing ones of its value type is refused ("Backups mismatch for caches related to the same
-  group"), also when another application created those: create it with `false`.
+  partitions and storage), named after the type; a name over 227 bytes, as nested generic types have, becomes the short
+  name and a hash. Ignite requires the same number of backups in the whole group, so a cache with another `Backups` than
+  the existing ones of its value type is refused ("Backups mismatch for caches related to the same group"), also when
+  another application created those: create it with `false`.
+
+## Thick clients
+
+A thick client is a client node: `IgniteClientFactory.ConnectAsClient` with an `IgniteConfiguration` starts it, and a
+JVM, in the application's process. It joins the cluster through the discovery (47500) and communication (47100) ports,
+which the Helm chart's NetworkPolicy admits from the release's pods only (see [Kubernetes](kubernetes.md)). The servers
+refuse a node whose authentication or shutdown policy is not theirs. Ignite.NET has no property for the policy, so it
+comes from a Spring file:
+
+```csharp
+using var ignite = IgniteClientFactory.ConnectAsClient(new IgniteConfiguration
+{
+    AuthenticationEnabled = true, // as the servers: false with ENABLE_AUTHENTICATION=false
+    SpringConfigUrl = Path.Combine(AppContext.BaseDirectory, "client-node.xml"),
+    DiscoverySpi = new TcpDiscoverySpi
+    {
+        IpFinder = new TcpDiscoveryStaticIpFinder { Endpoints = ["ignite-0:47500"] }
+    }
+});
+```
+
+```xml
+<!-- client-node.xml -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+            http://www.springframework.org/schema/beans/spring-beans.xsd">
+    <bean class="org.apache.ignite.configuration.IgniteConfiguration">
+        <property name="shutdownPolicy" value="GRACEFUL"/>
+    </bean>
+</beans>
+```

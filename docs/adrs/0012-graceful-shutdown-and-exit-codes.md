@@ -53,8 +53,7 @@ orchestrator what happened.
   `docs/configuration.md`)
 * Bad, because stopping all pods at once needs a deactivation first (`docs/kubernetes.md`), or nodes wait for each other
 * Bad, because Ignite admits only nodes with the cluster's shutdown policy, thick clients (client nodes) included, and
-  Ignite.NET has no property for it: they need a Spring file, which the documentation does not say (open, see More
-  Information)
+  Ignite.NET has no property for it: they need a Spring file (Thick clients in `docs/client.md`)
 
 ### Confirmation
 
@@ -86,12 +85,11 @@ Documented in 2.19.0 (Tier 4), in `docs/configuration.md`:
   partitions after 3 seconds (exit code 137). In a cluster on Docker, `--stop-timeout` (Compose: `stop_grace_period`)
   has to be above `SHUTDOWN_TIMEOUT_IN_SECONDS`.
 
-Open (Tier 4, documentation): a thick client configured as `docs/client.md` and `docs/kubernetes.md` describe, which
-name only the ports, cannot join. Shown on Ignite 2.18.0 (2026-12-24): a server with the default settings refuses it
-until its `IgniteConfiguration` sets `AuthenticationEnabled = true`, and then for its shutdown policy, Ignite's default
-`IMMEDIATE` ("Remote node has shutdoun policy different from local"). It joined and used caches with a `SpringConfigUrl`
-that names a Spring file whose `IgniteConfiguration` sets `shutdownPolicy` to `GRACEFUL`. Both pages have to say so,
-with that file as an example.
+Also documented in 2.19.0 (Tier 4), in `docs/client.md` (Thick clients): what a thick client needs to join. The pages
+named only the ports, but a server with the default settings refuses it until its `IgniteConfiguration` sets
+`AuthenticationEnabled = true`, and then for its shutdown policy, Ignite's default `IMMEDIATE` ("Remote node has
+shutdoun policy different from local"; Ignite 2.18.0, 2026-12-24). The page's example joined servers with and without
+authentication, and used a cache.
 
 ## Sources
 

@@ -18,8 +18,8 @@ superseded-by: ""
 ## Context and Problem Statement
 
 With authentication, Ignite's `ignite` user starts with the password `ignite`. After activation, the server makes
-`IGNITE_USER_PASSWORD` its password: it connects as a thin client to its own connector (loopback, or an address of this
-machine) and runs `ALTER USER` through a temporary cache. It tries the most likely current password first, with
+`IGNITE_USER_PASSWORD` its password: it connects as a thin client to its own connector only (loopback, or an address of
+this machine) and runs `ALTER USER` through a temporary cache. It tries the most likely current password first, with
 `IGNITE_USER_PREVIOUS_PASSWORD` for rotation, and a password another node applied first counts as applied
 (`IgniteUserPasswordManager.Apply`, `IgniteUserPasswordManager.GetThinClientEndpoint`).
 
@@ -53,16 +53,17 @@ What happens when it cannot be applied:
 ## Decision Outcome
 
 Chosen options: "The node, through its own connector", because rotation is then a configuration change and the password
-need not leave the machine; and "Stop the server with exit code 1" (new in 2.19.0), because it reuses the failure path
-the server has: a run that throws fails the hosted service, which exits with 1 (ADR-0012), so the container restarts and
+stays on the machine; and "Stop the server with exit code 1" (new in 2.19.0), because it reuses the failure path the
+server has: a run that throws fails the hosted service, which exits with 1 (ADR-0012), so the container restarts and
 retries, the pod never becomes ready, and a rolling update stops at that pod while the others keep serving
 (`ClusterActivator.ActivateAsync`).
 
 ### Consequences
 
-* Good, because password rotation is a configuration change, and no other host needs the password
-* Bad, because the password still reaches the other nodes: Ignite.NET ignores that the client must not discover them
-  (open, see More Information)
+* Good, because password rotation is a configuration change, and the password never travels to another host
+* Bad, because that depends on Ignite.NET: its clients discover the other nodes through heartbeats, whatever their
+  discovery setting says, so this one sends none (`IgniteUserPasswordManager.GetClientConfiguration`); to recheck on an
+  Ignite upgrade
 * Good, because a misconfigured password can no longer leave a ready cluster on the default password; the failure shows
   as a restarting pod, with the error message
 * Good, because a user created while the default password was accepted is named in an error when the server changes
@@ -88,9 +89,11 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
 
 ### Confirmation
 
-`IgniteUserPasswordManagerTests` (among them `OtherUsers_AreTheUsersButIgnite_FromTheirMetastorageKeys`); the lifecycle
-unit test `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`; the integration tests
-`DefaultUserPassword_IsChangedOnStartup`, `PasswordRotation_ReplacesThePreviousPassword`,
+`IgniteUserPasswordManagerTests` (among them `PasswordClient_ConnectsToTheLocalNodeOnly` and
+`OtherUsers_AreTheUsersButIgnite_FromTheirMetastorageKeys`); the lifecycle unit test
+`PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`; the integration tests
+`DefaultUserPassword_IsChangedOnStartup`, `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` (which counts
+the clients of both nodes: none from the other one), `PasswordRotation_ReplacesThePreviousPassword`,
 `PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` (a wrong `IGNITE_USER_PREVIOUS_PASSWORD`: exit code 1) and
 `UsersCreatedWithTheDefaultPassword_AreReported_WhenItIsChanged`; the TLA+ spec, whose `Configure` action fails the run
 (all four configurations hold).
@@ -114,22 +117,18 @@ Verified on an Ignite 2.18.0 node of the image (2026-12-06): Ignite 2 has no use
 metastorage as `user.<name>`, and `SELECT NAME FROM SYS.METASTORAGE WHERE NAME LIKE 'user.%'` through the thin client
 lists a user created with `CREATE USER` (names only, no password hashes).
 
+Fixed within this decision (Tier 3): the client that applies the password also logged in to the other nodes.
+`IgniteUserPasswordManager.GetClientConfiguration` turned the cluster discovery off for that reason, but Ignite.NET
+ignores it while heartbeats are on, as they always were. Shown on Ignite 2.18.0 (2026-12-24): while one node of two
+restarted, the other accepted a session of the user `ignite` from it, over a connection whose certificate is not
+validated, and each node kept such sessions open. Where a node could not reach port 10800 of the others (e.g., with a
+NetworkPolicy that admits only the applications there), its start took 61 s longer with one such node and 121 s longer
+with two. A client without discovery now sends no heartbeats: no session reached the other node, and with the ports
+closed, applying the password took 0.13 s.
+
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the stop on failure on 2026-11-30 (independent of the Apache Ignite
-version), the documentation and the detection on 2026-12-05 and 2026-12-06.
-
-Open (Tier 3): the client that applies the password also logs in to the other nodes. `GetClientConfiguration` of
-`IgniteUserPasswordManager` turns the cluster discovery off for that reason, but Ignite.NET ignores it while heartbeats
-are on, which `IgniteClientFactory.GetIgniteClientConfiguration` always sets. Shown on Ignite 2.18.0 (2026-12-24):
-
-* While one node of two restarted, the other accepted a session of the user `ignite` from it: the password reaches
-  other hosts, whose certificates this client does not validate, which the decision was to rule out.
-* Where a node cannot reach port 10800 of the others (e.g., with a NetworkPolicy that admits only the applications
-  there), its start took 61 s longer with one such node and 121 s longer with two.
-
-Fix: no heartbeats in a client whose discovery is off. No session reached the other node then, and the step took 0.13 s
-with the ports closed. An integration test with two nodes counts the sessions on the other one. To recheck on an Ignite
-upgrade.
+version), the documentation and the detection on 2026-12-05 and 2026-12-06, the client without heartbeats on 2026-12-24.
 
 ## Sources
 

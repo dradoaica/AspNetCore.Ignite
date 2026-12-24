@@ -24,7 +24,7 @@ public class IgniteManager : IIgniteManager, IDisposable
         "Blocks the calling thread while it connects or waits between retries; use GetOrCreateCacheClientAsync.";
 
     internal const string BlockingDestroyCacheObsolete =
-        "Blocks the calling thread while it connects; use DestroyCacheAsync.";
+        "Blocks the calling thread while it connects or waits between retries; use DestroyCacheAsync.";
 
     /// <summary>The longest wait between two retries.</summary>
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
@@ -63,6 +63,10 @@ public class IgniteManager : IIgniteManager, IDisposable
             loggerFactory == null ? null : new IgniteLoggerAdapter(loggerFactory)
         );
     }
+
+    /// <summary>Connects the client; the unit tests replace it.</summary>
+    internal Func<IgniteClientConfiguration, IIgniteClient> Connect { get; init; } =
+        IgniteClientFactory.ConnectAsClient;
 
     /// <summary>Closes the connection.</summary>
     public void Dispose()
@@ -114,11 +118,24 @@ public class IgniteManager : IIgniteManager, IDisposable
 
     /// <inheritdoc />
     [Obsolete(BlockingDestroyCacheObsolete)]
-    public void DestroyCache(string cacheName) => DestroyCache(GetIgniteClient(), cacheName);
+    public void DestroyCache(string cacheName)
+    {
+        var client = GetIgniteClient();
+        _ = Retry(options.OperationRetryCount, () => DestroyCache(client, cacheName), RetryDelay);
+    }
 
     /// <inheritdoc />
-    public async Task DestroyCacheAsync(string cacheName, CancellationToken cancellationToken = default) =>
-        DestroyCache(await GetClientAsync(cancellationToken).ConfigureAwait(false), cacheName);
+    public async Task DestroyCacheAsync(string cacheName, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(cancellationToken).ConfigureAwait(false);
+        _ = await RetryAsync(
+                options.OperationRetryCount,
+                () => DestroyCache(client, cacheName),
+                RetryDelay,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+    }
 
     /// <summary>Closes the connection (when <paramref name="disposing" />).</summary>
     /// <param name="disposing">True when called by <see cref="Dispose()" />.</param>
@@ -149,15 +166,17 @@ public class IgniteManager : IIgniteManager, IDisposable
         }
     }
 
-    private static void DestroyCache(IIgniteClient client, string cacheName)
+    /// <returns>False when the cache did not exist (e.g., destroyed by an attempt whose answer was lost).</returns>
+    private static bool DestroyCache(IIgniteClient client, string cacheName)
     {
         try
         {
             client.DestroyCache(cacheName);
+            return true;
         }
         catch (IgniteClientException icex) when (icex.StatusCode == ClientStatusCode.CacheDoesNotExist)
         {
-            // already destroyed
+            return false;
         }
     }
 
@@ -196,7 +215,7 @@ public class IgniteManager : IIgniteManager, IDisposable
         {
             client = await RetryAsync(
                     options.ConnectRetryCount,
-                    () => IgniteClientFactory.ConnectAsClient(igniteClientConfiguration),
+                    () => Connect(igniteClientConfiguration),
                     RetryDelay,
                     disposeCancellation.Token
                 )

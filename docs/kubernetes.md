@@ -66,7 +66,7 @@ spec:
 Thick clients (client nodes, e.g., `IgniteClientFactory.ConnectAsClient` with an `IgniteConfiguration`) join through
 the discovery and communication ports too, so a policy that admits only the cluster's pods there blocks them. With the
 chart, admit them in `networkPolicy.ingress`, which then replaces the default opening of the thin client and
-management ports, so repeat it:
+management ports, so repeat it (what else they need to join: [Thick clients](client.md#thick-clients)):
 
 ```yaml
 networkPolicy:

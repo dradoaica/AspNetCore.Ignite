@@ -64,6 +64,8 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
 ### Image
 
 * The server image no longer contains the Ignite binary distribution (`IGNITE_HOME`): the jars are in `/app/libs`.
+* A mounted `config/spring-config-client-with-ssl.xml` is no longer read, and an older `config/spring-config.xml` is
+  refused: extend the shipped one with `SPRING_EXTRA_BEANS_FILE` and `SPRING_EXTRA_PROPERTIES_FILE` instead.
 
 ## Client library
 
@@ -86,11 +88,13 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
   cache) refuses to create a cache with it: it used to be dropped without a word. It still applies to the caches that
   `CacheFactory.GetOrCreateCache` creates through a thick client or a server node.
 * The client retries only transient failures, a lost connection or a cluster that is not active (yet): other errors of
-  the server (e.g., an invalid cache configuration) surface at once instead of after the retries.
+  the server (e.g., an invalid cache configuration) surface at once instead of after the retries. Destroying a cache is
+  retried too: it used to fail at once.
 * The wait between retries grows to 30 seconds at most (2, 4, 8, 16, 30, 30, ... seconds): with the default 6
   connection retries, a client gives up after about 90 seconds instead of about two minutes.
 * `GroupByValueType` names the cache groups of generic value types with several type arguments without assembly
-  versions: new caches of such types may join another group than the existing ones, which keep theirs.
+  versions, and shortens names over 227 bytes, with which persistent servers halted or could not restore a snapshot:
+  new caches of such types may join another group than the existing ones, which keep theirs.
 * `CacheFactory.GetIgniteClientConfiguration`, `CacheFactory.ConnectAsClient` and `CacheFactory.DefaultEndpoint` move
   to `IgniteClientFactory`, with the same parameters; the old members still work, but are obsolete (warning `CS0618`)
   and will be removed in the next major version. `CacheFactory` keeps the methods that create caches.
@@ -181,7 +185,7 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
   threshold).
 * `MemoryConfiguration` is removed and Ignite tracing is deprecated (its API calls have no effect; the server uses
   neither), and the `namespace` and `serviceName` properties of the Kubernetes IP finder are deprecated
-  (`KubernetesConnectionConfiguration` replaces them in the Spring templates).
+  (`KubernetesConnectionConfiguration` replaces them in the Spring configuration).
 * The control utility has new commands, among them `--ssl reload`, `--snapshot list`, `--snapshot delete` and
   `--kill lock` (`control.sh --help` lists them).
 

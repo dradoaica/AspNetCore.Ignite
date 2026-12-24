@@ -20,6 +20,7 @@ internal static class SpringConfigRenderer
     ///     is (XML elements). One pass: the values and fragments inserted are not searched for placeholders (a fragment may
     ///     contain e.g. <c>${SSL_KEY_STORE_PASSWORD}</c>).
     /// </summary>
+    /// <exception cref="InvalidOperationException">The template has no place for a fragment.</exception>
     internal static string Render(
         string template,
         IReadOnlyDictionary<string, string?> placeholders,
@@ -34,6 +35,16 @@ internal static class SpringConfigRenderer
 
         foreach (var (token, xml) in xmlPlaceholders ?? new Dictionary<string, string?>())
         {
+            // Dropped without a word, a fragment could leave a port open: e.g., the SSL of the client connector, with a
+            // mounted copy of an older template.
+            if (!string.IsNullOrEmpty(xml) && !template.Contains(token, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"The Spring configuration template has no {token}: use the one of this version " +
+                    "(SPRING_EXTRA_BEANS_FILE and SPRING_EXTRA_PROPERTIES_FILE extend it)."
+                );
+            }
+
             replacements[token] = xml ?? string.Empty;
         }
 
@@ -59,7 +70,7 @@ internal static class SpringConfigRenderer
         string? outputDirectory = null
     )
     {
-        var template = File.ReadAllText(templatePath, Encoding.UTF8);
+        var rendered = Render(File.ReadAllText(templatePath, Encoding.UTF8), placeholders, xmlPlaceholders);
         outputDirectory ??= DefaultOutputDirectory;
         var outputPath = Path.Combine(outputDirectory, Path.GetFileName(templatePath));
         if (OperatingSystem.IsWindows())
@@ -92,7 +103,7 @@ internal static class SpringConfigRenderer
         }
 
         using StreamWriter writer = new(outputPath, Encoding.UTF8, options);
-        writer.Write(Render(template, placeholders, xmlPlaceholders));
+        writer.Write(rendered);
 
         return outputPath;
     }

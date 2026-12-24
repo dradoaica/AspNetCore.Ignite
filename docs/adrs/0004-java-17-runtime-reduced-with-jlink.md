@@ -42,8 +42,8 @@ and a jlink runtime keeps only the modules the node uses (the `jre` stage of `Do
 * Good, because one tested Java version
 * Bad, because Java 17 is pinned (`.github/dependabot.yml`); a move needs the module list and `--add-opens` revalidated
 * Bad, because a missing JDK module shows only at run time
-* Bad, because only the runtime is copied, not what the Temurin image sets for it: without a UTF-8 locale, Java cannot
-  name a file with a character outside ASCII (open, see More Information)
+* Bad, because only the runtime is copied, not what the Temurin image sets for it: the image has to set the UTF-8 locale
+  itself (`LANG` in the `Dockerfile`), without which Java cannot name a file with a character outside ASCII
 * Bad, because the JVM options write a heap dump as large as the heap to `/tmp/heapdump.hprof` on out-of-memory
   (`IgniteConfigurationFactory.CreateDefault`): it can hold passwords the JVM had in memory, and in the Helm chart it
   lands on an `emptyDir` without a size limit. `EXTRA_JVM_OPTS` changes the path or turns the dump off
@@ -53,22 +53,29 @@ and a jlink runtime keeps only the modules the node uses (the `jre` stage of `Do
 ### Confirmation
 
 The integration tests and the arm64 smoke test run the image (job `image-arm64` of `.github/workflows/tests.yml`);
-the control utility uses the same runtime (`src/AspNetCore.IgniteServer/control.sh`).
+among them, `NamesThatAreNoPlainFileNames_DoNotHaltTheNode` creates a cache whose name is not ASCII. The control utility
+uses the same runtime (`src/AspNetCore.IgniteServer/control.sh`).
 
 ## More Information
 
-Open (Tier 3): the image sets no locale. The Temurin image, on which the 2.18.0 image is based, sets `LANG` and `LC_ALL`
-to `en_US.UTF-8`; the ASP.NET Core image sets neither, so Java names files in ASCII only, and Ignite names the directory
-of a persistent cache after the cache or its group. Shown on nodes of both images (Ignite 2.18.0, 2026-12-24):
+Fixed within this decision (Tier 3): the image set no locale. The Temurin image, on which the 2.18.0 image is based,
+sets `LANG` and `LC_ALL` to `en_US.UTF-8`; the ASP.NET Core image sets neither, so Java named files in ASCII only, and
+Ignite names the files of a persistent cache after the cache and its group. Shown on nodes of both images (Ignite
+2.18.0, 2026-12-24), with caches named `bücher` and `bächer`:
 
-* On a server with the default settings (persistent, as authentication needs it), creating a cache named `bücher` halts
-  the node with exit code `130` ("Malformed input or input contains unmappable characters").
-* A node upgraded from the 2.18.0 image, on a volume with such a cache, becomes ready without it and without a word in
-  the log, and halts once an application asks for it. The data stays on disk: with the locale set, the cache was back
-  with all its entries, also after the halt.
+* In a cache group, as this library creates caches by default, they worked, but Ignite could not write their
+  configuration: they were gone after the next restart, without a word in the log. Once the application created them
+  again, their entries were back.
+* Without a group, creating one halted the node with exit code `130` ("Malformed input or input contains unmappable
+  characters").
+* A node upgraded from the 2.18.0 image became ready without such caches, again without a word in the log, and halted
+  when an application asked for one that has no group.
 
-Fix: `ENV LANG=C.UTF-8` in the final stage of the `Dockerfile`, and an integration test that creates a cache with such a
-name. `LANG=C.UTF-8` in the container's environment does the same for an image without it.
+With `LANG=C.UTF-8` in the final stage of the `Dockerfile`, all of them were back with their entries: those of the
+2.18.0 volume, and those of a node that had halted.
+
+Implemented in 2.19.0, authorized by the maintainer on 2026-12-24 before acceptance, which remains the maintainer's (the
+decision-record gate binds from `main` onward).
 
 ## Sources
 

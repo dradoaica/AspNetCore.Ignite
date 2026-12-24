@@ -7,6 +7,8 @@ using Apache.Ignite.Core.Log;
 using AspNetCore.Ignite.Options;
 using AspNetCore.Ignite.Utils;
 using System;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace AspNetCore.Ignite;
 
@@ -20,6 +22,12 @@ public static class CacheFactory
     /// <summary>The endpoint used when none is configured.</summary>
     [Obsolete("Use IgniteClientFactory.DefaultEndpoint.")]
     public const string DefaultEndpoint = IgniteClientFactory.DefaultEndpoint;
+
+    /// <summary>
+    ///     A persistent group is the directory <c>cacheGroup-NAME</c>, <c>_tmp_snp_restore_cacheGroup-NAME</c> while a
+    ///     snapshot is restored. Such a name has at most 255 bytes: Ignite halts the node when it cannot create it.
+    /// </summary>
+    private const int MaxGroupNameBytes = 227;
 
     /// <summary>A thin client configuration for one endpoint.</summary>
     /// <param name="endpoint">The endpoint (host or host:port); the default endpoint when empty.</param>
@@ -160,7 +168,24 @@ public static class CacheFactory
     }
 
     internal static string? GetGroupName<TData>(IgniteCacheOptions cacheOptions) =>
-        cacheOptions.GroupByValueType ? typeof(TData).FullNameWithoutAssemblyInfo() : null;
+        cacheOptions.GroupByValueType ? GetGroupName(typeof(TData)) : null;
+
+    /// <summary>
+    ///     The name of <paramref name="valueType" />, or its short name and a hash of the full one when that is longer
+    ///     than <see cref="MaxGroupNameBytes" />, as the names of nested generic types soon are.
+    /// </summary>
+    internal static string GetGroupName(Type valueType)
+    {
+        var name = valueType.FullNameWithoutAssemblyInfo();
+        var bytes = Encoding.UTF8.GetBytes(name);
+        if (bytes.Length <= MaxGroupNameBytes)
+        {
+            return name;
+        }
+
+        var shortName = valueType.Name;
+        return $"{shortName[..Math.Min(shortName.Length, 50)]}-{Convert.ToHexStringLower(SHA256.HashData(bytes))}";
+    }
 
     internal static PlatformCacheConfiguration? GetPlatformCacheConfiguration<TKey, TData>(
         IgniteCacheOptions cacheOptions

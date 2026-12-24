@@ -1,3 +1,4 @@
+using AspNetCore.IgniteServer.Utils;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
@@ -13,9 +14,34 @@ namespace AspNetCore.IgniteServer;
 /// </summary>
 internal sealed partial class IgniteServerSettings
 {
+    internal const string ClientConnectorConfigurationPlaceholder = "<!-- CLIENT_CONNECTOR_CONFIGURATION -->";
     internal const string ConnectorConfigurationPlaceholder = "<!-- CONNECTOR_CONFIGURATION -->";
     internal const string ExtraBeansPlaceholder = "<!-- EXTRA_BEANS -->";
     internal const string ExtraPropertiesPlaceholder = "<!-- EXTRA_PROPERTIES -->";
+
+    /// <summary>The thin client connector with USE_CLIENT_SSL: Ignite.NET's has no SSL properties.</summary>
+    private const string ClientSslConnectorConfiguration =
+        """
+        <property name="clientConnectorConfiguration">
+            <bean class="org.apache.ignite.configuration.ClientConnectorConfiguration">
+                <property name="sslEnabled" value="true"/>
+                <property name="useIgniteSslContextFactory" value="false"/>
+                <property name="sslClientAuth" value="{{SSL_CLIENT_AUTH}}"/>
+                <property name="sslContextFactory">
+                    <bean class="org.apache.ignite.ssl.SslContextFactory">
+                        <property name="keyAlgorithm" value="{{SSL_KEY_ALGORITHM}}"/>
+                        <property name="keyStoreType" value="{{SSL_KEY_STORE_TYPE}}"/>
+                        <property name="trustStoreType" value="{{SSL_TRUST_STORE_TYPE}}"/>
+                        <property name="keyStoreFilePath" value="{{SSL_KEY_STORE_FILE_PATH}}"/>
+                        <property name="keyStorePassword" value="{{SSL_KEY_STORE_PASSWORD}}"/>
+                        <property name="trustStoreFilePath" value="{{SSL_TRUST_STORE_FILE_PATH}}"/>
+                        <property name="trustStorePassword" value="{{SSL_TRUST_STORE_PASSWORD}}"/>
+                        <property name="protocol" value="{{SSL_PROTOCOL}}"/>
+                    </bean>
+                </property>
+            </bean>
+        </property>
+        """;
 
     /// <summary>The list settings (e.g., CLUSTER_ENDPOINTS), with their keys.</summary>
     internal static readonly IReadOnlyList<(PropertyInfo Property, string Key)> ListSettings =
@@ -264,7 +290,7 @@ internal sealed partial class IgniteServerSettings
     public TimeSpan GetBaselineAutoAdjustTimeout(bool persistenceEnabled) =>
         TimeSpan.FromSeconds(BaselineAutoAdjustTimeoutInSeconds ?? (persistenceEnabled ? 300 : 30));
 
-    /// <summary>Values for the placeholders of the Spring configuration templates.</summary>
+    /// <summary>Values for the placeholders of the Spring configuration and of its client SSL connector.</summary>
     public IReadOnlyDictionary<string, string?> ToSpringConfigPlaceholders() => new Dictionary<string, string?>
     {
         ["K8S_NAMESPACE"] = K8sNamespace,
@@ -280,9 +306,12 @@ internal sealed partial class IgniteServerSettings
         ["SSL_CLIENT_AUTH"] = SslClientAuth ? "true" : "false",
     };
 
-    /// <summary>XML elements inserted verbatim (not escaped) at the placeholders of the Spring configuration templates.</summary>
+    /// <summary>XML elements inserted verbatim (not escaped) at the placeholders of the Spring configuration.</summary>
     public IReadOnlyDictionary<string, string?> ToSpringConfigXmlPlaceholders() => new Dictionary<string, string?>
     {
+        // rendered here, because what is inserted into the template is not searched for placeholders
+        [ClientConnectorConfigurationPlaceholder] = UseClientSsl
+            ? SpringConfigRenderer.Render(ClientSslConnectorConfiguration, ToSpringConfigPlaceholders()) : null,
         // Without a connector configuration, Ignite starts neither the REST API (Jetty) nor the TCP binary protocol.
         [ConnectorConfigurationPlaceholder] =
             RestEnabled ? null : "<property name=\"connectorConfiguration\"><null/></property>",

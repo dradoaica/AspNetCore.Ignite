@@ -176,45 +176,49 @@ public sealed class IgniteServerSettingsTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SpringConfigPlaceholders_CoverTheTemplates_AndRestIsOffByDefault(bool restEnabled)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void SpringConfigPlaceholders_CoverTheTemplate_AndRestAndClientSslAreOffByDefault(
+        bool restEnabled,
+        bool useClientSsl
+    )
     {
         var settings = Load(
             new Dictionary<string, string?>
             {
                 ["REST_ENABLED"] = restEnabled ? "true" : null,
+                ["USE_CLIENT_SSL"] = useClientSsl ? "true" : null,
+                ["SSL_KEY_STORE_PASSWORD"] = "a<b",
             }
         );
-        var configDirectory = Path.Combine(AppContext.BaseDirectory, "config");
 
-        foreach (var template in new[]
-                 {
-                     "spring-config.xml", "spring-config-client-with-ssl.xml",
-                 })
+        var rendered = SpringConfigRenderer.Render(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "config", "spring-config.xml")),
+            settings.ToSpringConfigPlaceholders(),
+            settings.ToSpringConfigXmlPlaceholders()
+        );
+
+        foreach (var placeholder in settings.ToSpringConfigPlaceholders()
+                     .Keys.Concat(settings.ToSpringConfigXmlPlaceholders().Keys))
         {
-            var rendered = SpringConfigRenderer.Render(
-                File.ReadAllText(Path.Combine(configDirectory, template)),
-                settings.ToSpringConfigPlaceholders(),
-                settings.ToSpringConfigXmlPlaceholders()
-            );
-            foreach (var placeholder in settings.ToSpringConfigPlaceholders()
-                         .Keys.Concat(settings.ToSpringConfigXmlPlaceholders().Keys))
-            {
-                Assert.DoesNotContain(placeholder, rendered);
-            }
-
-            // a {{NAME}} of the template without a value in ToSpringConfigPlaceholders
-            Assert.DoesNotContain("{{", rendered);
-
-            // no connector configuration: neither the REST API nor the TCP binary protocol
-            Assert.Equal(
-                !restEnabled,
-                rendered.Contains("<property name=\"connectorConfiguration\"><null/></property>")
-            );
-            Assert.DoesNotContain("OpenCensus", rendered);
-            _ = XDocument.Parse(rendered);
+            Assert.DoesNotContain(placeholder, rendered);
         }
+
+        // a {{NAME}} of the template without a value in ToSpringConfigPlaceholders
+        Assert.DoesNotContain("{{", rendered);
+
+        // no connector configuration: neither the REST API nor the TCP binary protocol
+        Assert.Equal(!restEnabled, rendered.Contains("<property name=\"connectorConfiguration\"><null/></property>"));
+        Assert.DoesNotContain("OpenCensus", rendered);
+        // the key store password is written only where it is needed
+        Assert.Equal(useClientSsl, rendered.Contains("<property name=\"keyStorePassword\" value=\"a&lt;b\"/>"));
+        Assert.Equal(
+            useClientSsl ? 1 : 0,
+            XDocument.Parse(rendered)
+                .Descendants()
+                .Count(element => (string?)element.Attribute("name") == "clientConnectorConfiguration")
+        );
     }
 
     [Fact]

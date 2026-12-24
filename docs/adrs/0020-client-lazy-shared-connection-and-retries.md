@@ -83,20 +83,22 @@ options are first read, naming the key, as an invalid server setting does.
   answer up to the socket timeout (`IgniteHealthCheck.CheckHealthAsync`): a few threads while a cluster hangs
 * Good, because no thread waits between the connection retries (`IgniteManager.RetryAsync`), and `Dispose` ends
   them: waiting callers get an `ObjectDisposedException`
-* Bad, because `EnableClusterDiscovery=false` has no effect as long as the library turns heartbeats on, and because
-  destroying a cache is not retried (both open, see More Information)
+* Bad, because a client without cluster discovery sends no heartbeats either, through which Ignite.NET would discover
+  the other nodes all the same: it notices a connection that was dropped in silence (e.g., by a load balancer) only at
+  its next call, after the socket timeout at worst (`EnableClusterDiscovery` in `docs/client.md`)
 
 ### Confirmation
 
 `IgniteManagerTests` (transient classification, delays, shared connection, no retry of a failed connection,
 cancellation, `Dispose_EndsTheConnectionRetries`, and the helper: `Retry_RetriesTransientFailures_UpToTheRetryCount`,
 `Retry_ThrowsTheLastFailure_OnceTheRetriesAreUsedUp`, `Retry_DoesNotRetryAFailureThatIsNotTransient`,
-`RetryAsync_RetriesTransientFailures_UpToTheRetryCount`, `RetryAsync_StopsWaitingWhenCancelled`);
-`IgniteClientFactoryTests.ObsoleteMembers_AreRemovedInTheNextMajorVersion`; `IgniteHealthCheckTests`;
-`IgniteClientOptionsTests` (flat keys, invalid true/false values, `AddIgnite_SectionEndpoints_MayBeCommaSeparated`); the
-integration test
-`IgniteManager_CreatesUsesAndDestroysCaches` (async members, a cache destroyed twice with `DestroyCacheAsync`). `Polly`
-is gone from `Directory.Packages.props` and the library's project.
+`RetryAsync_RetriesTransientFailures_UpToTheRetryCount`, `RetryAsync_StopsWaitingWhenCancelled`,
+`DestroyCacheAsync_RetriesATransientFailure`); `IgniteClientFactoryTests` (among them
+`WithoutClusterDiscovery_ThereAreNoHeartbeats` and `ObsoleteMembers_AreRemovedInTheNextMajorVersion`);
+`IgniteHealthCheckTests`; `IgniteClientOptionsTests` (flat keys, invalid true/false values,
+`AddIgnite_SectionEndpoints_MayBeCommaSeparated`); the integration test `IgniteManager_CreatesUsesAndDestroysCaches`
+(async members, a cache destroyed twice with `DestroyCacheAsync`). `Polly` is gone from `Directory.Packages.props` and
+the library's project.
 
 ## More Information
 
@@ -108,32 +110,25 @@ Fixed within this decision (Tier 3):
 * A single value for the `Endpoints` of a section (e.g., `Ignite__Endpoints=ignite:10800`) was ignored without a word,
   as the configuration binder ignores a scalar for a list: the client connected to `127.0.0.1`, or to the endpoints of
   `ASPNETCORE_IGNITE_ENDPOINT`.
+* `IgniteClientOptions.EnableClusterDiscovery=false` had no effect, because
+  `IgniteClientFactory.GetIgniteClientConfiguration` always turned heartbeats on, and Ignite.NET starts the discovery
+  from the first heartbeat's answer, before it reads the setting: 20 of 20 clients with heartbeats connected to a node
+  that was not among their endpoints, none of 20 without (Ignite 2.18.0, 2026-12-24). Where such a node was unreachable,
+  the case `docs/client.md` gives the setting for, `Dispose`, and so the application's shutdown, blocked for 60 s.
+  Heartbeats now follow the setting. To recheck on an Ignite upgrade.
+* `DestroyCacheAsync` and `DestroyCache` were not retried, as `OperationRetryCount` promises for the operations of
+  `IgniteManager`: while a node restarted, destroying a cache failed at once, and creating one succeeded after 6 s. They
+  now use the same retry helper; destroying a cache twice does no harm.
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the retry helper, the deprecation and the refusal of invalid true/false
 keys on 2026-11-30 (independent of the Apache Ignite version), the end of the retries on `Dispose` on 2026-12-05, the
-single endpoints value on 2026-12-23.
+single endpoints value on 2026-12-23, the heartbeats and the retries of destroying a cache on 2026-12-24.
 
 Documented in 2.19.0 (Tier 4): with SSL, the client checks the revocation of the server certificate by default
 (`IgniteClientOptions.SslCheckCertificateRevocation`), so it refuses a certificate of a private CA that publishes no
 revocation list, even where the machine trusts that CA, with an error that does not name the cause. `docs/client.md` now
 says that such a CA needs the setting to be `false`.
-
-Open (Tier 3), both shown on Ignite 2.18.0 (2026-12-24):
-
-* `IgniteClientOptions.EnableClusterDiscovery=false` has no effect: the client still connects to the server nodes that
-  are not among its endpoints. `IgniteClientFactory.GetIgniteClientConfiguration` always sets `EnableHeartbeats`, and
-  Ignite.NET starts the discovery from the first heartbeat's answer, before it reads the setting: 20 of 20 clients with
-  heartbeats connected to the other node, none of 20 without. `docs/client.md` gives the setting for nodes whose
-  addresses the client cannot reach, and exactly there `Dispose`, and so the application's shutdown, blocked for 60 s
-  with one such node. Fix: heartbeats only with discovery (`EnableHeartbeats = options.EnableClusterDiscovery`), with a
-  unit test of the configuration and an integration test with two nodes. The cost, for `docs/client.md`: a client
-  without discovery then notices a connection that a load balancer dropped in silence only at its next call, after the
-  socket timeout at worst. To recheck on an Ignite upgrade.
-* `DestroyCacheAsync` is not retried, although `docs/client.md` and `IgniteClientOptions.OperationRetryCount` promise it
-  for the operations of `IgniteManager`: while a node restarted, it failed at once, and `GetOrCreateCacheClientAsync`
-  succeeded after 6 s. Fix: run it and the obsolete `DestroyCache` through the retry helper, as the creation does.
-  Destroying a cache twice does no harm.
 
 ## Sources
 

@@ -31,6 +31,7 @@
         </property>
         <!-- CONNECTOR_CONFIGURATION -->
         <!-- EXTRA_PROPERTIES -->
+        <!-- CLIENT_CONNECTOR_CONFIGURATION -->
         <property name="discoverySpi">
             <bean class="org.apache.ignite.spi.discovery.tcp.TcpDiscoverySpi">
                 <property name="ipFinder">

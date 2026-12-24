@@ -32,6 +32,9 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble@sha256:1a48394b6f29d3a32c79d9ede
 
 COPY --from=jre /jre /usr/lib/jvm/java-17
 ENV JAVA_HOME=/usr/lib/jvm/java-17
+# Java names files in the character set of the locale: without UTF-8, a cache whose name is not ASCII halts the node, or
+# is gone after the next restart
+ENV LANG=C.UTF-8
 # fix for 'Stack smashing detected: dotnet terminated' (read by the runtime at startup, so it must be set here;
 # the legacy COMPlus_ name is the one Ignite.NET checks)
 ENV COMPlus_EnableAlternateStackCheck=1

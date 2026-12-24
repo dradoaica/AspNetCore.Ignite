@@ -13,7 +13,7 @@ supersedes: [ ]
 superseded-by: ""
 ---
 
-# Configure the node from .NET and from rendered Spring XML templates
+# Configure the node from .NET and from a rendered Spring XML template
 
 ## Context and Problem Statement
 
@@ -27,13 +27,13 @@ makes it binding.
 
 ## Considered Options
 
-* A .NET configuration plus rendered Spring XML templates
+* A .NET configuration plus a rendered Spring XML template
 * A .NET configuration only
 * Spring XML only
 
 ## Decision Outcome
 
-Chosen option: "A .NET configuration plus rendered Spring XML templates", because it is the only option
+Chosen option: "A .NET configuration plus a rendered Spring XML template", because it is the only option
 that reaches both what only .NET exposes conveniently (typed settings, validation, defaults) and what only Spring can
 set, while keeping the settings an environment-variable contract.
 
@@ -48,17 +48,19 @@ set, while keeping the settings an environment-variable contract.
 * Bad, because the rendered template always replaces a `springConfigUrl` that a `-ConfigFile` sets
   (`IgniteConfigurationFactory.ApplyConfigurationFile` skips it with a warning that names `SPRING_EXTRA_BEANS_FILE` and
   `SPRING_EXTRA_PROPERTIES_FILE`)
-* Bad, because the two templates are copies but for one block, so a change to one must be made in the other (open, see
-  More Information)
+* Bad, because what the server inserts needs its place in the template: a replaced one without it (e.g., a mounted copy
+  of an older version's) is refused (`SpringConfigRenderer.Render`)
 * Bad, because a `-ConfigFile` cannot set a `clientConnectorConfiguration` together with `USE_CLIENT_SSL`: it replaces
   the template's connector, and Ignite.NET's `ClientConnectorConfiguration` has no TLS property to put back, so
   `IgniteConfigurationFactory.Create` refuses the combination
 
 ### Confirmation
 
-Unit tests render both templates and check that every placeholder is filled
-(`tests/AspNetCore.Ignite.UnitTests/IgniteServerSettingsTests.cs`); an integration test configures a node through the
-Spring sections (`ManagementAndLifecycleTests.SpringConfigurationSections_ConfigureTheNode`);
+Unit tests render the template, with and without `USE_CLIENT_SSL`, and check that every placeholder is filled
+(`tests/AspNetCore.Ignite.UnitTests/IgniteServerSettingsTests.cs`), and that a template without the place of a fragment
+is refused (`SpringConfigRendererTests.Render_RefusesATemplateWithoutAPlaceForAFragment`); an integration test
+configures a node through the Spring sections
+(`ManagementAndLifecycleTests.SpringConfigurationSections_ConfigureTheNode`);
 `IgniteConfigurationFactoryTests.ConfigurationFile_SpringConfigUrl_IsReplacedWithAWarning` and
 `ConfigurationFile_WithAClientConnector_IsRefusedWithClientSsl`.
 
@@ -73,13 +75,17 @@ Fixed within this decision:
   server now refuses it with exit code `1` and names both settings; a warning alone would leave the port open. It
   refuses a configuration that started before, so it is Tier 1, and `docs/upgrading.md` (Settings and behavior) lists
   it.
+* `USE_CLIENT_SSL` had a template of its own, a copy of the other one but for its `clientConnectorConfiguration`, so
+  every change had to be made twice. That block is now inserted into the one template, as the extra beans and properties
+  are (`IgniteServerSettings.ToSpringConfigXmlPlaceholders`). The rendered XML is the same as before (compared with and
+  without `USE_CLIENT_SSL`, REST and the extra files). In a mounted copy from before that, the block has no place, and
+  the thin client port served plaintext without a word (Ignite 2.18.0, 2026-12-24), so the server now refuses a template
+  without a place for what it inserts, with exit code `1`. That refuses nothing that a released version started: a copy
+  of the 2.18.0 template did not start on 2.19.0 before either (Tier 3).
 
-Both were implemented in 2.19.0, authorized by the maintainer on 2026-12-05 (the warning) and 2026-12-21 (the refusal)
-before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
-
-Open (Tier 3, optional): `spring-config-client-with-ssl.xml` is `spring-config.xml` plus its 19-line
-`clientConnectorConfiguration`. One template with a marker for that block, as the extra beans and properties have, would
-remove about 49 lines and the second copy to maintain.
+They were implemented in 2.19.0, authorized by the maintainer on 2026-12-05 (the warning), 2026-12-21 (the refusal) and
+2026-12-24 (the template) before acceptance, which remains the maintainer's (the decision-record gate binds from `main`
+onward).
 
 ## Sources
 

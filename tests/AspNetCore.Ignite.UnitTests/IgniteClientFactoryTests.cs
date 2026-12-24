@@ -44,15 +44,23 @@ public sealed class IgniteClientFactoryTests
         Assert.Null(cfg.Logger);
         Assert.True(cfg.EnablePartitionAwareness);
         Assert.True(cfg.EnableClusterDiscovery);
-        Assert.False(
-            IgniteClientFactory.GetIgniteClientConfiguration(
-                    new IgniteClientOptions
-                    {
-                        EnableClusterDiscovery = false,
-                    }
-                )
-                .EnableClusterDiscovery
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WithoutClusterDiscovery_ThereAreNoHeartbeats(bool enableClusterDiscovery)
+    {
+        var cfg = IgniteClientFactory.GetIgniteClientConfiguration(
+            new IgniteClientOptions
+            {
+                EnableClusterDiscovery = enableClusterDiscovery,
+            }
         );
+
+        Assert.Equal(enableClusterDiscovery, cfg.EnableClusterDiscovery);
+        // with heartbeats, Ignite.NET would discover the other nodes all the same (docs/adrs/0020)
+        Assert.Equal(enableClusterDiscovery, cfg.EnableHeartbeats);
     }
 
     [Theory]

@@ -54,6 +54,7 @@ public sealed class IgniteUserPasswordManagerTests
 
         // the other nodes would get the password too, over connections whose certificates are not validated
         Assert.False(cfg.EnableClusterDiscovery);
+        Assert.False(cfg.EnableHeartbeats);
         Assert.Equal(["127.0.0.1:10800",], cfg.Endpoints);
         Assert.Equal(IgniteUserPasswordManager.DefaultUserName, cfg.UserName);
         Assert.Equal("secret", cfg.Password);

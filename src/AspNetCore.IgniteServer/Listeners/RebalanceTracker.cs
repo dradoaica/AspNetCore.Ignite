@@ -9,11 +9,12 @@ using System.Threading;
 namespace AspNetCore.IgniteServer.Listeners;
 
 /// <summary>
-///     Tracks the caches this node is rebalancing (receiving partitions), from the rebalance started/stopped events.
+///     Tracks the caches this node is rebalancing (receiving partitions), from the rebalance started/stopped events,
+///     and from the end of the caches that are destroyed meanwhile, for which Ignite raises no rebalance stopped event.
 ///     It is registered in the configuration, so it also sees rebalancing that starts while the node joins.
 /// </summary>
 internal sealed class RebalanceTracker(ILogger logger, TimeSpan maxWait, TimeProvider? timeProvider = null)
-    : IEventListener<CacheRebalancingEvent>
+    : IEventListener<CacheRebalancingEvent>, IEventListener<CacheEvent>
 {
     /// <summary>
     ///     How long a running node in the baseline must go without rebalancing before its catch-up after the start counts
@@ -47,6 +48,13 @@ internal sealed class RebalanceTracker(ILogger logger, TimeSpan maxWait, TimePro
         return true;
     }
 
+    /// <summary>A cache was destroyed (<see cref="EventType.CacheStopped" />).</summary>
+    public bool Invoke(CacheEvent evt)
+    {
+        OnDestroyed(evt.CacheName ?? string.Empty);
+        return true;
+    }
+
     internal void OnStarted(string cacheName)
     {
         lock (catchUpLock)
@@ -77,6 +85,16 @@ internal sealed class RebalanceTracker(ILogger logger, TimeSpan maxWait, TimePro
                     now - started
                 );
             }
+        }
+    }
+
+    internal void OnDestroyed(string cacheName)
+    {
+        // Only the end of a rebalance counts as activity: an application that destroys other caches (e.g., temporary
+        // ones) must not delay the end of the catch-up.
+        if (rebalancing.ContainsKey(cacheName))
+        {
+            OnStopped(cacheName);
         }
     }
 

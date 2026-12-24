@@ -97,7 +97,7 @@ internal sealed class IgniteServerRunner : IDisposable
             logger,
             TimeSpan.FromSeconds(settings.RebalanceReadinessMaxWaitInSeconds)
         );
-        // Both are registered in the configuration rather than on the started node: rebalancing can begin while the
+        // All are registered in the configuration rather than on the started node: rebalancing can begin while the
         // node is still joining, and the node can stop before Ignition.Start has even returned it.
         Configuration.LocalEventListeners =
         [
@@ -105,6 +105,11 @@ internal sealed class IgniteServerRunner : IDisposable
             new LocalEventListener<CacheRebalancingEvent>
             {
                 EventTypes = [EventType.CacheRebalanceStarted, EventType.CacheRebalanceStopped,],
+                Listener = RebalanceTracker,
+            },
+            new LocalEventListener<CacheEvent>
+            {
+                EventTypes = [EventType.CacheStopped,],
                 Listener = RebalanceTracker,
             },
         ];

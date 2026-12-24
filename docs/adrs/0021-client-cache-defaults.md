@@ -19,8 +19,9 @@ superseded-by: ""
 
 `GetOrCreateCacheClient` (and `GetOrCreateCache` for thick clients) creates PARTITIONED caches with one
 backup, a `QueryEntity` from the key and value types, and puts every cache of the same value type into one cache group
-named after the type without assembly versions (`CacheFactory.GetOrCreateCache`, `CacheFactory.GetOrCreateCacheClient`,
-`CacheFactory.GetGroupName`, `IgniteCacheOptions`). Platform caches are opt-in and refused for thin clients.
+named after the type without assembly versions, or after its short name and a hash where that name is too long for a
+directory (`CacheFactory.GetOrCreateCache`, `CacheFactory.GetOrCreateCacheClient`, `CacheFactory.GetGroupName`,
+`IgniteCacheOptions`). Platform caches are opt-in and refused for thin clients.
 
 This record documents a decision the code already embodies (existing-system map, D21); accepting it
 makes it binding.
@@ -44,33 +45,35 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
 * Bad, because Ignite requires the same number of backups in a whole group: with the default grouping, a second cache of
   a value type with another `Backups` is refused (checked on Ignite 2.18.0, 2026-12-21), also when another application
   created the first. Such a cache needs `GroupByValueType=false` (`docs/client.md`)
-* Bad, because the group is named after the type, whose name can be longer than the file name that Ignite makes of it:
-  such a cache halts the servers (open, see More Information)
+* Bad, because the group of a type with a long name, as nested generic types have, tells operators only the type's short
+  name (e.g., in `control.sh --cache list`)
 
 ### Confirmation
 
-`CacheFactoryTests`, `SystemExtensionsTests`.
+`CacheFactoryTests` (among them `AGroupNameTooLongForADirectory_IsShortened`, which pins the shortened name, and
+`AGroupName_FitsADirectoryName_AlsoWhileASnapshotIsRestored`), `SystemExtensionsTests`; the integration test
+`NamesThatAreNoPlainFileNames_DoNotHaltTheNode` creates a cache of such a type.
 
 ## More Information
 
-Open (Tier 3): a value type with a long name halts persistent servers. Ignite keeps a persistent group in the directory
-`cacheGroup-<name>`, and a file name has at most 255 bytes, which leaves 244 for the group. `CacheFactory.GetGroupName`
-sets no limit, and the name of a generic type holds the full name and assembly of every type argument: 256 characters
-for `Dictionary<string, List<OrderLineAllocationDto>>` of a namespace `MyCompany.Ordering.Application.Contracts.Orders`.
-Shown on Ignite 2.18.0 (2026-12-24):
+Fixed within this decision (Tier 3): a value type with a long name halted persistent servers. Ignite keeps a persistent
+group in the directory `cacheGroup-<name>`, and a file name has at most 255 bytes, which leaves 244 for the group.
+`CacheFactory.GetGroupName` set no limit, and the name of a generic type holds the full name and assembly of every type
+argument: 287 characters for `Dictionary<string, List<Dictionary<string, int>>>`. Shown on Ignite 2.18.0 (2026-12-24):
 
-* Creating such a cache halted both nodes of a cluster with exit code `130` ("Failed to initialize cache working
-  directory").
+* Creating a cache of such a type halted both nodes of a cluster with exit code `130` ("Failed to initialize cache
+  working directory").
 * The client took the halt for a lost connection and asked again: with a restart policy, one start of the application
   halted a single node four times.
-* A group name of 228 to 244 bytes works, but its snapshots cannot be restored, as Ignite then prefixes the directory
-  with `_tmp_snp_restore_`.
+* A group name of 228 to 244 bytes worked, but its snapshots could not be restored, as Ignite then prefixes the
+  directory with `_tmp_snp_restore_`.
 
-Fix: a name of more than 227 bytes becomes the type's short name and a SHA-256 hash of the full name. Shorter names
-stay. Existing caches keep their group in any case; new caches of a type with a longer name join another one, which
-`docs/upgrading.md` (Client library) has to say. A unit test covers both sides of the limit.
+A name of more than 227 bytes is now the type's short name and a SHA-256 hash of the full name. Shorter names stay, and
+existing caches keep their group; new caches of a type with a longer name join another one (Client library in
+`docs/upgrading.md`).
 
-Until then, such a type needs `GroupByValueType=false`.
+Implemented in 2.19.0, authorized by the maintainer on 2026-12-24 before acceptance, which remains the maintainer's (the
+decision-record gate binds from `main` onward).
 
 ## Sources
 

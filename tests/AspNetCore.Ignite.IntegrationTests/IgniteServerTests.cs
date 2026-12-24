@@ -1,6 +1,7 @@
 using Apache.Ignite.Core.Cache.Query;
 using Apache.Ignite.Core.Client;
 using AspNetCore.Ignite.Abstractions;
+using AspNetCore.Ignite.Options;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Volumes;
@@ -67,6 +68,47 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
         await igniteManager.DestroyCacheAsync(cacheName);
         // destroying a cache that does not exist is a no-op
         await igniteManager.DestroyCacheAsync(cacheName);
+    }
+
+    /// <summary>
+    ///     Ignite makes a directory of the name of a persistent cache, or of its group, which the library names after
+    ///     the value type, and halts the node when it cannot: a name outside ASCII needs the UTF-8 locale of the image
+    ///     (docs/adrs/0004), a long type name a shorter one for the group (docs/adrs/0021). In a group, a cache whose
+    ///     name Java cannot write is lost at the next restart instead.
+    /// </summary>
+    [SkippableFact]
+    public async Task NamesThatAreNoPlainFileNames_DoNotHaltTheNode()
+    {
+        Skip.IfNot(fixture.IsDockerAvailable, DockerUnavailable);
+        using IgniteManager igniteManager = new(
+            new IgniteClientOptions
+            {
+                Endpoints = [fixture.Endpoint,],
+                UserName = IgniteServerFixture.UserName,
+                Password = IgniteServerFixture.Password,
+                EnableClusterDiscovery = false,
+            }
+        );
+
+        var accents = await igniteManager.GetOrCreateCacheClientAsync<int, string>(
+            "bücher",
+            configuration => configuration.GroupName = null
+        );
+        accents.Put(1, "one");
+        Assert.Equal("one", accents.Get(1));
+
+        var nested =
+            await igniteManager.GetOrCreateCacheClientAsync<int, Dictionary<string, List<Dictionary<string, int>>>>(
+                "nested"
+            );
+        nested.Put(
+            1,
+            new Dictionary<string, List<Dictionary<string, int>>>
+            {
+                ["a"] = [],
+            }
+        );
+        Assert.Equal(["a",], nested.Get(1).Keys);
     }
 
     [SkippableFact]

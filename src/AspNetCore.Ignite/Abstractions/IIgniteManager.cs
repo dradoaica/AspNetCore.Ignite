@@ -46,15 +46,18 @@ public interface IIgniteManager
     );
 
     /// <summary>
-    ///     Destroys the cache; nothing happens when it does not exist. Blocks the calling thread while it connects: use
-    ///     <see cref="DestroyCacheAsync" /> instead.
+    ///     Destroys the cache; nothing happens when it does not exist, and transient failures are retried. Blocks the
+    ///     calling thread while it connects or waits between retries: use <see cref="DestroyCacheAsync" /> instead.
     /// </summary>
     /// <param name="cacheName">The cache name.</param>
     [Obsolete(IgniteManager.BlockingDestroyCacheObsolete)]
     void DestroyCache(string cacheName);
 
-    /// <summary>Destroys the cache; nothing happens when it does not exist. Blocks no thread while it connects.</summary>
+    /// <summary>
+    ///     Destroys the cache; nothing happens when it does not exist, and transient failures are retried. Blocks no
+    ///     thread while it connects or waits between retries.
+    /// </summary>
     /// <param name="cacheName">The cache name.</param>
-    /// <param name="cancellationToken">Stops waiting for the connection (the shared connection attempt goes on).</param>
+    /// <param name="cancellationToken">Stops waiting (the shared connection attempt goes on).</param>
     Task DestroyCacheAsync(string cacheName, CancellationToken cancellationToken = default);
 }

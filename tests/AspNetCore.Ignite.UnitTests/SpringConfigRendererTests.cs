@@ -46,6 +46,25 @@ public sealed class SpringConfigRendererTests
         )
     );
 
+    /// <summary>E.g., a mounted copy of an older template: USE_CLIENT_SSL would leave the port without SSL.</summary>
+    [Fact]
+    public void Render_RefusesATemplateWithoutAPlaceForAFragment()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => RenderBean("<property name=\"x\"><null/></property>"));
+
+        Assert.Contains("<!-- X -->", ex.Message);
+        Assert.Equal("<bean/>", RenderBean(null));
+
+        static string RenderBean(string? fragment) => SpringConfigRenderer.Render(
+            "<bean/>",
+            new Dictionary<string, string?>(),
+            new Dictionary<string, string?>
+            {
+                ["<!-- X -->"] = fragment,
+            }
+        );
+    }
+
     [Fact]
     public async Task RenderToFile_LeavesTemplateUntouched()
     {

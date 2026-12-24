@@ -51,11 +51,7 @@ internal sealed class IgniteServerHostedService : BackgroundService
         this.nodeState = nodeState;
         this.exit = exit;
         springConfigPath = SpringConfigRenderer.RenderToFile(
-            Path.Combine(
-                AppContext.BaseDirectory,
-                "config",
-                settings.UseClientSsl ? "spring-config-client-with-ssl.xml" : "spring-config.xml"
-            ),
+            Path.Combine(AppContext.BaseDirectory, "config", "spring-config.xml"),
             settings.ToSpringConfigPlaceholders(),
             settings.ToSpringConfigXmlPlaceholders()
         );

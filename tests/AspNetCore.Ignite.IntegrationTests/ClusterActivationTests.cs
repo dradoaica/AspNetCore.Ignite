@@ -1,4 +1,5 @@
 using Apache.Ignite.Core.Cache.Configuration;
+using Apache.Ignite.Core.Cache.Query;
 using Apache.Ignite.Core.Client;
 using Apache.Ignite.Core.Client.Cache;
 using DotNet.Testcontainers.Builders;
@@ -52,6 +53,17 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         var cluster = igniteClient.GetCluster();
         Assert.True(cluster.IsActive());
         Assert.Equal(2, cluster.ForServers().GetNodes().Count);
+        // each node applied the password through its own connector (docs/adrs/0010): its client did not log in to the
+        // other node, so the client of this test is the only one
+        await WaitUntilAsync(() => CountClients(igniteClient) == 1, TimeSpan.FromSeconds(10));
+        using var otherClient = IgniteClientFactory.ConnectAsClient(
+            IgniteServerFixture.ClientConfiguration(
+                IgniteServerFixture.GetEndpoint(node2),
+                IgniteServerFixture.UserName,
+                IgniteServerFixture.Password
+            )
+        );
+        await WaitUntilAsync(() => CountClients(otherClient) == 1, TimeSpan.FromSeconds(10));
     }
 
     [SkippableFact]
@@ -84,6 +96,45 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         var metrics = await http.GetStringAsync(IgniteServerFixture.GetManagementUri(nodeB, "/metrics"));
         Assert.Matches(@"ignite_cache_local_entries\{cache=""rebalanced""\} [1-9]", metrics);
         Assert.Contains("ignite_node_rebalancing_caches 0", metrics);
+    }
+
+    [SkippableFact]
+    public async Task ACacheDestroyedDuringItsRebalance_DoesNotHoldTheJoiningNodeBack()
+    {
+        Skip.IfNot(fixture.IsDockerAvailable, "Docker is not available.");
+        await using var network = new NetworkBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await network.CreateAsync();
+        const string clusterEndpoints = "ignite-c:47500,ignite-d:47500";
+        await using var nodeC = InMemoryNode(network, "ignite-c", clusterEndpoints, "1");
+        await nodeC.StartAsync();
+        using var igniteClient = IgniteClientFactory.ConnectAsClient(
+            IgniteServerFixture.ClientConfiguration(IgniteServerFixture.GetEndpoint(nodeC))
+        );
+        // moves for minutes: small batches, one second apart
+        igniteClient.GetOrCreateCache<int, string>(
+                new CacheClientConfiguration("destroyed")
+                {
+                    Backups = 1,
+                    RebalanceBatchSize = 4096,
+                    RebalanceThrottle = TimeSpan.FromSeconds(1),
+                }
+            )
+            .PutAll(Enumerable.Range(0, 20_000).Select(i => new KeyValuePair<int, string>(i, new string('x', 100))));
+        await using var nodeD = InMemoryNode(network, "ignite-d", clusterEndpoints, "1");
+        await nodeD.StartAsync();
+        using HttpClient http = new();
+        var metrics = IgniteServerFixture.GetManagementUri(nodeD, "/metrics");
+        await WaitUntilAsync(
+            () => http.GetStringAsync(metrics)
+                .Result.Contains("ignite_cache_rebalancing{cache=\"destroyed\"} 1", StringComparison.Ordinal),
+            TimeSpan.FromSeconds(60)
+        );
+
+        igniteClient.DestroyCache("destroyed");
+
+        // Ignite does not report the end of its rebalance, but that the cache was stopped
+        Assert.Equal(HttpStatusCode.OK, await IgniteServerFixture.WaitUntilReadyAsync(nodeD, TimeSpan.FromSeconds(60)));
+        Assert.Contains("ignite_node_rebalancing_caches 0", await http.GetStringAsync(metrics));
     }
 
     [SkippableFact]
@@ -257,6 +308,17 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         Assert.Equal(entries.Count, client.GetCache<int, int>("durable").GetAll(entries.Select(e => e.Key)).Count);
     }
 
+    /// <summary>The thin clients connected to the node of <paramref name="client" />, itself included.</summary>
+    private static int CountClients(IIgniteClient client) => client.GetOrCreateCache<int, int>("clients")
+        .Query(
+            new SqlFieldsQuery("SELECT REMOTE_ADDRESS FROM SYS.CLIENT_CONNECTIONS")
+            {
+                Schema = "PUBLIC",
+            }
+        )
+        .GetAll()
+        .Count;
+
     private static bool Succeeds(Action action)
     {
         try
@@ -298,13 +360,18 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         return volume == null ? builder : builder.WithVolumeMount(volume, "/app/work");
     }
 
-    private IContainer InMemoryNode(INetwork network, string alias, string clusterEndpoints) => fixture
-        .CreateNodeBuilder()
+    private IContainer InMemoryNode(
+        INetwork network,
+        string alias,
+        string clusterEndpoints,
+        string baselineTimeoutInSeconds = ""
+    ) => fixture.CreateNodeBuilder()
         .WithNetwork(network)
         .WithNetworkAliases(alias)
         .WithEnvironment("ENABLE_AUTHENTICATION", "false")
         .WithEnvironment("DEFAULT_CONSISTENT_ID", alias)
         .WithEnvironment("CLUSTER_ENDPOINTS", clusterEndpoints)
+        .WithEnvironment("BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS", baselineTimeoutInSeconds)
         .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(ServerLog.Running))
         .Build();
 }

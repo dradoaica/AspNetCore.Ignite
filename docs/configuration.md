@@ -35,10 +35,10 @@ default, the node uses its own address instead, so nodes that share the file do 
 warns about it. The discovery port and address the file sets stay (`localPort`, `localAddress`, `localhost`).
 The settings that apply only when set (e.g., the timeouts and thread pools below) leave the file's value. The JVM
 options and event types the server needs stay even when the file sets `jvmOptions` or `includedEventTypes`: the
-`--add-opens` options of Java 17, `-Xrs`, and the discovery and rebalancing events, which readiness and the reset of
-lost partitions depend on. With `USE_CLIENT_SSL`, the file must not set a `clientConnectorConfiguration` (e.g., a port):
-Ignite.NET's has no SSL properties and would turn SSL off on the thin client port, so the server refuses to start (exit
-code `1`). There are two predefined configuration files available in `config` folder:
+`--add-opens` options of Java 17, `-Xrs`, and the events (discovery, rebalancing, stopped caches) that readiness and the
+reset of lost partitions depend on. With `USE_CLIENT_SSL`, the file must not set a `clientConnectorConfiguration` (e.g.,
+a port): Ignite.NET's has no SSL properties and would turn SSL off on the thin client port, so the server refuses to
+start (exit code `1`). There are two predefined configuration files available in `config` folder:
 
 * `default-config.xml` - this is minimal configuration for running memory only Ignite server.
 * `persistent-config.xml` - this is minimal configuration for running persistent Ignite server.
@@ -109,7 +109,8 @@ unless its description says otherwise.
 - `READY_WHEN_REBALANCED` / `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (default `true` / `600`): After its start, the
   node is ready only once it holds its data: it is in the baseline and has received the partitions of its caches (at
   most this long), so rolling restarts wait for the data before stopping the next node. Later rebalances (e.g., after
-  another node left) do not make it unready.
+  another node left) do not make it unready. It does not wait for caches with `eventsDisabled`, which only
+  `SPRING_EXTRA_PROPERTIES_FILE` or a Java node can create: Ignite reports no rebalance of them.
 - `AUTO_RESET_LOST_PARTITIONS` (default `true`): Reset lost partitions automatically so caches stay usable: an in-memory
   cluster first drops the departed nodes from the baseline (**the lost data is not recovered**); a persistent one resets
   them once a node that owns them returns, with the data its disk still has. This includes the partitions that were lost
@@ -225,8 +226,9 @@ With `MANAGEMENT_ENABLED` (the default), the server listens on `MANAGEMENT_PORT`
   server and baseline nodes, lost partitions), `ignite_data_region_*` (off-heap, RAM, checkpoint buffer, dirty pages,
   fill factor, evictions; by `region`), `ignite_cache_local_entries`, `ignite_cache_lost_partitions` and
   `ignite_cache_rebalancing` (by `cache`), `ignite_node_rebalancing_caches`, the health checks, and the .NET runtime.
-  The node is read once per scrape; while its cluster is inactive, the cache metrics and
-  `ignite_cluster_lost_partitions` are left out.
+  The node is read once per scrape. It has no metrics for a destroyed cache nor, while its cluster is inactive, for any
+  cache or for `ignite_cluster_lost_partitions`. `/metrics` still repeats the last values of such metrics for 5 minutes
+  (OTLP does not), so an alert on them ends that much later.
 
 The endpoints only read, and need no credentials, so that probes and Prometheus reach them: they serve plain HTTP on
 all interfaces. `/metrics` shows the cluster's topology and cache names (label `cache`); where that matters, admit

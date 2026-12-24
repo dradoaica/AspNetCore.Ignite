@@ -127,6 +127,27 @@ public sealed class IgniteManagerTests
     }
 
     [Fact]
+    public async Task DestroyCacheAsync_RetriesATransientFailure()
+    {
+        var calls = 0;
+        var client = Fake.Of<IIgniteClient>((member, _) => member switch
+            {
+                nameof(IIgniteClient.DestroyCache) => ++calls == 1 ? throw new SocketException() : null,
+                nameof(IDisposable.Dispose) => null,
+                _ => throw new NotSupportedException(member),
+            }
+        );
+        using IgniteManager igniteManager = new(new IgniteClientOptions())
+        {
+            Connect = _ => client,
+        };
+
+        await igniteManager.DestroyCacheAsync("c");
+
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
     public async Task Dispose_EndsTheConnectionRetries()
     {
         // the connection retries would take 2 + 4 + 8 + ... s (about 90 s); Dispose ends them

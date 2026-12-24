@@ -108,7 +108,7 @@ flowchart LR
       then the settings: JVM options, memory, storage, timeouts, thread pools, static discovery, authentication, SSL
       between nodes. The .NET configuration wins for the properties it sets. The JVM options and event types the server
       needs are added back after the file (`RequiredEventTypes`, the `--add-opens` options, `-Xrs`).
-    * **Spring XML** (`config/spring-config*.xml`, rendered into a private file): what .NET cannot set, the GRACEFUL
+    * **Spring XML** (`config/spring-config.xml`, rendered into a private file): what .NET cannot set, the GRACEFUL
       shutdown policy, no environment variables as node attributes, the Kubernetes IP finder, thin client SSL, and the
       `SPRING_EXTRA_*` fragments. Values are inserted at `{{NAME}}` tokens, XML-escaped; Spring expressions (`#{`) are
       refused.
@@ -159,9 +159,9 @@ its node, the signals of its start and stop, and its one stop. The states inside
   `ACTIVATION_MIN_SERVER_NODES`, so that a startup probe does not restart nodes waiting for each other.
 * **Ready** (`/health/readiness`) once the cluster was activated and, with `READY_WHEN_REBALANCED`, the node caught up:
   it is in the baseline (which the baseline auto-adjust adds it to) and has not rebalanced for 10 seconds
-  (`RebalanceTracker`). A rolling restart therefore moves on only once the restarted node holds its data again. The
-  catch-up advances when readiness is read (the probe, the `node_ready` gauge), because the baseline is read from
-  Ignite on each read. So that a node is never unready for good, it is ready anyway
+  (`RebalanceTracker`; a cache destroyed meanwhile no longer counts). A rolling restart therefore moves on only once the
+  restarted node holds its data again. The catch-up advances when readiness is read (the probe, the `node_ready` gauge),
+  because the baseline is read from Ignite on each read. So that a node is never unready for good, it is ready anyway
   `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (600 by default) after it runs, in the baseline or not, and a rebalance
   that started longer ago than that does not delay the end of its catch-up.
 * **Restart and stop requests** move the run to `Restarting` or `Stopping`: a stop always wins over a restart, and a
