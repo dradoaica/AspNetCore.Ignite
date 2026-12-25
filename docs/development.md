@@ -57,7 +57,8 @@ lifecycle with TLC, see [docs/tlaplus](tlaplus/README.md)). `test-release-tags.s
 of these scripts, and the certificates that `scripts/ssl/ssl.ps1` generates, on every build.
 
 The same job runs the governance checker, `scripts/govern_check.py` (with the pull request's base, or the commit before
-a push, so that approved records change only their status), and its tests.
+a push, so that approved records change only their status), and its tests. The framework's own `govern-check.yml`
+repeats them on pull requests and `main`.
 
 The integration tests wait for texts in the server's logs. Those texts are listed in
 `tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs`, and a unit test fails when one of them is no longer part of a

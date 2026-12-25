@@ -240,7 +240,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### R1. Released artifacts
 
 - **What:** a GitHub release publishes the multi-platform image to GHCR and the NuGet package (its readme is
-  `docs/client.md`), under one version, with floating image tags moved only forward (`docs/development.md:70-86`).
+  `docs/client.md`), under one version, with floating image tags moved only forward (`docs/development.md:71-87`).
 - **Decisions:** ADR-0022, ADR-0025.
 - **Verified by:** release dry run; `scripts/ci/test-release-tags.sh` and `scripts/ci/test-scripts.sh` (a workflow fails
   when a part of a pipe fails) in every build.

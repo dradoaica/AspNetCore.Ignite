@@ -310,7 +310,8 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   (`IgniteServerFixture.cs:30-58`, `DockerSupport.cs:8-12`).
 - **Tests workflow** (`.github/workflows/tests.yml`): `docs` (architecture names, no relative links in the package's
   readme, Mermaid with mermaid-cli 11.4.2, the cases of the release-tag, chart, coverage, documentation and certificate
-  scripts, `bash` with `pipefail` in every workflow, the governance checker and its tests on Python 3.13;
+  scripts, `bash` with `pipefail` in every workflow, the governance checker and its tests on Python 3.13, which
+  `.github/workflows/govern-check.yml` repeats on pull requests and `main`;
   `tests.yml:46-80`, `scripts/ci/check-docs.sh:1-56`, `scripts/ci/test-release-tags.sh:23-32`,
   `scripts/ci/test-scripts.sh:33-125`), `tla` (`tests.yml:82-90`), `image` (build once, Trivy HIGH/CRITICAL with a fix,
   a CRITICAL fails, `tests.yml:92-145`), `image-arm64` (native build and smoke test, `tests.yml:147-184`), `tests` (unit
@@ -326,7 +327,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   GitHub Packages and, with `NUGET_API_KEY`, nuget.org, only after the image pushed (`release.yml:86-139`); for a final
   patch release (not a prerelease) opens a chart PR with `HELM_CHARTS_TOKEN` (`release.yml:260-337`,
   `scripts/ci/bump-chart.sh:1-49`). Manual dispatch is a dry run (`release.yml:3-13`). Package and image share one
-  version (`src/Directory.Build.props:5-7`). Release steps: `docs/development.md:70-86`.
+  version (`src/Directory.Build.props:5-7`). Release steps: `docs/development.md:71-87`.
 - **Ignite Upgrade workflow**: regenerates `JavaLibs.props` on Dependabot's `Apache.Ignite` PRs and pushes to them
   (`.github/workflows/ignite-upgrade.yml:1-40`).
 - **Deploy (chart)**: StatefulSet `<fullname>-cluster`, `podManagementPolicy: Parallel`, `RollingUpdate`,
