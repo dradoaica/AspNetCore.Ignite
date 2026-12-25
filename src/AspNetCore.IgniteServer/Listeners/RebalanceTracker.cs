@@ -10,8 +10,8 @@ namespace AspNetCore.IgniteServer.Listeners;
 
 /// <summary>
 ///     Tracks the caches this node is rebalancing (receiving partitions), from the rebalance started/stopped events,
-///     and from the end of the caches that stop meanwhile, for which Ignite raises no rebalance stopped event.
-///     It is registered in the configuration, so it also sees rebalancing that starts while the node joins.
+///     and from the end of the caches that stop meanwhile, for which Ignite raises no rebalance stopped event. It is
+///     registered in the configuration, so it also sees rebalancing that starts while the node joins.
 /// </summary>
 internal sealed class RebalanceTracker(ILogger logger, TimeSpan maxWait, TimeProvider? timeProvider = null)
     : IEventListener<CacheRebalancingEvent>, IEventListener<CacheEvent>
@@ -34,6 +34,13 @@ internal sealed class RebalanceTracker(ILogger logger, TimeSpan maxWait, TimePro
     /// <summary>The caches being rebalanced now.</summary>
     public IReadOnlyCollection<string> RebalancingCaches => rebalancing.Keys.ToList();
 
+    /// <summary>A cache was destroyed, or stopped with its cluster (<see cref="EventType.CacheStopped" />).</summary>
+    public bool Invoke(CacheEvent evt)
+    {
+        OnDestroyed(evt.CacheName ?? string.Empty);
+        return true;
+    }
+
     public bool Invoke(CacheRebalancingEvent evt)
     {
         if (evt.Type == EventType.CacheRebalanceStarted)
@@ -45,13 +52,6 @@ internal sealed class RebalanceTracker(ILogger logger, TimeSpan maxWait, TimePro
             OnStopped(evt.CacheName ?? string.Empty);
         }
 
-        return true;
-    }
-
-    /// <summary>A cache was destroyed, or stopped with its cluster (<see cref="EventType.CacheStopped" />).</summary>
-    public bool Invoke(CacheEvent evt)
-    {
-        OnDestroyed(evt.CacheName ?? string.Empty);
         return true;
     }
 

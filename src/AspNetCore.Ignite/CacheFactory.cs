@@ -178,7 +178,7 @@ public static class CacheFactory
     ///     255 bytes. Ignite.NET adds NUL characters to a text with a surrogate pair (e.g., an emoji): servers halt on
     ///     them in the name of a directory too, and thin clients do not find a cache with such a name.
     /// </summary>
-    internal static void RefuseUnusableNames(string cacheName, string? groupName)
+    private static void RefuseUnusableNames(string cacheName, string? groupName)
     {
         var directory = groupName is null ? $"cache-{cacheName}" : $"cacheGroup-{groupName}";
         if (Encoding.UTF8.GetByteCount(directory) > 255 || $"{cacheName}{groupName}".Any(char.IsSurrogate))

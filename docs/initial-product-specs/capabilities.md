@@ -18,7 +18,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 ### C1. Run an Ignite 2 server node
 
-- **What:** one Apache Ignite 2 server node per process, as a container (`docker run`, `README.md:17-25`) or from the
+- **What:** one Apache Ignite 2 server node per process, as a container (`docker run`, `README.md:42-50`) or from the
   build output with Java 17 (`CONTRIBUTING.md:45-50`). Ports: `public-contracts.md` § 4.
 - **Defaults and limits:** linux/amd64 and linux/arm64 images; .NET 10, Java 17; one node per process.
 - **Decisions:** ADR-0001, ADR-0002, ADR-0004, ADR-0026.

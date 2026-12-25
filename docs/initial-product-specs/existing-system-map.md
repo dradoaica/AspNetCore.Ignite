@@ -23,7 +23,7 @@ This map says what exists, not what should be built. It is input data and author
 
 - A .NET host that runs one Apache Ignite 2 server node per process in Ignite.NET embedded mode (a JVM in the
   process), with authentication on by default and TLS available but off (`README.md:3-10`,
-  `docs/architecture.md:5-8`). Shipped as the `aspnetcore.ignite-server` container image (`README.md:17-21`) and run
+  `docs/architecture.md:5-8`). Shipped as the `aspnetcore.ignite-server` container image (`README.md:42-46`) and run
   in Kubernetes by the `aspnetcore-ignite-server` Helm chart (`charts/aspnetcore-ignite-server/Chart.yaml:1-6`).
 - A thin-client library, `AspNetCore.Ignite`, for ASP.NET Core applications: dependency injection, options, logging,
   health checks and resilient connections (`src/AspNetCore.Ignite/AspNetCore.Ignite.csproj:6`, `docs/client.md:1-35`).
@@ -483,7 +483,7 @@ Information).
 | D20 (ADR-0020). Client library: lazy shared connection, three retry levels (connect, operation, thin-client read)                | `IgniteManager.cs:183-242`, `:257-314`, `IgniteClientFactory.cs:62-75`                                           | Medium (public API)   |
 | D21 (ADR-0021). Client cache defaults: partitioned, 1 backup, SQL query entity, one cache group per value type                    | `CacheFactory.cs:103-118`, `:154-194`, `Options/IgniteCacheOptions.cs:6-21`                                       | Yes (data layout)     |
 | D22 (ADR-0022). One version for package and image; distribution via GHCR (multi-arch) and NuGet (GitHub Packages, nuget.org)      | `src/Directory.Build.props:5-7`, `.github/workflows/release.yml:86-260`                                          | Medium                |
-| D23 (ADR-0023). Helm chart in a separate repository, paired by branch and version, tested from this CI                            | `README.md:32-33`, `.github/workflows/tests.yml:255-317`, `scripts/ci/check-paired-versions.sh:1-25`             | Medium                |
+| D23 (ADR-0023). Helm chart in a separate repository, paired by branch and version, tested from this CI                            | `README.md:57-58`, `.github/workflows/tests.yml:255-317`, `scripts/ci/check-paired-versions.sh:1-25`             | Medium                |
 | D24 (ADR-0024). Kubernetes shape: StatefulSet, Parallel pods, separate storage and WAL PVCs, PDB maxUnavailable 1, 300 s grace    | `values.yaml:69-84`, `:202-247`, `:307-313`                                                                      | Medium                |
 | D25 (ADR-0024). Chart autoscaling is scale-up only, on CPU (removing nodes can lose data)                                         | `templates/horizontal-pod-autoscaler.yaml:1-40`, `values.yaml:315-336`                                           | Low                   |
 | D26 (ADR-0025). Supply-chain pinning: images by digest, actions by SHA, central package versions, warnings as errors              | `Dockerfile:3-4`, `.github/dependabot.yml:53-54`, `Directory.Packages.props:2-4`, `Directory.Build.props:4-9`    | Low                   |

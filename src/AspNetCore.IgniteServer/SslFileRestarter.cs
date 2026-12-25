@@ -18,8 +18,8 @@ namespace AspNetCore.IgniteServer;
 ///         <see cref="MaxRestartDelay" />, so that the restarts of nodes renewed together do not overlap.
 ///     </para>
 ///     <para>
-///         A node whose renewed files do not open with their passwords is not restarted: it could not start again, and the
-///         other nodes, which got the same files, would follow it one by one.
+///         A node whose renewed files do not open with their passwords is not restarted: it could not start again, and
+///         the other nodes, which got the same files, would follow it one by one.
 ///     </para>
 /// </summary>
 internal sealed class SslFileRestarter : IDisposable

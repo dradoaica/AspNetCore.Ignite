@@ -187,8 +187,8 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
     }
 
     /// <summary>
-    ///     A node whose IGNITE_USER_PASSWORD, IGNITE_USER_PREVIOUS_PASSWORD and the default password are all refused stops
-    ///     with exit code 1 instead of becoming ready with the cluster's current password (docs/adrs/0010).
+    ///     A node whose IGNITE_USER_PASSWORD, IGNITE_USER_PREVIOUS_PASSWORD and the default password are all refused
+    ///     stops with exit code 1 instead of becoming ready with the cluster's current password (docs/adrs/0010).
     /// </summary>
     [SkippableFact]
     public async Task PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne()

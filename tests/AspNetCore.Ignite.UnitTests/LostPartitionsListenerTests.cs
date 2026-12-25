@@ -328,7 +328,7 @@ public sealed class LostPartitionsListenerTests
         public string[] Online { get; init; } = ["n1",];
         public int ResetFailures { get; set; }
         public int CountFailures { get; set; }
-        public Action BeforeReset { get; set; } = () => { };
+        public Action BeforeReset { get; init; } = () => { };
         public HashSet<string> CacheNames { get; } = ["c", "d",];
 
         private IClusterGroup Group(IEnumerable<string> consistentIds) => Fake.Of<IClusterGroup>((name, _) =>

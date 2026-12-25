@@ -12,8 +12,8 @@ public sealed class SslFileRestarterTests : IDisposable
     private static readonly string SampleKeyStore = Path.Combine(AppContext.BaseDirectory, "stores", "server.jks");
 
     private readonly FakeNodeLauncher launcher = new();
-    private readonly FakeTimeProvider time = new();
     private readonly IgniteServerRunner runner;
+    private readonly FakeTimeProvider time = new();
     private bool failed;
     private bool stopping;
 

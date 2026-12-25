@@ -14,10 +14,10 @@ namespace AspNetCore.IgniteServer;
 /// </summary>
 internal sealed partial class IgniteServerSettings
 {
-    internal const string ClientConnectorConfigurationPlaceholder = "<!-- CLIENT_CONNECTOR_CONFIGURATION -->";
-    internal const string ConnectorConfigurationPlaceholder = "<!-- CONNECTOR_CONFIGURATION -->";
-    internal const string ExtraBeansPlaceholder = "<!-- EXTRA_BEANS -->";
-    internal const string ExtraPropertiesPlaceholder = "<!-- EXTRA_PROPERTIES -->";
+    private const string ClientConnectorConfigurationPlaceholder = "<!-- CLIENT_CONNECTOR_CONFIGURATION -->";
+    private const string ConnectorConfigurationPlaceholder = "<!-- CONNECTOR_CONFIGURATION -->";
+    private const string ExtraBeansPlaceholder = "<!-- EXTRA_BEANS -->";
+    private const string ExtraPropertiesPlaceholder = "<!-- EXTRA_PROPERTIES -->";
 
     /// <summary>The thin client connector with USE_CLIENT_SSL: Ignite.NET's has no SSL properties.</summary>
     private const string ClientSslConnectorConfiguration =
@@ -44,7 +44,7 @@ internal sealed partial class IgniteServerSettings
         """;
 
     /// <summary>The list settings (e.g., CLUSTER_ENDPOINTS), with their keys.</summary>
-    internal static readonly IReadOnlyList<(PropertyInfo Property, string Key)> ListSettings =
+    private static readonly IReadOnlyList<(PropertyInfo Property, string Key)> ListSettings =
     [
         .. typeof(IgniteServerSettings).GetProperties()
             .Where(property => property.PropertyType == typeof(List<string>))
@@ -88,8 +88,8 @@ internal sealed partial class IgniteServerSettings
     public string? SpringExtraPropertiesFile { get; set; }
 
     /// <summary>
-    ///     SQL schemas created on start (a list, or comma-separated): they replace the sqlSchemas of a sqlConfiguration in
-    ///     a Spring fragment.
+    ///     SQL schemas created on start (a list, or comma-separated): they replace the sqlSchemas of a sqlConfiguration
+    ///     in a Spring fragment.
     /// </summary>
     [ConfigurationKeyName("SQL_SCHEMAS")]
     public List<string> SqlSchemas { get; set; } = [];

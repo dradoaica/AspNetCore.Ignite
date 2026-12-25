@@ -30,7 +30,7 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
     // Ignite keeps each user in its metastorage under this prefix, followed by the user name.
     private const string UserKeyPrefix = "user.";
 
-    internal const string ListUsersSql = "SELECT NAME FROM SYS.METASTORAGE WHERE NAME LIKE 'user.%'";
+    private const string ListUsersSql = "SELECT NAME FROM SYS.METASTORAGE WHERE NAME LIKE 'user.%'";
 
     // The cache is temporary: it needs no backups and must not join the cache group of the user's string caches.
     private static readonly IgniteCacheOptions DdlCacheOptions = new()

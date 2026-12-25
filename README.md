@@ -12,6 +12,31 @@ Kubernetes, through the Kubernetes API.
 The repository also contains `AspNetCore.Ignite`, a thin client library for ASP.NET Core applications (see
 [Client library](docs/client.md)).
 
+## When to use this
+
+The database is Apache Ignite 2 itself: SQL, storage and clustering are the same. This project changes how a node is
+run.
+
+Use it to run Ignite 2 in containers without operating it by hand, above all in a .NET team:
+
+* A cluster starts and scales out without manual steps: it activates itself, its baseline follows the topology, and lost
+  partitions are reset (in memory, their data is gone).
+* Rolling restarts wait for the data: a node stops once others hold copies of its partitions, and is ready again once it
+  holds its own.
+* Settings come from environment variables, and the invalid ones are all reported at startup.
+* The server nodes are .NET processes, so platform caches work (created through a thick client or a server node).
+
+Use something else when:
+
+* you have Spring XML, automation or a Java team for Ignite already: Apache's own image (`apacheignite/ignite`) has one
+  runtime and no extra layer, and the
+  [ignite chart](https://github.com/dradoaica/helm-charts/tree/main/charts/ignite) runs it on Kubernetes;
+* you need a new Ignite version on the day it is released: this project follows Ignite's releases;
+* you want Ignite 3, which this project does not support;
+* you only need a small in-memory cache: authentication, on by default, makes every node persistent, with
+  [4 GB of disk for the WAL](docs/configuration.md#persistent-mode), and without it anyone who reaches the port has
+  access.
+
 ## Quick start
 
 ```

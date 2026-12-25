@@ -12,8 +12,8 @@ internal static class SslStore
     private const uint JksMagic = 0xFEEDFEED;
 
     /// <summary>
-    ///     Whether the key or trust store (JKS or PKCS12, whatever its configured type, as Java reads them) is complete and
-    ///     opens with <paramref name="password" />. Its certificates are not checked.
+    ///     Whether the key or trust store (JKS or PKCS12, whatever its configured type, as Java reads them) is complete
+    ///     and opens with <paramref name="password" />. Its certificates are not checked.
     /// </summary>
     internal static bool Opens(string path, string? password)
     {
