@@ -95,7 +95,8 @@ cancellation, `Dispose_EndsTheConnectionRetries`, and the helper: `Retry_Retries
 `RetryAsync_RetriesTransientFailures_UpToTheRetryCount`, `RetryAsync_StopsWaitingWhenCancelled`,
 `DestroyCacheAsync_RetriesATransientFailure`); `IgniteClientFactoryTests` (among them
 `WithoutClusterDiscovery_ThereAreNoHeartbeats` and `ObsoleteMembers_AreRemovedInTheNextMajorVersion`);
-`IgniteHealthCheckTests`; `IgniteClientOptionsTests` (flat keys, invalid true/false values,
+`IgniteHealthCheckTests` (among them `ReachableCluster_IsHealthyOnlyWhileActive`); `IgniteClientOptionsTests`
+(flat keys, invalid true/false values,
 `AddIgnite_SectionEndpoints_MayBeCommaSeparated`); the integration test `IgniteManager_CreatesUsesAndDestroysCaches`
 (async members, a cache destroyed twice with `DestroyCacheAsync`). `Polly` is gone from `Directory.Packages.props` and
 the library's project.

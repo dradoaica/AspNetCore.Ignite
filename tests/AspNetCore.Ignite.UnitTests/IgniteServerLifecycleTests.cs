@@ -27,14 +27,19 @@ public sealed class IgniteServerLifecycleTests
         FakeNodeLauncher launcher = new();
         using var runner = CreateRunner(launcher);
         var run = runner.Run();
+        runner.RebalanceTracker.OnStarted("a");
 
         Assert.Equal(RestartResult.Restarting, runner.Restart(Timeout));
         await FakeNodeLauncher.Eventually(() => launcher.Started == 2 && runner.Node != null);
+        // the restarted node catches up from the beginning
+        Assert.Empty(runner.RebalanceTracker.RebalancingCaches);
         Assert.True(runner.Stop(Timeout));
 
         // true: the run ended with the stop that was requested
         Assert.True(await run.WaitAsync(Timeout));
         Assert.Equal(2, launcher.Started);
+        // the cluster has another server node, which goes on serving
+        Assert.Equal(0, launcher.Deactivations);
     }
 
     [Fact]

@@ -66,6 +66,9 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
       (on 2026-12-17 it was a local branch, recording 2.18.0).
 - [ ] The Tests workflow passes on the 2.19.0 image, with `upgrade-test` (chart 2.18.2 migrated with its data), and
       `scripts/test-chart.sh` passes on MicroK8s.
+- [ ] On the final Ignite 2.19.0, `INSERT` of `3.5` into a `DECIMAL` column without a scale and a `SELECT` over REST
+      (`cmd=qryfldexe`) have been tried again: where Calcite now answers correctly, the warnings of `docs/upgrading.md`
+      and of the `ignite` chart's README (from 2.19.0-rc1, 2026-12-25) are removed.
 - [ ] The rollback of part B has been rehearsed on a test cluster: migrated to 2.19, then restored to 2.18.
 
 ## Implementation plan

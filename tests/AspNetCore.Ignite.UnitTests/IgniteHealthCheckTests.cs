@@ -9,6 +9,22 @@ namespace AspNetCore.Ignite.UnitTests;
 
 public sealed class IgniteHealthCheckTests
 {
+    [Theory]
+    [InlineData(true, HealthStatus.Healthy)]
+    // reachable, but it refuses every cache operation (e.g., it waits for ACTIVATION_MIN_SERVER_NODES)
+    [InlineData(false, HealthStatus.Degraded)]
+    public async Task ReachableCluster_IsHealthyOnlyWhileActive(bool active, HealthStatus expected)
+    {
+        var cluster = Fake.Of<IClientCluster>((_, _) => active);
+        var client = Fake.Of<IIgniteClient>((_, _) => cluster);
+        IgniteHealthCheck healthCheck = new(new FakeIgniteManager(Task.FromResult(client)), TimeSpan.FromSeconds(5));
+
+        var result = await healthCheck.CheckHealthAsync(Context(healthCheck, HealthStatus.Degraded));
+
+        Assert.Equal(expected, result.Status);
+        Assert.Null(result.Exception);
+    }
+
     [Fact]
     public async Task UnreachableCluster_ReportsFailureStatus()
     {

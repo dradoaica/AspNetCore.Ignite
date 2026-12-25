@@ -103,6 +103,8 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
+          # the token of this job can push packages: not left on the disk for restore and pack
+          persist-credentials: false
 
       # nuget.org only: with a second package source, central package management wants a source mapping (NU1507,
       # an error in CI); the push names GitHub Packages and its key itself

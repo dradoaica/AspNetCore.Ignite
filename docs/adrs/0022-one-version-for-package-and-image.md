@@ -62,6 +62,10 @@ remains the maintainer's (the decision-record gate binds from `main` onward):
   (2026-12-25).
 * The package's readme was the repository's `README.md`, a page about the server whose links lead to files that are not
   in the package. It is now `docs/client.md`, the documentation of the library, with absolute links only (2026-12-25).
+* The `packages` job left its token, which can publish packages, on the disk while it restored and packed:
+  `actions/checkout` stores it for later git commands by default. Third-party build targets run in those two steps, and
+  the job already kept the other secrets from them. It now checks out with `persist-credentials: false`; no later step
+  needs git credentials (found by reading, no misuse known; 2026-12-25).
 
 ## Sources
 

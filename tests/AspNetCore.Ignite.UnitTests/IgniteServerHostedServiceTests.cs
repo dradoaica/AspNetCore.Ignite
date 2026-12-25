@@ -219,6 +219,12 @@ public sealed class IgniteServerHostedServiceTests
     }
 
     [Fact]
+    public void PeerAssemblyLoading_IsWarnedAbout() => Assert.Contains(
+        WarningsOf(new IgniteServerSettings { PeerAssemblyLoading = true, }),
+        text => text.Contains("PEER_ASSEMBLY_LOADING", StringComparison.Ordinal)
+    );
+
+    [Fact]
     public void JavaPeerClassLoading_IsWarnedAbout()
     {
         Assert.Contains(

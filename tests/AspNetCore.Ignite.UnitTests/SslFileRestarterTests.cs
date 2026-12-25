@@ -1,5 +1,6 @@
 using AspNetCore.IgniteServer;
 using Microsoft.Extensions.Time.Testing;
+using Serilog;
 using Serilog.Core;
 using Xunit;
 
@@ -8,6 +9,8 @@ namespace AspNetCore.Ignite.UnitTests;
 /// <summary>How <see cref="SslFileRestarter" /> restarts the node of a <see cref="FakeNodeLauncher" />.</summary>
 public sealed class SslFileRestarterTests : IDisposable
 {
+    private static readonly string SampleKeyStore = Path.Combine(AppContext.BaseDirectory, "config", "server.jks");
+
     private readonly FakeNodeLauncher launcher = new();
     private readonly FakeTimeProvider time = new();
     private readonly IgniteServerRunner runner;
@@ -129,6 +132,81 @@ public sealed class SslFileRestarterTests : IDisposable
     }
 
     [Fact]
+    public async Task ALaterRotation_WaitsTheWholeMaxDelayAgain()
+    {
+        using var restarter = CreateRestarter();
+        await FakeNodeLauncher.Eventually(() => runner.Node != null);
+        launcher.Baseline = ["node-1", "server-1", "server-9",];
+        await FakeNodeLauncher.Eventually(() => runner.GetRestartBlocker() != null);
+        restarter.OnFilesChanged();
+        // server-9 is back
+        launcher.Baseline = ["node-1", "server-1",];
+        restarter.OnFilesChanged();
+        await FakeNodeLauncher.Eventually(() => launcher.Started == 2 && runner.Node != null);
+
+        // the next certificate, while a node is offline again
+        launcher.Baseline = ["node-2", "server-1", "server-9",];
+        await FakeNodeLauncher.Eventually(() => runner.GetRestartBlocker() != null);
+        time.Advance(SslFileRestarter.MaxRestartDelay);
+        restarter.OnFilesChanged();
+
+        Assert.Equal(1, launcher.Stops);
+        Assert.False(failed);
+    }
+
+    [Fact]
+    public async Task AStoreThatDoesNotOpen_KeepsTheNodeRunning_UntilItIsRepaired()
+    {
+        var store = Path.GetTempFileName();
+        try
+        {
+            File.Copy(SampleKeyStore, store, true);
+            CollectingSink logs = new();
+            await using var logger = logs.CreateLogger();
+            using var restarter = CreateRestarter([(store, "123456"),], logger);
+            await FakeNodeLauncher.Eventually(() => runner.Node != null);
+
+            // e.g., not written completely, or renewed with another password
+            File.WriteAllBytes(store, [1, 2, 3,]);
+            restarter.OnFilesChanged();
+
+            Assert.Equal(0, launcher.Stops);
+            Assert.False(failed);
+            Assert.True(logs.Logged("cannot be opened with the configured password"));
+
+            File.Copy(SampleKeyStore, store, true);
+            restarter.OnFilesChanged();
+
+            await FakeNodeLauncher.Eventually(() => launcher.Started == 2 && runner.Node != null);
+        }
+        finally
+        {
+            File.Delete(store);
+        }
+    }
+
+    [Fact]
+    public async Task AStoreThatOnlyJavaReads_DoesNotKeepTheNodeFromItsRestart()
+    {
+        // e.g., a JCEKS store: it did not open before the change either
+        var store = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(store, [1, 2, 3,]);
+            using var restarter = CreateRestarter([(store, "123456"),]);
+            await FakeNodeLauncher.Eventually(() => runner.Node != null);
+
+            restarter.OnFilesChanged();
+
+            await FakeNodeLauncher.Eventually(() => launcher.Started == 2 && runner.Node != null);
+        }
+        finally
+        {
+            File.Delete(store);
+        }
+    }
+
+    [Fact]
     public async Task LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes()
     {
         // the other server node is gone: this one deactivates the cluster and restarts at once
@@ -208,13 +286,13 @@ public sealed class SslFileRestarterTests : IDisposable
             File.WriteAllText(
                 configFile,
                 "<igniteConfiguration><sslContextFactory type=\"SslContextFactory\" " +
-                "keyStoreFilePath=\"/ssl/server.jks\" keyStorePassword=\"p\" " +
-                "trustStoreFilePath=\"/ssl/trust.jks\" trustStorePassword=\"p\" /></igniteConfiguration>"
+                "keyStoreFilePath=\"/ssl/server.jks\" keyStorePassword=\"k\" " +
+                "trustStoreFilePath=\"/ssl/trust.jks\" trustStorePassword=\"t\" /></igniteConfiguration>"
             );
 
             // without USE_SSL: the settings name no files
             Assert.Equal(
-                ["/ssl/server.jks", "/ssl/trust.jks",],
+                [("/ssl/server.jks", "k"), ("/ssl/trust.jks", "t"),],
                 GetSslFiles(
                     new IgniteServerSettings
                     {
@@ -233,14 +311,16 @@ public sealed class SslFileRestarterTests : IDisposable
     [InlineData(null)]
     [InlineData("")]
     public void SslFiles_WithoutAClientCertificate_AreTheStores(string? clientCertificate) => Assert.Equal(
-        ["/ssl/server.jks", "/ssl/trust.jks",],
+        [("/ssl/server.jks", "k"), ("/ssl/trust.jks", "t"),],
         GetSslFiles(
             new IgniteServerSettings
             {
                 UseClientSsl = true,
                 SslClientAuth = false,
                 SslKeyStoreFilePath = "/ssl/server.jks",
+                SslKeyStorePassword = "k",
                 SslTrustStoreFilePath = "/ssl/trust.jks",
+                SslTrustStorePassword = "t",
                 SslClientCertificatePath = clientCertificate,
             }
         )
@@ -264,12 +344,15 @@ public sealed class SslFileRestarterTests : IDisposable
     );
 
     /// <summary>The files that are watched for the node that these settings configure.</summary>
-    private static List<string> GetSslFiles(IgniteServerSettings settings) => SslFileRestarter.GetSslFiles(
-        settings,
-        IgniteConfigurationFactory.Create(settings, Logger.None, () => "127.0.0.1")
-    );
+    private static List<(string Path, string? Password)> GetSslFiles(IgniteServerSettings settings) =>
+        SslFileRestarter.GetSslFiles(
+            settings,
+            IgniteConfigurationFactory.Create(settings, Logger.None, () => "127.0.0.1")
+        );
 
-    // no files: the tests call OnFilesChanged themselves
-    private SslFileRestarter CreateRestarter() =>
-        new(Settings, Logger.None, runner, [], () => stopping, () => failed = true, time);
+    // The tests call OnFilesChanged themselves: without files, and with them long before the watcher does (after 10 s).
+    private SslFileRestarter CreateRestarter(
+        IReadOnlyCollection<(string Path, string? Password)>? files = null,
+        ILogger? logger = null
+    ) => new(Settings, logger ?? Logger.None, runner, files ?? [], () => stopping, () => failed = true, time);
 }

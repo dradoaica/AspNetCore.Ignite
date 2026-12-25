@@ -212,6 +212,8 @@ sequenceDiagram
     watcher->>restarter: OnFilesChanged
     alt node starting
         restarter->>watcher: ask again after the delay
+    else a file does not open with its password
+        restarter->>restarter: log an error: the node keeps running with the previous files
     else a baseline node offline (not for the last server node), or this node catching up (for at most 10 minutes)
         restarter->>watcher: ask again after the delay
     else node running
@@ -293,7 +295,7 @@ See [Development](development.md) for how to run them.
 | Start, restart and stop                      | `IgniteServerRunner.cs`, `NodeRun.cs` (tests: `IgniteServerLifecycleTests`, `NodeRunTests`; spec: `ServerLifecycle.tla`) |
 | Cluster activation and the baseline          | `ClusterActivator.cs`                                           |
 | Host integration, exit codes                 | `IgniteServerHostedService.cs`, `ServerExit.cs`, `Program.cs`   |
-| Certificate rotation                         | `SslFileRestarter.cs`, `Utils/FileChangeWatcher.cs`             |
+| Certificate rotation                         | `SslFileRestarter.cs`, `Utils/FileChangeWatcher.cs`, `Utils/SslStore.cs` |
 | Health and metrics                           | `Management/`                                                   |
 | A log message the integration tests wait for | the message, and `ServerLog.cs` of the integration tests        |
 | The client library                           | `src/AspNetCore.Ignite`, then `docs/client.md`                  |

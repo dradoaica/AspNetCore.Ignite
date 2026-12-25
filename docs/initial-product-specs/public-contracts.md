@@ -122,7 +122,7 @@ of the environment), and `-?`/`-h`/`--help`/`-Help`; names are case-sensitive (`
 | Code | Meaning | Evidence |
 |------|---------|----------|
 | `0` | Stopped gracefully (SIGTERM/CTRL+C) | `docs/configuration.md:61-67` |
-| `1` | Invalid arguments or settings, failed start (a password that cannot be applied included), node stopped on its own, SSL restart timed out | `ServerExit.cs:11-15`, `SslFileRestarter.cs:169-178` |
+| `1` | Invalid arguments or settings, failed start (a password that cannot be applied included), node stopped on its own, SSL restart timed out | `ServerExit.cs:11-15`, `SslFileRestarter.cs:212-221` |
 | `2` | Stopped, but the node did not stop gracefully within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, or its stop failed | `ServerExit.cs:17-21` |
 | `3` | The JVM ran out of memory (`ExitOnOutOfMemoryError`), usually of heap | `IgniteConfigurationFactory.cs:143`, `docs/configuration.md:61-74` |
 | `130` | Ignite's failure handler halted the JVM, and so the process, after a critical failure (e.g., a full data region or disk) | `docs/configuration.md:61-74` |
@@ -182,7 +182,7 @@ The alert rules in `docs/kubernetes.md:89-129` depend on `ignite_cluster_lost_pa
 - Ignite's own messages are logged verbatim, Info and above, with the Ignite category as `SourceContext`
   (`Utils/SerilogIgniteLogger.cs:30-46`).
 - Texts that tools (the integration tests) wait for, kept in the code by `ServerLogTests`
-  (`tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs:1-24`): `Ignite server runner is running`,
+  (`tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs:1-25`): `Ignite server runner is running`,
   `Ignite server runner stopped.`, `server nodes before activating the cluster`, `Rebalancing of cache`, `finished in`,
   `Partition data lost`, `were reset; their data is gone`, `with the data of the nodes that returned`,
   `once a node that owns them returns`, `SSL files changed, restarting the Ignite node`,
@@ -197,11 +197,11 @@ The alert rules in `docs/kubernetes.md:89-129` depend on `ignite_cluster_lost_pa
 |------|-------|----------|
 | Name | `ghcr.io/dradoaica/aspnetcore.ignite-server` | `.github/workflows/release.yml:82-85` |
 | Tags | the version; `<major>.<minor>`, `<major>`, `latest` only for the highest release of their line; none for a prerelease | `scripts/ci/release-tags.sh:1-28` |
-| Platforms | linux/amd64, linux/arm64; SBOM and provenance attached | `.github/workflows/release.yml:142-205` |
+| Platforms | linux/amd64, linux/arm64; SBOM and provenance attached | `.github/workflows/release.yml:144-207` |
 | Entry point | `dotnet AspNetCore.IgniteServer.dll` in `/app` | `Dockerfile:44`, `:59` |
 | User | 1001 (group 0 may write `/app/work`) | `Dockerfile:47-52` |
 | Data | `/app/work` (persistence, WAL; `snapshots/` for snapshots) | `Dockerfile:47-49`, `docs/configuration.md:259-263` |
-| Java | `/usr/lib/jvm/java-17` (`JAVA_HOME`); Ignite jars in `/app/libs` | `Dockerfile:33-34`, `docs/upgrading.md:65-67` |
+| Java | `/usr/lib/jvm/java-17` (`JAVA_HOME`); Ignite jars in `/app/libs` | `Dockerfile:33-34`, `docs/upgrading.md:67-69` |
 | Locale | `LANG=C.UTF-8`, so that Java can name files after caches with names outside ASCII | `Dockerfile:35-37` |
 | Shipped `-ConfigFile`s | `config/default-config.xml`, `config/persistent-config.xml` | `ManagementAndLifecycleTests.cs:68-71` (integration tests) |
 | Control utility | `control.sh` on `PATH` | `Dockerfile:49-50` |
@@ -212,7 +212,7 @@ The alert rules in `docs/kubernetes.md:89-129` depend on `ignite_cluster_lost_pa
 
 - `SPRING_EXTRA_BEANS_FILE`: `<bean>` elements inserted next to the `IgniteConfiguration` bean.
 - `SPRING_EXTRA_PROPERTIES_FILE`: `<property>` elements inserted into the `IgniteConfiguration` bean; the .NET
-  configuration wins for SQL, encryption, discovery, communication, data storage and the client connector
+  configuration wins for encryption, discovery, communication, data storage and the client connector
   (`docs/configuration.md:126-134`).
 - Both are inserted verbatim and must make well-formed XML (`IgniteServerHostedService.cs:152-164`). Values the server
   inserts are XML-escaped, and `#{` is refused in them (`IgniteServerSettings.cs:285-300`).
@@ -239,7 +239,7 @@ Package `AspNetCore.Ignite`, `net10.0`, MIT, published to GitHub Packages and, w
 | `IgniteClientOptions` | `Endpoints`, `UserName`, `Password`, `UseSsl`, `SslCertificatePath`, `SslCertificatePassword`, `SslSkipServerCertificateValidation`, `SslCheckCertificateRevocation` (true), `EnableClusterDiscovery` (true), `RetryLimit` (5), `SocketTimeout` (30 s), `ConnectRetryCount` (6), `OperationRetryCount` (3), `Cache`, `ApplyConfigurationKeys` | `Options/IgniteClientOptions.cs:8-97` |
 | `IgniteCacheOptions` | `Backups` (1), `EnablePlatformCache` (false), `GroupByValueType` (true) | `Options/IgniteCacheOptions.cs:4-22` |
 | `IgniteClientFactory` | `DefaultEndpoint` (`127.0.0.1`), `GetIgniteClientConfiguration` (two overloads), `ConnectAsClient` (thin; thick: starts a JVM in the process) | `IgniteClientFactory.cs:14-115` |
-| `CacheFactory` | `GetOrCreateCache` (thick), `GetOrCreateCacheClient` (thin); obsolete: `DefaultEndpoint`, `GetIgniteClientConfiguration`, `ConnectAsClient` (removal planned for the next major version) | `CacheFactory.cs:21-173`, `docs/upgrading.md:102-104` |
+| `CacheFactory` | `GetOrCreateCache` (thick), `GetOrCreateCacheClient` (thin); obsolete: `DefaultEndpoint`, `GetIgniteClientConfiguration`, `ConnectAsClient` (removal planned for the next major version) | `CacheFactory.cs:21-173`, `docs/upgrading.md:104-106` |
 | `IgniteHealthCheck` | `DefaultTimeout` (10 s), constructors, `CheckHealthAsync` | `HealthChecks/IgniteHealthCheck.cs:10-62` |
 | `IgniteLoggerAdapter` | `CategoryName` (`Apache.Ignite`), constructors, `Log`, `IsEnabled` | `Logging/IgniteLoggerAdapter.cs:9-55` |
 | `SystemExtensions` | `FullNameWithoutAssemblyInfo(Type)` (cache group names) | `Utils/SystemExtensions.cs:7-20` |

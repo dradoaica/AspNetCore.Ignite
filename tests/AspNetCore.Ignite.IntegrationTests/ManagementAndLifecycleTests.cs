@@ -115,6 +115,15 @@ public sealed class ManagementAndLifecycleTests(IgniteServerFixture fixture)
                                           </bean>
                                       </list>
                                   </property>
+                                  <property name="sqlConfiguration">
+                                      <bean class="org.apache.ignite.configuration.SqlConfiguration">
+                                          <property name="queryEnginesConfiguration">
+                                              <bean class="org.apache.ignite.indexing.IndexingQueryEngineConfiguration">
+                                                  <property name="default" value="true"/>
+                                              </bean>
+                                          </property>
+                                      </bean>
+                                  </property>
                                   <property name="transactionConfiguration">
                                       <bean class="org.apache.ignite.configuration.TransactionConfiguration">
                                           <property name="txSerializableEnabled" value="true"/>
@@ -164,6 +173,10 @@ public sealed class ManagementAndLifecycleTests(IgniteServerFixture fixture)
         Assert.Equal("spring-test", attributes["stage"]);
         Assert.Equal(false, attributes["org.apache.ignite.marshaller.compactFooter"]);
         Assert.Equal(true, attributes["org.apache.ignite.tx.serializable.enabled"]);
+        // the query engines of the sqlConfiguration survive the SQL settings of .NET: Ignite 2.18 refuses this hint
+        // without them, and Calcite (the default engine since 2.19) rounds to 4 here
+        Assert.Equal(3.57m, Query("SELECT /*+ QUERY_ENGINE('h2') */ CAST(3.57 AS DECIMAL)").Single().Single());
+        Assert.Equal(3.57m, Query("SELECT CAST(3.57 AS DECIMAL)").Single().Single());
         Assert.Equal(true, attributes["org.apache.ignite.peer.classloading.enabled"]);
         Assert.Equal(7, Convert.ToInt32(attributes["AlwaysFailoverSpi.gg:failover:maxattempts"]));
         foreach (var spi in new[]

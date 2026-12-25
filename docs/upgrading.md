@@ -41,6 +41,8 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
 * An SSL restart also waits, up to 10 minutes, while a node of the baseline is offline and other server nodes are
   online, or while the node is still catching up after its start, so that nodes renewed together do not restart on top
   of each other; the cluster's last server node does not wait.
+* A node does not restart for a renewed SSL file that cannot be opened with its configured password: it logs an error and
+  keeps running, where it used to stop and not start again. Restart the nodes after changing a store's password.
 * A cluster counts as persistent when any data region is: with a `-ConfigFile` that keeps the default region in memory
   and makes another one persistent, the cluster now waits for `ACTIVATION_MIN_SERVER_NODES` before it is activated
   (set it to the cluster's size), its baseline waits 300 seconds, and its lost partitions are waited for instead of
@@ -169,6 +171,14 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
   `IndexingQueryEngineConfiguration` as the default engine of `SqlConfiguration`); the image brings the `ignite-calcite`
   module with its dependencies. On Calcite, fractional `FETCH`, `OFFSET` and `LIMIT` values are rounded down, and
   errors name a missing table, column, index or schema instead of reporting a parsing error.
+* **Calcite rounds fractions in `DECIMAL` columns declared without a scale**, without an error: `INSERT ... VALUES (3.5)`
+  stores `4` and `SET D = 2.25` stores `2`, also in tables created on 2.18, and `CAST(3.57 AS DECIMAL)` is `4`
+  (2.19.0-rc1). Data already stored, query parameters and columns with a scale (`DECIMAL(10, 2)`) keep their fractions.
+  Declare the scale in new tables, and before the upgrade look for `DECIMAL` columns without one: where statements write
+  fractions to them as literals, [keep H2 as the default engine](#keeping-h2-as-the-default-sql-engine).
+* SQL through the REST API (`cmd=qryfldexe`, with `REST_ENABLED`) fails on Calcite with a `ClassCastException`
+  (2.19.0-rc1), **also for statements that were applied**, such as an `INSERT`: do not repeat them because of this error.
+  Statements that run on H2 are answered as before.
 * `IGNITE_USER_PASSWORD` is applied with an `ALTER USER` statement (`IgniteUserPasswordManager`), which then runs on
   Calcite. A failure there stops the server with exit code `1` ("IGNITE_USER_PASSWORD was not applied"), as any
   password that cannot be applied does.
@@ -195,4 +205,25 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
   (`KubernetesConnectionConfiguration` replaces them in the Spring configuration).
 * The control utility has new commands, among them `--ssl reload`, `--snapshot list`, `--snapshot delete` and
   `--kill lock` (`control.sh --help` lists them).
+
+### Keeping H2 as the default SQL engine
+
+Set `sqlConfiguration` in the values of the Helm chart to this bean:
+
+```xml
+<bean class="org.apache.ignite.configuration.SqlConfiguration">
+    <property name="queryEnginesConfiguration">
+        <list>
+            <bean class="org.apache.ignite.indexing.IndexingQueryEngineConfiguration">
+                <property name="default" value="true"/>
+            </bean>
+            <bean class="org.apache.ignite.calcite.CalciteQueryEngineConfiguration"/>
+        </list>
+    </property>
+</bean>
+```
+
+Without the chart, put the bean in a `<property name="sqlConfiguration">` element of the file that
+`SPRING_EXTRA_PROPERTIES_FILE` names. Use it from 2.19.0 only: the image of Ignite 2.18 has no Calcite engine. Single
+statements can still choose Calcite (`/*+ QUERY_ENGINE('calcite') */`), e.g., to try it.
 

@@ -61,6 +61,8 @@ into one clear exit code, and a list setting comes from one source only, so sour
 `IgniteServerSettingsTests.EmptyTextSetting_IsNotSet`, `IgniteServerSettingsTests.EmptyNumberOrSwitch_IsNotSet`,
 `IgniteServerSettingsTests.ValuesOfTheWrongType_AreListedWithTheOtherErrors`,
 `IgniteServerSettingsTests.SslFiles_MustExist` and `IgniteServerSettingsTests.Load_ClusterEndpoints_CommaSeparated`);
+`IgniteConfigurationFactoryTests` (among them `SslSettings_EachReachTheirOwnProperty_OfTheNodeAndOfTheClientConnector`
+and `Options_SetJvmOptionsTimeoutsPoolsAndStorage`, with a value of its own for each setting);
 `ServerCommandLineTests` (among them `PersistenceEnabled_OverridesItsSetting_AlsoWithFalse`); the integration test
 `Metrics_ArePushedToAnOpenTelemetryCollector` (with an empty `OTEL_SERVICE_NAME`); new settings must be
 environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).

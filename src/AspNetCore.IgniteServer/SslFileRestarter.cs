@@ -17,6 +17,10 @@ namespace AspNetCore.IgniteServer;
 ///         <see cref="IgniteServerRunner.GetRestartBlocker" />: e.g., another node is restarting), at most
 ///         <see cref="MaxRestartDelay" />, so that the restarts of nodes renewed together do not overlap.
 ///     </para>
+///     <para>
+///         A node whose renewed files do not open with their passwords is not restarted: it could not start again, and the
+///         other nodes, which got the same files, would follow it one by one.
+///     </para>
 /// </summary>
 internal sealed class SslFileRestarter : IDisposable
 {
@@ -32,6 +36,10 @@ internal sealed class SslFileRestarter : IDisposable
     private readonly Action fail;
     private readonly Func<bool> isStopping;
     private readonly ILogger logger;
+
+    // The files that opened with their passwords when the watch began: only of these does a failure to open tell that they
+    // are broken, rather than of a format that only Java reads.
+    private readonly List<(string Path, string? Password)> readableFiles;
     private readonly IgniteServerRunner runner;
     private readonly IgniteServerSettings settings;
     private readonly TimeProvider timeProvider;
@@ -43,7 +51,9 @@ internal sealed class SslFileRestarter : IDisposable
     /// <param name="settings">The server settings.</param>
     /// <param name="logger">Where the restarts are logged.</param>
     /// <param name="runner">The runner of the node to restart.</param>
-    /// <param name="files">The files to watch; with none, only <see cref="OnFilesChanged" /> restarts the node.</param>
+    /// <param name="files">
+    ///     The files to watch, with their passwords; with none, only <see cref="OnFilesChanged" /> restarts the node.
+    /// </param>
     /// <param name="isStopping">Whether the host is stopping: the node is then not restarted.</param>
     /// <param name="fail">Stops the server as failed, when the node cannot be restarted.</param>
     /// <param name="timeProvider">The clock of <see cref="MaxRestartDelay" />.</param>
@@ -51,7 +61,7 @@ internal sealed class SslFileRestarter : IDisposable
         IgniteServerSettings settings,
         ILogger logger,
         IgniteServerRunner runner,
-        IReadOnlyCollection<string> files,
+        IReadOnlyCollection<(string Path, string? Password)> files,
         Func<bool> isStopping,
         Action fail,
         TimeProvider? timeProvider = null
@@ -63,10 +73,11 @@ internal sealed class SslFileRestarter : IDisposable
         this.runner = runner;
         this.isStopping = isStopping;
         this.fail = fail;
+        readableFiles = [.. files.Where(file => SslStore.Opens(file.Path, file.Password)),];
         if (files.Count > 0)
         {
             watcher = new FileChangeWatcher(
-                files,
+                files.Select(file => file.Path).Distinct(),
                 OnFilesChanged,
                 Debounce,
                 TimeSpan.FromSeconds(settings.SslRestartMaxJitterInSeconds)
@@ -102,19 +113,35 @@ internal sealed class SslFileRestarter : IDisposable
         return new SslFileRestarter(settings, logger, runner, files, isStopping, fail);
     }
 
-    /// <summary>The stores of the node (USE_SSL, or a -ConfigFile), and with USE_CLIENT_SSL also the client certificate.</summary>
-    internal static List<string> GetSslFiles(IgniteServerSettings settings, IgniteConfiguration configuration)
+    /// <summary>
+    ///     The stores of the node (USE_SSL, or a -ConfigFile), and with USE_CLIENT_SSL also the client certificate, each
+    ///     with its password.
+    /// </summary>
+    internal static List<(string Path, string? Password)> GetSslFiles(
+        IgniteServerSettings settings,
+        IgniteConfiguration configuration
+    )
     {
-        var nodeSsl = configuration.SslContextFactory as SslContextFactory;
-        List<string?> files = [nodeSsl?.KeyStoreFilePath, nodeSsl?.TrustStoreFilePath,];
-        if (settings.UseClientSsl)
+        List<(string? Path, string? Password)> files = [];
+        if (configuration.SslContextFactory is SslContextFactory nodeSsl)
         {
-            files.AddRange(
-                [settings.SslKeyStoreFilePath, settings.SslTrustStoreFilePath, settings.SslClientCertificatePath,]
-            );
+            files.Add((nodeSsl.KeyStoreFilePath, nodeSsl.KeyStorePassword));
+            files.Add((nodeSsl.TrustStoreFilePath, nodeSsl.TrustStorePassword));
         }
 
-        return [.. files.OfType<string>().Where(file => !string.IsNullOrWhiteSpace(file)).Distinct(),];
+        if (settings.UseClientSsl)
+        {
+            files.Add((settings.SslKeyStoreFilePath, settings.SslKeyStorePassword));
+            files.Add((settings.SslTrustStoreFilePath, settings.SslTrustStorePassword));
+            files.Add((settings.SslClientCertificatePath, settings.SslClientCertificatePassword));
+        }
+
+        return
+        [
+            .. files.Where(file => !string.IsNullOrWhiteSpace(file.Path))
+                .Select(file => (file.Path!, file.Password ?? string.Empty))
+                .Distinct(),
+        ];
     }
 
     internal void OnFilesChanged()
@@ -127,6 +154,22 @@ internal sealed class SslFileRestarter : IDisposable
         if (runner.Node == null)
         {
             RestartOnceStarted();
+            return;
+        }
+
+        var broken = readableFiles.Where(file => !SslStore.Opens(file.Path, file.Password)).ToList();
+        if (broken.Count > 0)
+        {
+            lock (delayLock)
+            {
+                delayedSince = null;
+            }
+
+            logger.Error(
+                "SSL files changed, but {Files:l} cannot be opened with the configured password: the Ignite node keeps " +
+                "running with the previous ones. It could not start again until they are repaired.",
+                string.Join(", ", broken.Select(file => file.Path).Distinct())
+            );
             return;
         }
 

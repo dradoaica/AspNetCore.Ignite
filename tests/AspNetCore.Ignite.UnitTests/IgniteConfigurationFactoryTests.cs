@@ -4,6 +4,7 @@ using Apache.Ignite.Core.Deployment;
 using Apache.Ignite.Core.Discovery.Tcp;
 using Apache.Ignite.Core.Discovery.Tcp.Static;
 using Apache.Ignite.Core.Events;
+using Apache.Ignite.Core.Ssl;
 using AspNetCore.IgniteServer;
 using Serilog;
 using Serilog.Core;
@@ -271,8 +272,12 @@ public sealed class IgniteConfigurationFactoryTests
                 JvmMaxDirectMemoryMb = 2960,
                 ExtraJvmOpts = "-Dfoo=bar -Xrs",
                 NetworkTimeoutMs = 5000,
-                PublicThreadPoolSize = 16,
-                StripedThreadPoolSize = 8,
+                PublicThreadPoolSize = 11,
+                SystemThreadPoolSize = 12,
+                QueryThreadPoolSize = 13,
+                ServiceThreadPoolSize = 14,
+                StripedThreadPoolSize = 15,
+                DataStreamerThreadPoolSize = 16,
                 StoragePath = "/storage",
                 WalPath = "/wal",
                 WalArchivePath = "/wal/archive",
@@ -289,14 +294,59 @@ public sealed class IgniteConfigurationFactoryTests
         Assert.Contains("-Dfoo=bar", configuration.JvmOptions);
         Assert.Single(configuration.JvmOptions, option => option == "-Xrs");
         Assert.Equal(TimeSpan.FromSeconds(5), configuration.NetworkTimeout);
-        Assert.Equal(16, configuration.PublicThreadPoolSize);
-        Assert.Equal(8, configuration.StripedThreadPoolSize);
+        Assert.Equal(11, configuration.PublicThreadPoolSize);
+        Assert.Equal(12, configuration.SystemThreadPoolSize);
+        Assert.Equal(13, configuration.QueryThreadPoolSize);
+        Assert.Equal(14, configuration.ServiceThreadPoolSize);
+        Assert.Equal(15, configuration.StripedThreadPoolSize);
+        Assert.Equal(16, configuration.DataStreamerThreadPoolSize);
         var dataStorage = configuration.DataStorageConfiguration;
         Assert.Equal("/storage", dataStorage.StoragePath);
         Assert.Equal("/wal", dataStorage.WalPath);
         Assert.Equal("/wal/archive", dataStorage.WalArchivePath);
         Assert.True(dataStorage.WalCompactionEnabled);
         Assert.Equal(WalMode.LogOnly, dataStorage.WalMode);
+    }
+
+    /// <summary>The sample stores of the other tests have the same password and type, so they do not see a mix-up.</summary>
+    [Fact]
+    public void SslSettings_EachReachTheirOwnProperty_OfTheNodeAndOfTheClientConnector()
+    {
+        IgniteServerSettings settings = new()
+        {
+            UseSsl = true,
+            UseClientSsl = true,
+            SslKeyStoreFilePath = "key-file",
+            SslKeyStorePassword = "key-password",
+            SslKeyStoreType = "key-type",
+            SslTrustStoreFilePath = "trust-file",
+            SslTrustStorePassword = "trust-password",
+            SslTrustStoreType = "trust-type",
+            SslKeyAlgorithm = "algorithm",
+            SslProtocol = "protocol",
+        };
+
+        var ssl = Assert.IsType<SslContextFactory>(
+            IgniteConfigurationFactory.Create(settings, Logger.None, LocalAddress.Resolve).SslContextFactory
+        );
+        Assert.Equal(
+            ("key-file", "key-password", "key-type", "trust-file", "trust-password", "trust-type"),
+            (ssl.KeyStoreFilePath, ssl.KeyStorePassword, ssl.KeyStoreType, ssl.TrustStoreFilePath,
+                ssl.TrustStorePassword, ssl.TrustStoreType)
+        );
+        Assert.Equal(("algorithm", "protocol"), (ssl.KeyAlgorithm, ssl.Protocol));
+
+        var connector = string.Concat(settings.ToSpringConfigXmlPlaceholders().Values);
+        foreach (var (name, value) in new[]
+                 {
+                     ("keyStoreFilePath", "key-file"), ("keyStorePassword", "key-password"),
+                     ("keyStoreType", "key-type"), ("trustStoreFilePath", "trust-file"),
+                     ("trustStorePassword", "trust-password"), ("trustStoreType", "trust-type"),
+                     ("keyAlgorithm", "algorithm"), ("protocol", "protocol"),
+                 })
+        {
+            Assert.Contains($"<property name=\"{name}\" value=\"{value}\"/>", connector, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

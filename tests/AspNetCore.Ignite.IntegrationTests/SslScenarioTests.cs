@@ -42,9 +42,21 @@ public sealed class SslScenarioTests(IgniteClusterFixture fixture)
         var state = await node.ExecAsync(["control.sh", "--state",]);
         Assert.True(state.ExitCode == 0, state.Stdout + state.Stderr);
 
+        // a keystore that does not open (here, cut off) leaves the node running
+        const string keyStore = $"{CertificatesDirectory}/server.jks";
+        var cutOff = await node.ExecAsync(
+            ["sh", "-c", $"cp {keyStore} /tmp/server.jks && head -c 1000 /tmp/server.jks > {keyStore}",]
+        );
+        Assert.True(cutOff.ExitCode == 0, cutOff.Stderr);
+        await TestContainerLogs.WaitForMessageAsync(node, ServerLog.SslFilesDoNotOpen, 1, TimeSpan.FromSeconds(60));
+        using (var igniteClient = Connect(endpoint, clientCertificate, true))
+        {
+            Assert.True(igniteClient.GetCluster().IsActive());
+        }
+
         // rotating a keystore restarts the node (after the 10 s debounce), which then serves clients again
-        var touched = await node.ExecAsync(["touch", $"{CertificatesDirectory}/server.jks",]);
-        Assert.True(touched.ExitCode == 0, touched.Stderr);
+        var rotated = await node.ExecAsync(["cp", "/tmp/server.jks", keyStore,]);
+        Assert.True(rotated.ExitCode == 0, rotated.Stderr);
         await TestContainerLogs.WaitForMessageAsync(node, ServerLog.SslFilesChanged, 1, TimeSpan.FromSeconds(60));
         await TestContainerLogs.WaitForMessageAsync(node, ServerLog.Running, 2, TimeSpan.FromSeconds(120));
         using (var igniteClient = Connect(endpoint, clientCertificate, true))

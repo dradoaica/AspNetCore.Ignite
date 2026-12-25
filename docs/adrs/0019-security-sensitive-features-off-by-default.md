@@ -71,6 +71,7 @@ with one default, as the chart already did, leaving the history one setting away
 `IgniteServerSettingsTests.Defaults_SecureAndObservable`,
 `SqlQueryHistorySize_IsZeroByDefault_EmptyForIgnitesDefault_AndNotNegative` and
 `SqlQueryHistorySize_IsZeroByDefault_AndIgnitesDefaultWhenUnset`;
+`IgniteServerHostedServiceTests.PeerAssemblyLoading_IsWarnedAbout`,
 `IgniteServerHostedServiceTests.JavaPeerClassLoading_IsWarnedAbout`,
 `IgniteServerHostedServiceTests.JavaPeerClassLoading_OfTheExtraProperties_IsWarnedAbout`,
 `IgniteServerHostedServiceTests.ThinClientPasswordsInPlaintext_AreWarnedAbout` and

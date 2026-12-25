@@ -45,7 +45,9 @@ public sealed class IgniteUserPasswordManagerTests
             new IgniteServerSettings
             {
                 UseClientSsl = true,
+                SslKeyStorePassword = "key-password",
                 SslClientCertificatePath = "client.pfx",
+                SslClientCertificatePassword = "client-password",
             },
             Logger.None
         );
@@ -58,7 +60,8 @@ public sealed class IgniteUserPasswordManagerTests
         Assert.Equal(["127.0.0.1:10800",], cfg.Endpoints);
         Assert.Equal(IgniteUserPasswordManager.DefaultUserName, cfg.UserName);
         Assert.Equal("secret", cfg.Password);
-        Assert.Equal("client.pfx", Assert.IsType<SslStreamFactory>(cfg.SslStreamFactory).CertificatePath);
+        var ssl = Assert.IsType<SslStreamFactory>(cfg.SslStreamFactory);
+        Assert.Equal(("client.pfx", "client-password"), (ssl.CertificatePath, ssl.CertificatePassword));
     }
 
     [Theory]

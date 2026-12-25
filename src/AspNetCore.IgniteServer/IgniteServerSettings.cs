@@ -80,16 +80,16 @@ internal sealed partial class IgniteServerSettings
     /// <summary>
     ///     A Spring XML file with &lt;property&gt; elements of the IgniteConfiguration bean, as the configuration
     ///     sections of the Ignite chart. Verified on a node: userAttributes, binaryConfiguration, cacheConfiguration,
-    ///     executorConfiguration, transactionConfiguration and the collision, deployment, failover and load balancing SPIs.
-    ///     The .NET configuration wins for the properties it sets: sqlConfiguration (use SQL_SCHEMAS), encryptionSpi (use
-    ///     -ConfigFile), the communication and discovery SPIs, data storage, the client connector.
+    ///     executorConfiguration, sqlConfiguration (SQL_SCHEMAS and SQL_QUERY_HISTORY_SIZE apply on top),
+    ///     transactionConfiguration and the collision, deployment, failover and load balancing SPIs. The .NET configuration
+    ///     wins for encryptionSpi (use -ConfigFile), the communication and discovery SPIs, data storage, the client connector.
     /// </summary>
     [ConfigurationKeyName("SPRING_EXTRA_PROPERTIES_FILE")]
     public string? SpringExtraPropertiesFile { get; set; }
 
     /// <summary>
-    ///     SQL schemas created on start (a list, or comma-separated): the sqlSchemas of the Ignite chart's
-    ///     sqlConfiguration, which the .NET configuration would override in a Spring fragment.
+    ///     SQL schemas created on start (a list, or comma-separated): they replace the sqlSchemas of a sqlConfiguration in
+    ///     a Spring fragment.
     /// </summary>
     [ConfigurationKeyName("SQL_SCHEMAS")]
     public List<string> SqlSchemas { get; set; } = [];

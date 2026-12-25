@@ -59,7 +59,9 @@ orchestrator what happened.
 
 Integration tests `GracefulStop_ExitsWithZero`, `InvalidSettings_ExitWithOne`,
 `LastServerNode_DeactivatesTheCluster_AndStopsAtOnce`; `IgniteServerHostedServiceTests` (among them
-`SslFilesThatCannotBeWatched_StopTheServerWithExitCodeOne` and `StopThatThrows_HasExitCodeTwo`).
+`SslFilesThatCannotBeWatched_StopTheServerWithExitCodeOne` and `StopThatThrows_HasExitCodeTwo`);
+`IgniteServerLifecycleTests.Restart_StartsTheNodeAgain_AndStopEndsTheRun` (a node with peers does not deactivate the
+cluster).
 
 ## More Information
 

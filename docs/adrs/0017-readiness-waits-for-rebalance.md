@@ -60,7 +60,9 @@ keeps every partition's copies, and the cap keeps a node from being unready fore
 `ACacheDestroyedDuringItsRebalance_IsNotWaitedFor`,
 `ARebalanceThatItsCacheCutOff_IsNotLoggedAsFinished`,
 `ADestroyedCacheThatWasNotRebalancing_DoesNotDelayTheEndOfTheCatchUp` and
-`Reset_KeepsAProbeThatOverlapsTheRestartUnready`); integration tests `JoiningNode_RebalancesBeforeItIsReady` and
+`Reset_KeepsAProbeThatOverlapsTheRestartUnready`);
+`IgniteServerLifecycleTests.Restart_StartsTheNodeAgain_AndStopEndsTheRun` (a restarted node catches up again);
+integration tests `JoiningNode_RebalancesBeforeItIsReady` and
 `ACacheDestroyedDuringItsRebalance_DoesNotHoldTheJoiningNodeBack`.
 
 ## More Information

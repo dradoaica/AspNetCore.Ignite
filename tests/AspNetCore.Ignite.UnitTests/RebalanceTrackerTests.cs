@@ -179,6 +179,9 @@ public sealed class RebalanceTrackerTests
         RebalanceTracker tracker = new(Logger.None, MaxWait, time);
         tracker.OnRunning();
         tracker.OnStarted("a");
+        Assert.True(tracker.ObserveCatchingUp(InBaseline));
+        // a rebalance longer than the settle time, which counts from its end
+        time.Advance(2 * RebalanceTracker.CatchUpSettleTime);
         tracker.OnStopped("a");
         // the pause before the next cache's rebalance is still the catch-up: a probe then must not find it ready
         Assert.True(tracker.ObserveCatchingUp(InBaseline));

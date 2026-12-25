@@ -57,6 +57,14 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 * Bad, because rotation can be late by up to 10 minutes, and after that a node restarts even while it is unsafe (e.g.,
   a baseline node gone for good), with a warning
 * Bad, because a restart is an outage of that node
+* Good, because a store that does not open with its password (e.g., cut off, or renewed with another password) no longer
+  stops the cluster: every node gets the same files, so all of them would restart, and none could start. The nodes keep
+  running with the previous certificates, and log an error
+* Bad, because a renewal that also changes the password of a store no longer takes effect on its own: a container of
+  Kubernetes that exited would have restarted with the new password of its Secret. It needs a rolling restart
+* Neutral, because only the store and its password are checked, not its certificates (e.g., an expired one), and only
+  for files that opened when the watch began: in a format that only Java reads, a renewed file restarts the node
+  unchecked
 * Bad, because files that cannot be watched (e.g., in a missing directory) stop the server before its node starts
 
 ### Confirmation
@@ -64,9 +72,12 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 `SslFileRestarterTests` (among them `OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay`,
 `BaselineNodesOnline_DoNotDelayTheRestart`, `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`,
 `NodeCatchingUp_DelaysTheRestart`, `SslFiles_WithoutAClientCertificate_AreTheStores`,
-`SslFiles_OfAConfigurationFile_AreItsStores`, `RestartThatThrows_FailsTheServer_InsteadOfTheProcess` and
-`RestartThatThrows_OnceRunTookTheRestart_IsARestart`),
-`FileChangeWatcherTests` (including Kubernetes symlink swaps); the integration tests of `SslScenarioTests`.
+`SslFiles_OfAConfigurationFile_AreItsStores`, `RestartThatThrows_FailsTheServer_InsteadOfTheProcess`,
+`RestartThatThrows_OnceRunTookTheRestart_IsARestart`,
+`AStoreThatDoesNotOpen_KeepsTheNodeRunning_UntilItIsRepaired`,
+`AStoreThatOnlyJavaReads_DoesNotKeepTheNodeFromItsRestart` and `ALaterRotation_WaitsTheWholeMaxDelayAgain`),
+`SslStoreTests`, `FileChangeWatcherTests` (including Kubernetes symlink swaps); the integration tests of
+`SslScenarioTests` (a key store that is cut off, among them).
 
 ## More Information
 
@@ -101,9 +112,16 @@ were not watched, without a word: `SslFileRestarter.GetSslFiles` read the settin
 for the next restart. It now takes the node's stores from the configuration of the node; on a node of the image, a
 `touch` of such a key store then restarted the node (2026-12-25).
 
+Also fixed within it (Tier 3): a renewed store that no node can open stopped the whole cluster. Shown on two persistent
+nodes of the image (Ignite 2.18.0, 2026-12-25) whose key stores were replaced with one of another password: both
+restarted within seconds of each other, neither started again ("Failed to initialize key store"), and their containers
+restarted in a loop. `SslFileRestarter.OnFilesChanged` now opens the files with their passwords first
+(`SslStore.Opens`: JKS by its digest, PKCS12 with .NET). On the same two nodes, both then kept serving with an error in
+the log, and restarted once the store was repaired.
+
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the wait on 2026-12-05, the fixes on 2026-12-21, and the stores of a
-`-ConfigFile` on 2026-12-25.
+`-ConfigFile` and the check of the renewed files on 2026-12-25.
 
 Ignite 2.19 reloads SSL contexts without a restart (its 2.19.0 release notes, and SSL/TLS, Upgrading Certificates, in
 the documentation of its `ignite-2.19` branch; found on 2026-12-11). `control.sh --ssl reload` reloads the key and trust
@@ -132,5 +150,6 @@ revisit the chosen option. `docs/configuration.md` (Certificate rotation) descri
 - `docs/initial-product-specs/existing-system-map.md` (D11)
 - `src/AspNetCore.IgniteServer/SslFileRestarter.cs`
 - `src/AspNetCore.IgniteServer/Utils/FileChangeWatcher.cs`
+- `src/AspNetCore.IgniteServer/Utils/SslStore.cs`
 - `docs/configuration.md` (Certificate rotation)
 - ADR-0012

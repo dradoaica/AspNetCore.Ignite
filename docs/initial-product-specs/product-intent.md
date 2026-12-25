@@ -67,7 +67,7 @@ Question: which of these are guaranteed, and which only happen to work?
 ## 6. Compatibility and deprecation
 
 As built (Inferred – confirm): the version follows Ignite's; breaking changes are listed in `docs/upgrading.md`;
-obsolete client members stay until the next major version (`docs/upgrading.md:102-104`); only the latest release gets
+obsolete client members stay until the next major version (`docs/upgrading.md:104-106`); only the latest release gets
 security fixes (`SECURITY.md:3-16`).
 
 Questions:
@@ -91,7 +91,7 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 | Startup | A node is ready within N seconds (without data to rebalance) | Startup probe allows 305 s |
 | Rebalance | A restarted node catches up within N minutes for D GB | Capped at 600 s for readiness |
 | Scale | Up to N nodes and M caches per cluster | Not stated; a `/metrics` scrape took 18 ms with 100 caches (ADR-0016) |
-| Resource use | Memory per node within the sizing formula | `docs/configuration.md:394-419` |
+| Resource use | Memory per node within the sizing formula | `docs/configuration.md:400-425` |
 
 **Intent:**
 
@@ -119,12 +119,12 @@ are documented today (Inferred – confirm which need a runbook):
 |-----------|---------------|
 | Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md:46-55` |
 | Rotate the ignite user's password | `docs/configuration.md:294-320` |
-| Rotate certificates | `docs/configuration.md:322-353` |
+| Rotate certificates | `docs/configuration.md:322-359` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
 | Take, copy and restore snapshots | `docs/configuration.md:259-263` |
-| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:106-156` |
-| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:162-167` |
-| Size memory and volumes | `docs/configuration.md:394-419` (memory), `:386-392` (volumes), chart `values.yaml` |
+| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:108-158` |
+| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:164-169` |
+| Size memory and volumes | `docs/configuration.md:400-425` (memory), `:392-398` (volumes), chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
 

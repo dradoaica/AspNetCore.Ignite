@@ -127,9 +127,9 @@ unless its description says otherwise.
   `IgniteConfiguration` bean, as `extraBeans` of the Ignite chart.
 - `SPRING_EXTRA_PROPERTIES_FILE` (default _(empty)_): A Spring XML file with `<property>` elements of the
   `IgniteConfiguration` bean, as the configuration sections of the Ignite chart. Verified on a node: `userAttributes`,
-  `binaryConfiguration`, `cacheConfiguration` (with its `keyConfiguration`), `executorConfiguration`,
-  `transactionConfiguration`, and the collision, deployment, failover and load balancing SPIs. The .NET configuration
-  wins for the properties it sets: `sqlConfiguration` (use `SQL_SCHEMAS`), `encryptionSpi` (use `-ConfigFile`, e.g.,
+  `binaryConfiguration`, `cacheConfiguration` (with its `keyConfiguration`), `executorConfiguration`, `sqlConfiguration`
+  (`SQL_SCHEMAS` and `SQL_QUERY_HISTORY_SIZE` apply on top), `transactionConfiguration`, and the collision, deployment,
+  failover and load balancing SPIs. The .NET configuration wins for `encryptionSpi` (use `-ConfigFile`, e.g.,
   `<encryptionSpi type="KeystoreEncryptionSpi" .../>`), the communication and discovery SPIs, data storage and the
   client connector.
 - `SQL_SCHEMAS` (default _(empty)_): SQL schemas created on start (comma-separated or `SQL_SCHEMAS__0`, ...).
@@ -336,6 +336,12 @@ offline (e.g., another node restarting for its renewed files) and other server n
 still catching up after its start (`READY_WHEN_REBALANCED`). The cluster's last server node does not wait. The change
 is then handled again after the same delay, for at most 10 minutes; after that, the node restarts anyway, with a
 warning, so that certificates are rotated even while a node is gone for good.
+
+A node does not restart when a renewed file cannot be opened with its configured password (e.g., it is cut off, or has
+another password): it could not start again, and neither could the other nodes with the same file. It logs an error
+("SSL files changed, but … cannot be opened with the configured password") and keeps its previous certificates until the
+file is repaired: alert on errors in the log. A new password for a store is a new setting, so it needs a rolling
+restart (e.g., `kubectl rollout restart`). The certificates themselves are not checked.
 
 The jitter and this wait spread the restarts of nodes whose certificates are renewed at the same time (e.g., by
 cert-manager), but they do not guarantee that they do not overlap: a node that has returned may still be receiving its

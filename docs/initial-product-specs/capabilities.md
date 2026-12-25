@@ -57,7 +57,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   (`IgniteConfigurationFactory.cs:390-418`).
 - **Defaults and limits:** persistent by default, because authentication is on; the cluster counts as persistent when
   any data region is (`IgniteConfigurationFactory.cs:422-429`); data under `/app/work`, with about 4 GB for the WAL of
-  each node (`docs/configuration.md:389-392`); memory sizing rules in `docs/configuration.md:394-419`.
+  each node (`docs/configuration.md:395-398`); memory sizing rules in `docs/configuration.md:400-425`.
 - **Decisions:** ADR-0009.
 - **Verified by:** unit `Authentication_EnablesPersistence`, `Memory_ConfiguresTheDefaultRegionAndTheJvm`,
   `PageEviction_OnlyForInMemoryRegions`, `Persistent_WhenAnyDataRegionIsPersistent`; integration persistent scenarios
@@ -96,21 +96,23 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C7. Rotate certificates without manual restarts
 
 - **What:** renewed store or client-certificate files (e.g., a mounted Secret), also the stores of a `-ConfigFile`,
-  restart the node gracefully after a 10 s debounce plus random jitter (`docs/configuration.md:322-353`).
+  restart the node gracefully after a 10 s debounce plus random jitter (`docs/configuration.md:322-359`).
 - **Defaults and limits:** on with SSL (`RESTART_ON_SSL_FILE_CHANGE`); jitter up to 60 s; a restart waits, at most 10
   minutes, while a baseline node is offline and other server nodes are online, or while the node is catching up (not
   on the cluster's last server node); a restart that cannot stop gracefully exits with `1`; overlap remains possible
-  with a peer that is back but still receiving its partitions.
+  with a peer that is back but still receiving its partitions; a renewed file that does not open with its password is
+  logged as an error, and the node keeps running.
 - **Decisions:** ADR-0011.
 - **Verified by:** unit `SslFileRestarterTests` (among them `OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay`,
-  `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`, `SslFiles_OfAConfigurationFile_AreItsStores`),
+  `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`, `SslFiles_OfAConfigurationFile_AreItsStores`,
+  `AStoreThatDoesNotOpen_KeepsTheNodeRunning_UntilItIsRepaired`), `SslStoreTests`,
   `FileChangeWatcherTests` (`KubernetesSecretUpdate_IsSeen`);
   integration `RotationOfTheLastServerNode_…` (two tests).
 
 ### C8. Activate the cluster and manage the baseline
 
 - **What:** automatic activation once `ACTIVATION_MIN_SERVER_NODES` server nodes joined; baseline auto-adjust; the
-  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:369-387`).
+  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:375-393`).
 - **Defaults and limits:** minimum 1; auto-adjust 300 s persistent, 30 s in memory; a persistent node that never
   returns must be removed from the baseline by hand (`docs/kubernetes.md`); after a manual deactivation and activation,
   the nodes must be restarted (`docs/configuration.md:53-55`).

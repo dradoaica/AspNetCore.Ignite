@@ -16,6 +16,7 @@ internal static class ServerLog
     public const string LostPartitionsResetWithoutData = "were reset; their data is gone";
     public const string LostPartitionsResetWithReturnedData = "with the data of the nodes that returned";
     public const string LostPartitionsWaitForOwner = "once a node that owns them returns";
+    public const string SslFilesDoNotOpen = "cannot be opened with the configured password";
     public const string SslFilesChanged = "SSL files changed, restarting the Ignite node";
     public const string DeactivatingAsLastServerNode = "deactivating the cluster so that it stops at once";
     public const string ActivatedAgainAfterRestart = "again after the restart of its last server node";
