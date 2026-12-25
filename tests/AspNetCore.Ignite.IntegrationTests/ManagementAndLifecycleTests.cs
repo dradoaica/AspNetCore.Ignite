@@ -1,7 +1,6 @@
 using Apache.Ignite.Core.Cache.Query;
 using Apache.Ignite.Core.Client.Cache;
 using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -60,13 +59,10 @@ public sealed class ManagementAndLifecycleTests(IgniteServerFixture fixture)
         Assert.Contains("\"successStatus\":0", version);
 
         // ...and nothing listens on its port by default
-        var (exitCode, _, _) = await ExecAsync(
-            fixture.Node,
-            "bash",
-            "-c",
-            $"exec 3<>/dev/tcp/127.0.0.1/{IgniteServerFixture.RestPort}"
+        var connection = await fixture.Node.ExecAsync(
+            ["bash", "-c", $"exec 3<>/dev/tcp/127.0.0.1/{IgniteServerFixture.RestPort}",]
         );
-        Assert.NotEqual(0, exitCode);
+        Assert.NotEqual(0, connection.ExitCode);
     }
 
     [SkippableTheory]
@@ -336,15 +332,6 @@ public sealed class ManagementAndLifecycleTests(IgniteServerFixture fixture)
         Assert.Equal(1, await node.GetExitCodeAsync(timeout.Token));
         var (_, stderr) = await node.GetLogsAsync();
         Assert.Contains("DEFAULT_OFF_HEAP_MEMORY (-OffHeap) must be positive.", stderr);
-    }
-
-    private static async Task<(long ExitCode, string Stdout, string Stderr)> ExecAsync(
-        IContainer node,
-        params string[] command
-    )
-    {
-        var result = await node.ExecAsync(command);
-        return (result.ExitCode ?? -1, result.Stdout, result.Stderr);
     }
 
     private static int FreePort()

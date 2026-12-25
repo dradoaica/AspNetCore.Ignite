@@ -40,9 +40,9 @@ internal sealed class ServerCommandLine
         Description = "Size of on-heap memory given in megabytes.",
     };
 
-    private readonly Option<bool> persistenceEnabledOption = new("-PersistenceEnabled")
+    private readonly Option<bool?> persistenceEnabledOption = new("-PersistenceEnabled")
     {
-        Description = "If set, it enables persistence mode.",
+        Description = "If set, it enables persistence mode; the value false overrides PERSISTENCE_ENABLED=true.",
     };
 
     private readonly Option<int?> spiPortOption = new("-SpiPort")
@@ -77,10 +77,7 @@ internal sealed class ServerCommandLine
         AddOverride(overrides, "DEFAULT_ON_HEAP_MEMORY", parseResult.GetValue(onHeapOption));
         AddOverride(overrides, "SPI_PORT", parseResult.GetValue(spiPortOption));
         AddOverride(overrides, "DEFAULT_CONSISTENT_ID", parseResult.GetValue(consistentIdOption));
-        if (parseResult.GetValue(persistenceEnabledOption))
-        {
-            overrides["PERSISTENCE_ENABLED"] = "true";
-        }
+        AddOverride(overrides, "PERSISTENCE_ENABLED", parseResult.GetValue(persistenceEnabledOption));
 
         var clusterEndpoints = parseResult.GetValue(clusterOption) ?? [];
         for (var i = 0; i < clusterEndpoints.Length; i++)

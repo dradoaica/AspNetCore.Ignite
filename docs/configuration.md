@@ -15,7 +15,7 @@ Options:
   -SpiPort <SpiPort>            Specifies port for Discovery Spi.
   -Cluster <Cluster>            Specifies IP address and port of a cluster node. Multiple nodes can be specified.
   -ConsistentId <ConsistentId>  Specifies as a consistent id of the node. This value is used in topology.
-  -PersistenceEnabled           If set, it enables persistence mode.
+  -PersistenceEnabled           If set, it enables persistence mode; the value false overrides PERSISTENCE_ENABLED=true.
 ```
 
 Option names are case-sensitive. Every option has a [setting](#settings) of the same meaning, so it can also be
@@ -149,7 +149,7 @@ unless its description says otherwise.
   [Authentication](#authentication)).
 - `IGNITE_USER_PREVIOUS_PASSWORD` (default _(empty)_): The current password, when rotating it to `IGNITE_USER_PASSWORD`.
 - `USE_SSL` (default `false`): Enables SSL between nodes; requires `SSL_KEY_STORE_FILE_PATH` and
-  `SSL_TRUST_STORE_FILE_PATH`.
+  `SSL_TRUST_STORE_FILE_PATH`. The server refuses to start while one of the SSL files does not exist.
 - `USE_CLIENT_SSL` (default `false`): Enables SSL (with client certificates) for thin clients; requires the key and
   trust stores and, with `SSL_CLIENT_AUTH`, `SSL_CLIENT_CERTIFICATE_PATH`.
 - `SSL_KEY_STORE_FILE_PATH` / `SSL_KEY_STORE_PASSWORD` (default _(empty)_): The node's key store (its certificate and
@@ -297,8 +297,9 @@ With authentication enabled, every start makes `IGNITE_USER_PASSWORD` the passwo
 happens when it is already accepted; otherwise it replaces `IGNITE_USER_PREVIOUS_PASSWORD` (to rotate the password,
 set both) or the default password `ignite` (first start). If none of them is accepted, or the change fails, the
 server stops with exit code `1`, so that no node becomes ready with another password, such as the default one. A
-password with an emoji cannot be applied: Ignite.NET garbles it ([Names and text](client.md#names-and-text)). Without
-`IGNITE_USER_PASSWORD` the well-known default password is kept and a warning is logged.
+password with an emoji is refused as an invalid setting: Ignite.NET garbles it, so it could not be applied ([Names and
+text](client.md#names-and-text)). Without `IGNITE_USER_PASSWORD`, or with the default password as its value, that
+well-known password is kept and a warning is logged.
 
 The password belongs to the cluster: the first node that starts with a new `IGNITE_USER_PASSWORD` changes it for all
 nodes, and clients still using the old one fail from then on. Change the clients' password together with the rollout
@@ -320,14 +321,15 @@ change.
 
 ### Certificate rotation
 
-When SSL is enabled, the key store, trust store and client certificate files are watched (by polling, so changes of
-mounted Kubernetes secrets are seen too). Once they have not changed for 10 seconds, plus a random delay of up to
-`SSL_RESTART_MAX_JITTER_IN_SECONDS`, the node restarts gracefully and picks up the renewed certificates (a node that is
-still starting may have read the previous files: the change is handled again after the same delay, once it has started).
-The cluster's last server node deactivates the cluster first, so it restarts at once, and activates it again. A node
-that cannot stop gracefully within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` (the `GRACEFUL` shutdown policy waits until its
-partitions have copies on other nodes, e.g., while another node restarts) makes the server exit with `1` instead, and
-its container restarts with the renewed files.
+When SSL is enabled, the key store, trust store and client certificate files are watched, also the stores that the
+`sslContextFactory` of a `-ConfigFile` names (by polling, so changes of mounted Kubernetes secrets are seen too). Once
+they have not changed for 10 seconds, plus a random delay of up to `SSL_RESTART_MAX_JITTER_IN_SECONDS`, the node
+restarts gracefully and picks up the renewed certificates (a node that is still starting may have read the previous
+files: the change is handled again after the same delay, once it has started). The cluster's last server node
+deactivates the cluster first, so it restarts at once, and activates it again. A node that cannot stop gracefully within
+`GRACEFUL_STOP_TIMEOUT_IN_SECONDS` (the `GRACEFUL` shutdown policy waits until its partitions have copies on other
+nodes, e.g., while another node restarts) makes the server exit with `1` instead, and its container restarts with the
+renewed files.
 
 A restart also waits while it would leave some partitions without a copy elsewhere: while a node of the baseline is
 offline (e.g., another node restarting for its renewed files) and other server nodes are online, or while this node is

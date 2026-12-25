@@ -302,16 +302,55 @@ public sealed class IgniteServerSettingsTests
             .Any(error => error.StartsWith(key, StringComparison.Ordinal))
     );
 
+    [Theory]
+    [InlineData("pass\U0001F600word", true)]
+    [InlineData("p\u00E4ss 'w\"\\\u6F22", false)]
+    public void PasswordWithAnEmoji_IsRefused_WithoutRepeatingIt(string password, bool refused)
+    {
+        // Ignite would refuse the statement that sets it, and log that statement, password included
+        var errors = Load(
+                new Dictionary<string, string?>
+                {
+                    ["IGNITE_USER_PASSWORD"] = password,
+                }
+            )
+            .Validate();
+
+        Assert.Equal(refused, errors.Any(error => error.StartsWith("IGNITE_USER_PASSWORD", StringComparison.Ordinal)));
+        Assert.DoesNotContain(errors, error => error.Contains(password, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SslFiles_MustExist() => Assert.Equal(
+        [
+            "SSL_KEY_STORE_FILE_PATH (/nonexistent/server.jks) does not exist.",
+            "SSL_TRUST_STORE_FILE_PATH (/nonexistent/trust.jks) does not exist.",
+            "SSL_CLIENT_CERTIFICATE_PATH (/nonexistent/client.pfx) does not exist.",
+        ],
+        Load(
+                new Dictionary<string, string?>
+                {
+                    ["USE_CLIENT_SSL"] = "true",
+                    ["SSL_KEY_STORE_FILE_PATH"] = "/nonexistent/server.jks",
+                    ["SSL_TRUST_STORE_FILE_PATH"] = "/nonexistent/trust.jks",
+                    ["SSL_CLIENT_CERTIFICATE_PATH"] = "/nonexistent/client.pfx",
+                }
+            )
+            .Validate()
+    );
+
     [Fact]
     public void ClientSsl_WithoutClientAuth_NeedsNoClientCertificate()
     {
+        // only its existence is validated
+        var store = Path.Combine(AppContext.BaseDirectory, "config", "spring-config.xml");
         var settings = Load(
             new Dictionary<string, string?>
             {
                 ["USE_CLIENT_SSL"] = "true",
                 ["SSL_CLIENT_AUTH"] = "false",
-                ["SSL_KEY_STORE_FILE_PATH"] = "/certs/server.p12",
-                ["SSL_TRUST_STORE_FILE_PATH"] = "/certs/trust.p12",
+                ["SSL_KEY_STORE_FILE_PATH"] = store,
+                ["SSL_TRUST_STORE_FILE_PATH"] = store,
                 ["SSL_KEY_STORE_TYPE"] = "PKCS12",
             }
         );

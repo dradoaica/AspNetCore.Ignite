@@ -50,12 +50,25 @@ public sealed class ServerCommandLineTests
                 ["SPI_PORT"] = "47600",
                 ["CONFIG_FILE"] = "config/persistent-config.xml",
                 ["DEFAULT_CONSISTENT_ID"] = "node-1",
-                ["PERSISTENCE_ENABLED"] = "true",
+                ["PERSISTENCE_ENABLED"] = "True",
                 ["CLUSTER_ENDPOINTS:0"] = "a:47500",
                 ["CLUSTER_ENDPOINTS:1"] = "b:47500",
             },
             overrides
         );
+    }
+
+    [Theory]
+    [InlineData("True", "-PersistenceEnabled")]
+    [InlineData("True", "-PersistenceEnabled", "true")]
+    // also when the environment sets PERSISTENCE_ENABLED=true
+    [InlineData("False", "-PersistenceEnabled", "false")]
+    public async Task PersistenceEnabled_OverridesItsSetting_AlsoWithFalse(string expected, params string[] args)
+    {
+        var (exitCode, overrides) = await InvokeAsync(args);
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(expected, Assert.Contains("PERSISTENCE_ENABLED", overrides!));
     }
 
     [Fact]

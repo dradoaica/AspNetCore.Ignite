@@ -20,7 +20,7 @@ namespace AspNetCore.IgniteServer;
 internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, ILogger logger)
 {
     internal const string DefaultUserName = "ignite";
-    private const string DefaultPassword = "ignite";
+    internal const string DefaultPassword = "ignite";
     private const int DefaultThinClientPort = 10800;
 
     // The node attribute with the port the thin client connector bound (Ignite's ClientListenerProcessor).

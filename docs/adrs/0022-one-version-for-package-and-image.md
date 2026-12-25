@@ -44,14 +44,24 @@ together, users match them by version, and a failed image push publishes no pack
 
 ### Confirmation
 
-`scripts/ci/test-release-tags.sh` in every build; the release dry run.
+In every build, `scripts/ci/test-release-tags.sh`, `scripts/ci/test-scripts.sh` (every workflow fails when a part of a
+pipe fails) and `scripts/ci/check-docs.sh` (the package's readme has no relative links); the release dry run.
 
 ## More Information
 
-Fixed within this decision (Tier 3): the `image` job of `.github/workflows/release.yml` wrote its build cache without
-`ignore-error=true`, which `.github/workflows/tests.yml` sets, so a cache that could not be written would have failed a
-release whose image was built (found by reading, not reproduced). Implemented in 2.19.0, authorized by the maintainer on
-2026-12-21 before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
+Fixed within this decision (Tier 3), implemented in 2.19.0, authorized by the maintainer before acceptance, which
+remains the maintainer's (the decision-record gate binds from `main` onward):
+
+* The `image` job of `.github/workflows/release.yml` wrote its build cache without `ignore-error=true`, which
+  `.github/workflows/tests.yml` sets, so a cache that could not be written would have failed a release whose image was
+  built (found by reading, not reproduced; 2026-12-21).
+* Floating tags could move backwards. The `version` job pipes the list of releases into `scripts/ci/release-tags.sh`,
+  and GitHub's default shell ignores a failure on the left side of a pipe: without the list, every release counts as the
+  highest. Shown with a failing `gh`: a release of 2.18.3 after 2.19.0 would have moved `latest` and `2` back to it, for
+  everyone who pulls them. Every workflow now sets `bash`, which GitHub runs with `pipefail`, so the job fails instead
+  (2026-12-25).
+* The package's readme was the repository's `README.md`, a page about the server whose links lead to files that are not
+  in the package. It is now `docs/client.md`, the documentation of the library, with absolute links only (2026-12-25).
 
 ## Sources
 
@@ -59,5 +69,9 @@ release whose image was built (found by reading, not reproduced). Implemented in
 - `src/Directory.Build.props`
 - `.github/workflows/release.yml`
 - `scripts/ci/release-tags.sh`
+- `scripts/ci/test-scripts.sh`
+- `scripts/ci/check-docs.sh`
+- `src/AspNetCore.Ignite/AspNetCore.Ignite.csproj` (package metadata)
+- `docs/client.md`
 - `docs/development.md` (Release)
 - ADR-0002

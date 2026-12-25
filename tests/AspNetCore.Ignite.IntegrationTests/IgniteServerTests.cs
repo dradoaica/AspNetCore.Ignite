@@ -215,6 +215,7 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
         var (stdout, _) = await refused.GetLogsAsync();
         Assert.Contains(ServerLog.PasswordNotApplied, stdout);
         Assert.DoesNotContain(ServerLog.Running, stdout);
+        Assert.DoesNotContain("second-password", stdout);
     }
 
     /// <summary>
@@ -257,6 +258,8 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
         var (stdout, _) = await secured.GetLogsAsync();
         Assert.Contains(ServerLog.UsersCreatedWithTheDefaultPassword, stdout);
         Assert.Contains("intruder", stdout);
+        // the ALTER USER statement, password included, stays out of the log
+        Assert.DoesNotContain("first-password", stdout);
     }
 
     [SkippableFact]

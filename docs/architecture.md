@@ -289,7 +289,7 @@ See [Development](development.md) for how to run them.
 | To change                                    | Look at                                                         |
 |----------------------------------------------|-----------------------------------------------------------------|
 | A setting (name, default, validation)        | `IgniteServerSettings*.cs`, then `docs/configuration.md`        |
-| How a setting configures the node            | `IgniteConfigurationFactory.cs`, or `config/spring-config*.xml` |
+| How a setting configures the node            | `IgniteConfigurationFactory.cs`, or `config/spring-config.xml`  |
 | Start, restart and stop                      | `IgniteServerRunner.cs`, `NodeRun.cs` (tests: `IgniteServerLifecycleTests`, `NodeRunTests`; spec: `ServerLifecycle.tla`) |
 | Cluster activation and the baseline          | `ClusterActivator.cs`                                           |
 | Host integration, exit codes                 | `IgniteServerHostedService.cs`, `ServerExit.cs`, `Program.cs`   |

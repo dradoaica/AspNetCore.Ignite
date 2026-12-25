@@ -74,6 +74,9 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
 * Bad, because clients must switch password with the rollout
 * Bad, because with a SQL query history (`SQL_QUERY_HISTORY_SIZE` above 0; none by default, ADR-0019) the `ALTER USER`
   statement stays readable in `SYS.SQL_QUERIES_HISTORY` until the node restarts
+* Bad, because Ignite writes a statement that it cannot parse to its log, password included. The only password found to
+  cause that, one with an emoji, is refused before the node starts (`IgniteServerSettings.Validate`); to recheck on an
+  Ignite upgrade
 * Bad, because the lifecycle has a failure after activation, which `IgniteServerRunner`, its tests and the TLA+ spec
   (`RunThrowsOnlyOnFailure`) must cover, as `CONTRIBUTING.md` requires for lifecycle changes
 * Bad, because on a new cluster the default password is valid from the activation until the first node has run
@@ -90,13 +93,14 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
 ### Confirmation
 
 `IgniteUserPasswordManagerTests` (among them `PasswordClient_ConnectsToTheLocalNodeOnly` and
-`OtherUsers_AreTheUsersButIgnite_FromTheirMetastorageKeys`); the lifecycle unit test
+`OtherUsers_AreTheUsersButIgnite_FromTheirMetastorageKeys`);
+`IgniteServerSettingsTests.PasswordWithAnEmoji_IsRefused_WithoutRepeatingIt`; the lifecycle unit test
 `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`; the integration tests
 `DefaultUserPassword_IsChangedOnStartup`, `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` (which counts
 the clients of both nodes: none from the other one), `PasswordRotation_ReplacesThePreviousPassword`,
 `PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` (a wrong `IGNITE_USER_PREVIOUS_PASSWORD`: exit code 1) and
-`UsersCreatedWithTheDefaultPassword_AreReported_WhenItIsChanged`; the TLA+ spec, whose `Configure` action fails the run
-(all four configurations hold).
+`UsersCreatedWithTheDefaultPassword_AreReported_WhenItIsChanged` (the last two also check that the password is not in
+the log); the TLA+ spec, whose `Configure` action fails the run (all four configurations hold).
 
 ## More Information
 
@@ -126,15 +130,25 @@ NetworkPolicy that admits only the applications there), its start took 61 s long
 with two. A client without discovery now sends no heartbeats: no session reached the other node, and with the ports
 closed, applying the password took 0.13 s.
 
+Fixed within this decision (Tier 3): a password with an emoji was written to the log. Ignite.NET adds NUL characters to
+a text with one, so Ignite cannot parse the `ALTER USER` statement. Shown on a node of the image (2026-12-25): a warning
+of Ignite and the error with which the server stopped both quoted the statement, password included, and again at every
+restart of the container. `IgniteServerSettings.Validate` now refuses such a password before the node starts, without
+repeating it. On the same image, passwords with quotes, backslashes, comment characters, line breaks, accents or 5,000
+characters were applied, and an `ALTER USER` that failed for another reason (an unknown user, a user without the right,
+an inactive cluster) was not quoted.
+
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the stop on failure on 2026-11-30 (independent of the Apache Ignite
-version), the documentation and the detection on 2026-12-05 and 2026-12-06, the client without heartbeats on 2026-12-24.
+version), the documentation and the detection on 2026-12-05 and 2026-12-06, the client without heartbeats on 2026-12-24,
+the refusal of a password with an emoji on 2026-12-25.
 
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D10; Risks, 11)
 - `docs/initial-product-specs/product-intent.md` (section 8)
 - `src/AspNetCore.IgniteServer/IgniteUserPasswordManager.cs`
+- `src/AspNetCore.IgniteServer/IgniteServerSettings.cs`
 - `src/AspNetCore.IgniteServer/ClusterActivator.cs`
 - `docs/configuration.md` (Authentication)
 - `docs/architecture.md` (Cluster maintenance on the node)

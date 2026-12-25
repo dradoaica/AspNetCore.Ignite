@@ -46,22 +46,24 @@ anonymous clients by default is unsafe, and Ignite 2 cannot authenticate without
   server's segment size, `IgniteConfigurationFactory.CreateDefault`) and an archive of up to 1 GB. A node that runs out
   of disk halts (exit code `130`), and halts again at every start until there is space. A `-ConfigFile` can make the WAL
   smaller (Persistent Mode in `docs/configuration.md`)
-* Bad, because the default `ignite` user keeps its well-known password until `IGNITE_USER_PASSWORD` is set (warned,
-  `IgniteServerHostedService.LogSecurityWarnings`)
+* Bad, because the default `ignite` user keeps its well-known password until `IGNITE_USER_PASSWORD` sets another one
+  (warned, `IgniteServerHostedService.LogSecurityWarnings`)
 
 ### Confirmation
 
 `IgniteConfigurationFactoryTests.Authentication_EnablesPersistence`;
 `IgniteServerSettingsTests.Defaults_SecureAndObservable`;
-`IgniteServerHostedServiceTests.SecurityWarnings_FollowTheConfigurationFileToo`.
+`IgniteServerHostedServiceTests.SecurityWarnings_FollowTheConfigurationFileToo`;
+`IgniteServerHostedServiceTests.DefaultPassword_IsWarnedAbout_AlsoWhenItIsSet`.
 
 ## More Information
 
-Fixed within this decision (Tier 3): the warning about the default password looked at `ENABLE_AUTHENTICATION` only. With
-`ENABLE_AUTHENTICATION=false` and a `-ConfigFile` that sets `authenticationEnabled`, the cluster accepted the well-known
-password and nothing was logged. The warning now follows the configuration of the node. Implemented in 2.19.0,
-authorized by the maintainer on 2026-12-23 before acceptance, which remains the maintainer's (the decision-record gate
-binds from `main` onward).
+Fixed within this decision (Tier 3): the warning about the default password was missing in two cases in which the
+cluster accepted that password. With `ENABLE_AUTHENTICATION=false` and a `-ConfigFile` that sets
+`authenticationEnabled`, it looked at the setting only; it now follows the configuration of the node. With
+`IGNITE_USER_PASSWORD=ignite`, it took any value for a password of the operator's; it now compares the value with the
+default one. Implemented in 2.19.0, authorized by the maintainer on 2026-12-23 and 2026-12-25 before acceptance, which
+remains the maintainer's (the decision-record gate binds from `main` onward).
 
 Documented in 2.19.0 (Tier 4), as no document named them (measured on Ignite 2.18.0, 2026-12-24):
 

@@ -64,7 +64,8 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 `SslFileRestarterTests` (among them `OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay`,
 `BaselineNodesOnline_DoNotDelayTheRestart`, `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`,
 `NodeCatchingUp_DelaysTheRestart`, `SslFiles_WithoutAClientCertificate_AreTheStores`,
-`RestartThatThrows_FailsTheServer_InsteadOfTheProcess` and `RestartThatThrows_OnceRunTookTheRestart_IsARestart`),
+`SslFiles_OfAConfigurationFile_AreItsStores`, `RestartThatThrows_FailsTheServer_InsteadOfTheProcess` and
+`RestartThatThrows_OnceRunTookTheRestart_IsARestart`),
 `FileChangeWatcherTests` (including Kubernetes symlink swaps); the integration tests of `SslScenarioTests`.
 
 ## More Information
@@ -95,10 +96,14 @@ would have crashed the process from the watcher's timer thread (shown with a fak
 `IgniteServerRunner.Restart` now handles it as a stop that timed out: a run still in `Restarting` goes to `Stopping`, so
 the node is not started again, and the exception reaches `SslFileRestarter.OnFilesChanged`, which logs it and stops the
 server with exit code `1`; when `Run` has already started the node again, the restart counts as done. The TLA+ spec
-models stops that throw (`FailedRestartStartsNoNode`).
+models stops that throw (`FailedRestartStartsNoNode`). The stores that the `sslContextFactory` of a `-ConfigFile` names
+were not watched, without a word: `SslFileRestarter.GetSslFiles` read the settings only, so renewed certificates waited
+for the next restart. It now takes the node's stores from the configuration of the node; on a node of the image, a
+`touch` of such a key store then restarted the node (2026-12-25).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward): the wait on 2026-12-05, the fixes on 2026-12-21.
+decision-record gate binds from `main` onward): the wait on 2026-12-05, the fixes on 2026-12-21, and the stores of a
+`-ConfigFile` on 2026-12-25.
 
 Ignite 2.19 reloads SSL contexts without a restart (its 2.19.0 release notes, and SSL/TLS, Upgrading Certificates, in
 the documentation of its `ignite-2.19` branch; found on 2026-12-11). `control.sh --ssl reload` reloads the key and trust

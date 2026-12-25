@@ -48,7 +48,8 @@ publishes several charts together, while pairing keeps the server and chart rele
 
 The `chart` job of the Tests workflow and `scripts/ci/check-paired-versions.sh`; the `chart` job of the Release
 workflow skips a prerelease with a notice; `scripts/ci/test-scripts.sh` checks in every build which chart revision
-`scripts/ci/resolve-chart-ref.sh` picks.
+`scripts/ci/resolve-chart-ref.sh` picks, what `scripts/ci/bump-chart.sh` changes in the chart and when it leaves it
+alone, and which versions `scripts/ci/check-paired-versions.sh` refuses.
 
 ## More Information
 
@@ -62,6 +63,11 @@ release would have opened its pull request on the wrong branch. Only the exit co
 missing branch (2) now means `main`, and any other failure fails the job, also in the Release workflow, where `echo`
 hid it. The branch also has to match as a whole: `2.19.0` matched a chart branch `release/2.19.0`. Implemented in
 2.19.0, authorized by the maintainer on 2026-12-24 before acceptance.
+
+Tested since 2026-12-25 (Tier 3, authorized by the maintainer before acceptance): `scripts/ci/bump-chart.sh` had no
+test, although it runs only at a release, where a mistake goes into a pull request on the chart repository, and neither
+had `scripts/ci/check-paired-versions.sh`, whose mistake would let a release branch pair with a chart of another
+version. Their cases showed no defect.
 
 ## Sources
 

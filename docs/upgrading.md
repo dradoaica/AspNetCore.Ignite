@@ -20,7 +20,8 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
   ready with the cluster's current, possibly default, password.
 * The server keeps no SQL query history by default (`SQL_QUERY_HISTORY_SIZE=0`), so that a new password does not stay
   readable there; set it (e.g., to `1000`, Ignite's default) to read `SYS.SQL_QUERIES_HISTORY`.
-* A missing `CONFIG_FILE` (`-ConfigFile`) is reported with the other invalid settings (exit code `1`).
+* A missing `CONFIG_FILE` (`-ConfigFile`) or SSL file is reported with the other invalid settings (exit code `1`), and
+  so is an `IGNITE_USER_PASSWORD` with an emoji, which cannot be applied.
 
 ### Settings and behavior
 
@@ -36,7 +37,7 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
   the departed nodes are dropped from the baseline (in-memory); the reset used to fail while their nodes were away. The
   partitions that were already lost when the cluster was activated are reset too: they used to stay lost.
 * SSL restarts are graceful and jittered; the process exits with `1` on failures and with `2` when the node did not
-  stop gracefully (it always exited with `0`).
+  stop gracefully (it always exited with `0`). The stores that a `-ConfigFile` names are now watched too.
 * An SSL restart also waits, up to 10 minutes, while a node of the baseline is offline and other server nodes are
   online, or while the node is still catching up after its start, so that nodes renewed together do not restart on top
   of each other; the cluster's last server node does not wait.

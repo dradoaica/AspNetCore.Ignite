@@ -198,6 +198,26 @@ public sealed class IgniteServerHostedServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("ignite", true)]
+    [InlineData("secret", false)]
+    public void DefaultPassword_IsWarnedAbout_AlsoWhenItIsSet(string? password, bool expected)
+    {
+        var warnings = WarningsOf(
+            new IgniteServerSettings
+            {
+                IgniteUserPassword = password,
+            },
+            true
+        );
+
+        Assert.Equal(
+            expected,
+            warnings.Any(text => text.Contains("keeps its well-known password", StringComparison.Ordinal))
+        );
+    }
+
     [Fact]
     public void JavaPeerClassLoading_IsWarnedAbout()
     {

@@ -1,7 +1,10 @@
+using Apache.Ignite.Core;
+using Apache.Ignite.Core.Ssl;
 using AspNetCore.IgniteServer.Utils;
 using Serilog;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 
 namespace AspNetCore.IgniteServer;
@@ -73,7 +76,7 @@ internal sealed class SslFileRestarter : IDisposable
 
     public void Dispose() => watcher?.Dispose();
 
-    /// <summary>Watches the SSL files of the settings; null when there are none, or RESTART_ON_SSL_FILE_CHANGE is off.</summary>
+    /// <summary>Watches the SSL files of the node; null when there are none, or RESTART_ON_SSL_FILE_CHANGE is off.</summary>
     public static SslFileRestarter? Create(
         IgniteServerSettings settings,
         ILogger logger,
@@ -82,7 +85,7 @@ internal sealed class SslFileRestarter : IDisposable
         Action fail
     )
     {
-        var files = GetSslFiles(settings);
+        var files = GetSslFiles(settings, runner.Configuration);
         if (files.Count == 0)
         {
             return null;
@@ -99,22 +102,19 @@ internal sealed class SslFileRestarter : IDisposable
         return new SslFileRestarter(settings, logger, runner, files, isStopping, fail);
     }
 
-    internal static List<string> GetSslFiles(IgniteServerSettings settings)
+    /// <summary>The stores of the node (USE_SSL, or a -ConfigFile), and with USE_CLIENT_SSL also the client certificate.</summary>
+    internal static List<string> GetSslFiles(IgniteServerSettings settings, IgniteConfiguration configuration)
     {
-        List<string> files = [];
-        if (settings.UseSsl || settings.UseClientSsl)
+        var nodeSsl = configuration.SslContextFactory as SslContextFactory;
+        List<string?> files = [nodeSsl?.KeyStoreFilePath, nodeSsl?.TrustStoreFilePath,];
+        if (settings.UseClientSsl)
         {
-            files.Add(settings.SslKeyStoreFilePath!);
-            files.Add(settings.SslTrustStoreFilePath!);
+            files.AddRange(
+                [settings.SslKeyStoreFilePath, settings.SslTrustStoreFilePath, settings.SslClientCertificatePath,]
+            );
         }
 
-        // optional without SSL_CLIENT_AUTH
-        if (settings.UseClientSsl && !string.IsNullOrWhiteSpace(settings.SslClientCertificatePath))
-        {
-            files.Add(settings.SslClientCertificatePath);
-        }
-
-        return files;
+        return [.. files.OfType<string>().Where(file => !string.IsNullOrWhiteSpace(file)).Distinct(),];
     }
 
     internal void OnFilesChanged()

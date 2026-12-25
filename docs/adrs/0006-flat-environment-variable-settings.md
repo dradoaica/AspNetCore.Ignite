@@ -59,8 +59,9 @@ into one clear exit code, and a list setting comes from one source only, so sour
 `DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; the settings tests (among them
 `IgniteServerSettingsTests.MetricsTimes_ThatIgniteRefuses_AreInvalid`,
 `IgniteServerSettingsTests.EmptyTextSetting_IsNotSet`, `IgniteServerSettingsTests.EmptyNumberOrSwitch_IsNotSet`,
-`IgniteServerSettingsTests.ValuesOfTheWrongType_AreListedWithTheOtherErrors` and
-`IgniteServerSettingsTests.Load_ClusterEndpoints_CommaSeparated`); the integration test
+`IgniteServerSettingsTests.ValuesOfTheWrongType_AreListedWithTheOtherErrors`,
+`IgniteServerSettingsTests.SslFiles_MustExist` and `IgniteServerSettingsTests.Load_ClusterEndpoints_CommaSeparated`);
+`ServerCommandLineTests` (among them `PersistenceEnabled_OverridesItsSetting_AlsoWithFalse`); the integration test
 `Metrics_ArePushedToAnOpenTelemetryCollector` (with an empty `OTEL_SERVICE_NAME`); new settings must be
 environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).
 
@@ -87,15 +88,23 @@ Fixed within this decision (Tier 3):
 * An empty `OTEL_SERVICE_NAME`, which the server reads outside `IgniteServerSettings`, ended the start with exit code
   `1` and a stack trace that did not name it, when `OTEL_EXPORTER_OTLP_ENDPOINT` was set. It now means the default name
   (`BuildWithManagement` in `src/AspNetCore.IgniteServer/Program.cs`).
+* `-PersistenceEnabled false` was accepted and ignored: with `PERSISTENCE_ENABLED=true` in the environment, which the
+  command line overrides, the node was persistent all the same. The option now passes its value on
+  (`ServerCommandLine.GetOverrides`).
+* A missing SSL file was found late: a store by the JVM, and the file of `SSL_CLIENT_CERTIFICATE_PATH` only once the
+  node had joined and activated its cluster, by an OpenSSL error that names neither the file nor the setting, again at
+  every restart (shown on a node of the image). `Validate` now lists the missing files, as it does for `CONFIG_FILE`.
 
 They were implemented in 2.19.0, authorized by the maintainer on 2026-12-21 (the metrics times), 2026-12-23 (the empty
-and mistyped settings) and 2026-12-24 (the lists and the service name) before acceptance, which remains the maintainer's
-(the decision-record gate binds from `main` onward).
+and mistyped settings), 2026-12-24 (the lists and the service name) and 2026-12-25 (`-PersistenceEnabled` and the SSL
+files) before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D6)
 - `src/AspNetCore.IgniteServer/Program.cs`
 - `src/AspNetCore.IgniteServer/IgniteServerSettings.cs`
-- `docs/configuration.md` (Settings)
+- `src/AspNetCore.IgniteServer/IgniteServerSettings.Ssl.cs`
+- `src/AspNetCore.IgniteServer/ServerCommandLine.cs`
+- `docs/configuration.md` (Usage; Settings)
 - `CONTRIBUTING.md` (Contribution Guidelines)

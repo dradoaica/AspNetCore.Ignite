@@ -12,7 +12,8 @@
         <PackageProjectUrl>https://github.com/dradoaica/AspNetCore.Ignite</PackageProjectUrl>
         <RepositoryUrl>https://github.com/dradoaica/AspNetCore.Ignite.git</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
-        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <!-- the library's own documentation: the README of the repository is about the server -->
+        <PackageReadmeFile>client.md</PackageReadmeFile>
         <!-- the public API comments, in the package for IntelliSense -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <!-- breaking changes of the version are in docs/upgrading.md -->
@@ -35,7 +36,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false"/>
+        <None Include="..\..\docs\client.md" Pack="true" PackagePath="\" Visible="false"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the documentation: every name in the "Where to change what" table of docs/architecture.md is a file or a
-# directory of the repository, and, with --diagrams, every Mermaid diagram in docs/ parses (that needs Node.js and
-# Google Chrome, as on GitHub's runners).
+# directory of the repository, docs/client.md (also the readme of the NuGet package) has no relative links, and, with
+# --diagrams, every Mermaid diagram in docs/ parses (that needs Node.js and Google Chrome, as on GitHub's runners).
 #   scripts/ci/check-docs.sh [--diagrams]
 set -euo pipefail
 
@@ -17,13 +17,24 @@ exists() {
 }
 
 # the backticked names of the table's second column
+names="$(sed -n '/^## Where to change what/,/^## [^W]/p' docs/architecture.md | grep '^|' | tail -n +3 \
+  | cut -d '|' -f 3 | grep -o '`[^`]*`' | tr -d '`' || true)"
+if [[ -z "$names" ]]; then
+  echo "::error file=docs/architecture.md::The table under 'Where to change what' was not found."
+  exit 1
+fi
 while IFS= read -r name; do
   if ! exists "$name"; then
     echo "::error file=docs/architecture.md::'${name}' (Where to change what) is not a file of the repository"
     failed=1
   fi
-done < <(sed -n '/^## Where to change what/,/^## [^W]/p' docs/architecture.md | grep '^|' | tail -n +3 \
-  | cut -d '|' -f 3 | grep -o '`[^`]*`' | tr -d '`')
+done <<< "$names"
+
+# the readme of the package: outside the repository, a relative link has no target
+if grep -o -E '\]\([^)#][^)]*' docs/client.md | grep -v '^](https://'; then
+  echo "::error file=docs/client.md::A relative link (above): the file is also the readme of the NuGet package."
+  failed=1
+fi
 
 if [[ "${1:-}" == --diagrams ]]; then
   out="$(mktemp -d)"

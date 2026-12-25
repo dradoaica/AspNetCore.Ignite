@@ -54,15 +54,15 @@ run other code with the release secrets, and updates arrive as reviewable pull r
 ### Confirmation
 
 The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`; the governance check of the `docs` job, which also
-runs the cases of `scripts/ci/check-coverage.sh` (`scripts/ci/test-scripts.sh`).
+runs the cases of `scripts/ci/check-coverage.sh` and `scripts/ci/check-docs.sh` (`scripts/ci/test-scripts.sh`).
 
 ## More Information
 
 The governance check in CI was added in 2.19.0, authorized by the maintainer on 2026-11-30 before acceptance, which
 remains the maintainer's (the decision-record gate binds from `main` onward).
 
-Fixed within this decision (Tier 3), implemented in 2.19.0, authorized by the maintainer on 2026-12-24 before
-acceptance:
+Fixed within this decision (Tier 3), implemented in 2.19.0, authorized by the maintainer on 2026-12-24 (the first two)
+and 2026-12-25 before acceptance:
 
 * Two gates failed without a word. `scripts/check-vulnerable-packages.sh` kept the errors of `dotnet` to itself (e.g.,
   with the package source out of reach), and `scripts/ci/check-coverage.sh` never reached its message about a report
@@ -70,6 +70,10 @@ acceptance:
 * The Docker build copied the data of local nodes (`work/`) and the private keys that `scripts/ssl/ssl.ps1` generates
   into its build stage, and so into the build cache of the developer's machine. `.dockerignore` now excludes them; the
   image never had them.
+* Two gates passed without checking. The governance check skipped the comparison with the base when the base could not
+  be fetched, so a change to an approved record would have gone unnoticed; the step now fails (shown with a failing `git
+  fetch`). `scripts/ci/check-docs.sh` checked no name once the heading "Where to change what" of `docs/architecture.md`
+  was reworded; it now fails when it finds no table.
 
 ## Sources
 
@@ -82,6 +86,7 @@ acceptance:
 - `.dockerignore`
 - `scripts/check-vulnerable-packages.sh`
 - `scripts/ci/check-coverage.sh`
+- `scripts/ci/check-docs.sh`
 - `scripts/ci/test-scripts.sh`
 - `scripts/govern_check.py`
 - `.github/workflows/tests.yml` (docs job)

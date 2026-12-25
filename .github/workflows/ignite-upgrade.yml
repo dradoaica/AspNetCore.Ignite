@@ -12,6 +12,11 @@ on:
 permissions:
   contents: write # to push the updated hashes to the pull request branch
 
+# bash with pipefail: GitHub's default shell ignores a failure on the left side of a pipe
+defaults:
+  run:
+    shell: bash
+
 jobs:
   java-libs:
     # the author of the pull request (github.actor is whoever triggered this run, e.g., a re-run)

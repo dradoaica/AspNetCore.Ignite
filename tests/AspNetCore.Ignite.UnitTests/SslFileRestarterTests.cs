@@ -186,7 +186,7 @@ public sealed class SslFileRestarterTests : IDisposable
     [InlineData(true, true, 3)]
     public void SslFiles_AreTheStoresAndTheClientCertificate(bool useSsl, bool useClientSsl, int files) => Assert.Equal(
         files,
-        SslFileRestarter.GetSslFiles(
+        GetSslFiles(
                 new IgniteServerSettings
                 {
                     UseSsl = useSsl,
@@ -199,12 +199,42 @@ public sealed class SslFileRestarterTests : IDisposable
             .Count
     );
 
+    [Fact]
+    public void SslFiles_OfAConfigurationFile_AreItsStores()
+    {
+        var configFile = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(
+                configFile,
+                "<igniteConfiguration><sslContextFactory type=\"SslContextFactory\" " +
+                "keyStoreFilePath=\"/ssl/server.jks\" keyStorePassword=\"p\" " +
+                "trustStoreFilePath=\"/ssl/trust.jks\" trustStorePassword=\"p\" /></igniteConfiguration>"
+            );
+
+            // without USE_SSL: the settings name no files
+            Assert.Equal(
+                ["/ssl/server.jks", "/ssl/trust.jks",],
+                GetSslFiles(
+                    new IgniteServerSettings
+                    {
+                        ConfigFile = configFile,
+                    }
+                )
+            );
+        }
+        finally
+        {
+            File.Delete(configFile);
+        }
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     public void SslFiles_WithoutAClientCertificate_AreTheStores(string? clientCertificate) => Assert.Equal(
         ["/ssl/server.jks", "/ssl/trust.jks",],
-        SslFileRestarter.GetSslFiles(
+        GetSslFiles(
             new IgniteServerSettings
             {
                 UseClientSsl = true,
@@ -231,6 +261,12 @@ public sealed class SslFileRestarterTests : IDisposable
             () => false,
             () => { }
         )
+    );
+
+    /// <summary>The files that are watched for the node that these settings configure.</summary>
+    private static List<string> GetSslFiles(IgniteServerSettings settings) => SslFileRestarter.GetSslFiles(
+        settings,
+        IgniteConfigurationFactory.Create(settings, Logger.None, () => "127.0.0.1")
     );
 
     // no files: the tests call OnFilesChanged themselves

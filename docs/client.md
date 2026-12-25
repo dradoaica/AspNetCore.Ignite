@@ -1,5 +1,8 @@
 # Client library (`AspNetCore.Ignite`)
 
+`AspNetCore.Ignite` connects ASP.NET Core applications to an Apache Ignite 2 cluster as thin clients: dependency
+injection, options, logging, a health check, and connections with retries.
+
 The package targets .NET 10 (`net10.0`), like the server. Releases publish it to GitHub Packages, which needs a token
 to install even a public package (a classic personal access token with `read:packages`), and to nuget.org once the
 release workflow has its key (`NUGET_API_KEY`):
@@ -90,9 +93,10 @@ literals of the statement; other clients see the NUL characters.
 
 A thick client is a client node: `IgniteClientFactory.ConnectAsClient` with an `IgniteConfiguration` starts it, and a
 JVM, in the application's process. It joins the cluster through the discovery (47500) and communication (47100) ports,
-which the Helm chart's NetworkPolicy admits from the release's pods only (see [Kubernetes](kubernetes.md)). The servers
-refuse a node whose authentication or shutdown policy is not theirs. Ignite.NET has no property for the policy, so it
-comes from a Spring file:
+which the Helm chart's NetworkPolicy admits from the release's pods only (see
+[Kubernetes](https://github.com/dradoaica/AspNetCore.Ignite/blob/main/docs/kubernetes.md)). The servers refuse a node
+whose authentication or shutdown policy is not theirs. Ignite.NET has no property for the policy, so it comes from a
+Spring file:
 
 ```csharp
 using var ignite = IgniteClientFactory.ConnectAsClient(new IgniteConfiguration

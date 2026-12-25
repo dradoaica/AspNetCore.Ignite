@@ -169,11 +169,13 @@ internal sealed class IgniteServerHostedService : BackgroundService
     // From the configuration of the node, not the settings: a -ConfigFile may turn authentication or SSL on too.
     private void LogSecurityWarnings()
     {
-        if (runner.Configuration.AuthenticationEnabled && string.IsNullOrWhiteSpace(settings.IgniteUserPassword))
+        if (runner.Configuration.AuthenticationEnabled &&
+            (string.IsNullOrWhiteSpace(settings.IgniteUserPassword) ||
+             settings.IgniteUserPassword == IgniteUserPasswordManager.DefaultPassword))
         {
             logger.Warning(
-                "Authentication is enabled but IGNITE_USER_PASSWORD is not set: the default 'ignite' user keeps " +
-                "its well-known password."
+                "Authentication is enabled but IGNITE_USER_PASSWORD is not set, or is the default one: the default " +
+                "'ignite' user keeps its well-known password."
             );
         }
 

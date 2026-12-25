@@ -34,6 +34,11 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
+# bash with pipefail: GitHub's default shell ignores a failure on the left side of a pipe
+defaults:
+  run:
+    shell: bash
+
 permissions:
   contents: read
 
@@ -57,7 +62,7 @@ jobs:
         with:
           python-version: "3.13"
       # Approved records may change only their status fields (GOV-10): compared with the pull request's base, or with
-      # the commit before a push (none for a new branch).
+      # the commit before a push (none for a new branch). A base that cannot be fetched fails the step.
       - name: Governance Check
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -65,9 +70,11 @@ jobs:
         run: |
           base=""
           if [[ -n "$BASE_REF" ]]; then
-            git fetch --no-tags --depth=1 origin "$BASE_REF" && base=FETCH_HEAD
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            base=FETCH_HEAD
           elif [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]]; then
-            git fetch --no-tags --depth=1 origin "$BEFORE" && base=FETCH_HEAD
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+            base=FETCH_HEAD
           fi
           python3 -I scripts/govern_check.py ${base:+--base "$base"}
           python3 -I -m unittest discover -s scripts/tests

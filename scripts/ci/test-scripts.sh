@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The cases of scripts/ci/resolve-chart-ref.sh, whose wrong answer would test or release the wrong chart, of
-# scripts/ci/check-coverage.sh and of scripts/ssl/ssl.ps1 (without PowerShell, the latter only in CI).
+# The cases of scripts/ci/resolve-chart-ref.sh and bump-chart.sh, whose wrong answer would test or release the wrong
+# chart, of check-paired-versions.sh, check-coverage.sh and check-docs.sh, and of scripts/ssl/ssl.ps1 (without
+# PowerShell, the latter only in CI). It also checks that every workflow fails when a part of a pipe fails.
 #   scripts/ci/test-scripts.sh
 set -euo pipefail
 
@@ -36,6 +37,66 @@ check "main without such a branch"            main           0 "$resolve" "" rel
 check "a branch that only ends with the name" main           0 "$resolve" "" 2.19.0
 export HELM_CHARTS_REPOSITORY="$work/missing"
 check "an unreachable repository is an error" ""             128 "$resolve" "" release/2.19.0
+
+chart="$work/chart/Chart.yaml"
+mkdir "$work/chart"
+# write_chart <appVersion> <Ignite version>
+write_chart() {
+  printf '%s\n' "appVersion: \"$1\"" 'version: 2.19.4' 'annotations:' "  ignite.apache.org/version: \"$2\"" > "$chart"
+}
+
+bump="$scripts/bump-chart.sh"
+write_chart 2.19.0 2.19.0
+check "a patch release moves the chart" $'result=bumped\nnotes=' 0 "$bump" "$chart" 2.19.1 2.19.1
+check "with its version and the Ignite version" \
+  $'appVersion: "2.19.1"\nversion: 2.19.5\nannotations:\n  ignite.apache.org/version: "2.19.1"' 0 cat "$chart"
+check "a chart that has the release stays" "result=up-to-date" 0 "$bump" "$chart" 2.19.1 2.19.1
+check "but not with another Ignite version" "" 1 "$bump" "$chart" 2.19.1 2.18.0
+check "another minor version stays" "result=other-minor" 0 "$bump" "$chart" 2.20.0 2.20.0
+write_chart 2.19.0 2.18.0
+check "a move to another Ignite minor version is noted" "result=bumped
+notes= It moves from Ignite 2.18.0 to 2.19.0, whose nodes cannot form one cluster: upgrading a running release needs \
+a full stop." 0 "$bump" "$chart" 2.19.1 2.19.0
+
+paired="$scripts/check-paired-versions.sh"
+server="$(sed -n -E 's/.*<Version>(.*)<\/Version>.*/\1/p' "$scripts/../../src/Directory.Build.props")"
+write_chart "$server" 2.19.0
+check "the chart of a release branch has the server's version" \
+  "server $server, chart appVersion $server (helm-charts@release/$server)" 0 "$paired" "$work/chart" "release/$server"
+write_chart 0.0.1 2.19.0
+behind="server $server, chart appVersion 0.0.1"
+check "another version is an error" "$behind (helm-charts@release/$server)
+::error::helm-charts@release/$server has appVersion 0.0.1, but this branch builds $server." 1 \
+  "$paired" "$work/chart" "release/$server"
+check "but a notice on main" "$behind (helm-charts@main)
+::notice::The chart on main has appVersion 0.0.1, this branch builds $server." 0 "$paired" "$work/chart" main
+
+mkdir -p "$work/repo/docs" "$work/repo/scripts/ci"
+git init --quiet "$work/repo"
+cp "$scripts/check-docs.sh" "$work/repo/scripts/ci"
+# write_docs <heading> <name in the table> <link target in docs/client.md>
+write_docs() {
+  printf '%s\n' "## $1" '| To change | Look at |' '|---|---|' "| x | \`$2\` |" > "$work/repo/docs/architecture.md"
+  echo "[anchor](#thick-clients) [absolute](https://example.com) [other]($3)" > "$work/repo/docs/client.md"
+  git -C "$work/repo" add .
+}
+docs="$work/repo/scripts/ci/check-docs.sh"
+write_docs "Where to change what" check-docs.sh https://example.org
+check "docs whose names exist pass" "" 0 "$docs"
+write_docs "Where to change what" missing.cs https://example.org
+check "a name that is no file is an error" \
+  "::error file=docs/architecture.md::'missing.cs' (Where to change what) is not a file of the repository" 1 "$docs"
+write_docs "Where to look" missing.cs https://example.org
+check "a table that is not found is an error" \
+  "::error file=docs/architecture.md::The table under 'Where to change what' was not found." 1 "$docs"
+write_docs "Where to change what" check-docs.sh kubernetes.md
+check "a relative link in the package's readme is an error" "](kubernetes.md
+::error file=docs/client.md::A relative link (above): the file is also the readme of the NuGet package." 1 "$docs"
+
+# GitHub's default shell ignores a failure on the left side of a pipe: with the list of releases missing, the Release
+# workflow would move latest to a patch of an older line.
+default_shell() { grep -L -E '^ {4}shell: bash$' "$@" || true; }
+check "every workflow sets bash with pipefail" "" 0 default_shell "$scripts"/../../.github/workflows/*.yml
 
 coverage="$scripts/check-coverage.sh"
 echo '<coverage line-rate="0.8" version="1.9">' > "$work/report.xml"

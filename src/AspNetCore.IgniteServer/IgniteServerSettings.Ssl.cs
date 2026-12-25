@@ -56,15 +56,15 @@ internal sealed partial class IgniteServerSettings
     {
         if (UseSsl || UseClientSsl)
         {
-            RequireValue(errors, "SSL_KEY_STORE_FILE_PATH", SslKeyStoreFilePath);
-            RequireValue(errors, "SSL_TRUST_STORE_FILE_PATH", SslTrustStoreFilePath);
+            RequireSslFile(errors, "SSL_KEY_STORE_FILE_PATH", SslKeyStoreFilePath);
+            RequireSslFile(errors, "SSL_TRUST_STORE_FILE_PATH", SslTrustStoreFilePath);
         }
 
         // The server connects to itself as a thin client to change the password. With client authentication on,
         // that client needs a certificate too.
-        if (UseClientSsl && SslClientAuth)
+        if (UseClientSsl)
         {
-            RequireValue(errors, "SSL_CLIENT_CERTIFICATE_PATH", SslClientCertificatePath);
+            RequireSslFile(errors, "SSL_CLIENT_CERTIFICATE_PATH", SslClientCertificatePath, !SslClientAuth);
         }
 
         if (SslRestartMaxJitterInSeconds < 0)
@@ -73,11 +73,13 @@ internal sealed partial class IgniteServerSettings
         }
     }
 
-    private static void RequireValue(List<string> errors, string key, string? value)
+    private static void RequireSslFile(List<string> errors, string key, string? path, bool optional = false)
     {
-        if (string.IsNullOrWhiteSpace(value))
+        if (string.IsNullOrWhiteSpace(path) && !optional)
         {
             errors.Add($"{key} must be set when SSL is enabled.");
         }
+
+        RequireExistingFile(errors, key, path);
     }
 }

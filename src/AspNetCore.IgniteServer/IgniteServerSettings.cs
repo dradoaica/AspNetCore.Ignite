@@ -211,6 +211,7 @@ internal sealed partial class IgniteServerSettings
         List<string> errors = [.. bindingErrors,];
         RequireExistingFile(errors, "CONFIG_FILE", ConfigFile);
         ValidateCluster(errors);
+        ValidatePassword(errors);
         ValidateJvm(errors);
         ValidateStorage(errors);
         ValidateSsl(errors);
@@ -262,6 +263,21 @@ internal sealed partial class IgniteServerSettings
             errors.Add(
                 "SPI_PORT (-SpiPort) needs CLUSTER_ENDPOINTS or USE_TCP_DISCOVERY_STATIC_IP_FINDER=true: Kubernetes " +
                 "discovery uses the default discovery port."
+            );
+        }
+    }
+
+    /// <summary>
+    ///     Ignite.NET adds NUL characters to a text with a surrogate pair (e.g., an emoji). Ignite then refuses the ALTER
+    ///     USER statement and logs it, password included (docs/adrs/0010).
+    /// </summary>
+    private void ValidatePassword(List<string> errors)
+    {
+        if (IgniteUserPassword?.Any(char.IsSurrogate) == true)
+        {
+            errors.Add(
+                "IGNITE_USER_PASSWORD must not contain an emoji or another character beyond U+FFFF: Ignite.NET " +
+                "garbles it, so it could not be applied."
             );
         }
     }

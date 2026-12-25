@@ -39,12 +39,12 @@ public sealed class SslScenarioTests(IgniteClusterFixture fixture)
         }
 
         // the control utility connects with the node's key and trust stores (and credentials)
-        var (controlExitCode, controlStdout, controlStderr) = await ExecAsync(node, "control.sh", "--state");
-        Assert.True(controlExitCode == 0, controlStdout + controlStderr);
+        var state = await node.ExecAsync(["control.sh", "--state",]);
+        Assert.True(state.ExitCode == 0, state.Stdout + state.Stderr);
 
         // rotating a keystore restarts the node (after the 10 s debounce), which then serves clients again
-        var (exitCode, _, stderr) = await ExecAsync(node, "touch", $"{CertificatesDirectory}/server.jks");
-        Assert.True(exitCode == 0, stderr);
+        var touched = await node.ExecAsync(["touch", $"{CertificatesDirectory}/server.jks",]);
+        Assert.True(touched.ExitCode == 0, touched.Stderr);
         await TestContainerLogs.WaitForMessageAsync(node, ServerLog.SslFilesChanged, 1, TimeSpan.FromSeconds(60));
         await TestContainerLogs.WaitForMessageAsync(node, ServerLog.Running, 2, TimeSpan.FromSeconds(120));
         using (var igniteClient = Connect(endpoint, clientCertificate, true))
@@ -80,8 +80,8 @@ public sealed class SslScenarioTests(IgniteClusterFixture fixture)
                 .Put(1, 1);
         }
 
-        var (touched, _, stderr) = await ExecAsync(node, "touch", $"{CertificatesDirectory}/server.jks");
-        Assert.True(touched == 0, stderr);
+        var touched = await node.ExecAsync(["touch", $"{CertificatesDirectory}/server.jks",]);
+        Assert.True(touched.ExitCode == 0, touched.Stderr);
 
         await TestContainerLogs.WaitForMessageAsync(
             node,
@@ -147,8 +147,8 @@ public sealed class SslScenarioTests(IgniteClusterFixture fixture)
 
         // the other node is down: the first one is the cluster's last server node when its keystore is rotated
         await node2.StopAsync();
-        var (touched, _, stderr) = await ExecAsync(node1, "touch", $"{CertificatesDirectory}/server.jks");
-        Assert.True(touched == 0, stderr);
+        var touched = await node1.ExecAsync(["touch", $"{CertificatesDirectory}/server.jks",]);
+        Assert.True(touched.ExitCode == 0, touched.Stderr);
 
         await TestContainerLogs.WaitForMessageAsync(
             node1,
@@ -216,14 +216,5 @@ public sealed class SslScenarioTests(IgniteClusterFixture fixture)
         // only the given endpoint (see IgniteServerFixture.ClientConfiguration)
         configuration.EnableClusterDiscovery = false;
         return IgniteClientFactory.ConnectAsClient(configuration);
-    }
-
-    private static async Task<(long ExitCode, string Stdout, string Stderr)> ExecAsync(
-        IContainer node,
-        params string[] command
-    )
-    {
-        var result = await node.ExecAsync(command);
-        return (result.ExitCode ?? -1, result.Stdout, result.Stderr);
     }
 }
