@@ -22,8 +22,8 @@ internal sealed partial class IgniteServerSettings
     public string? WalArchivePath { get; set; }
 
     /// <summary>
-    ///     Page eviction of in-memory regions when full: Disabled, RandomLru or Random2Lru (the default); persistent
-    ///     regions write pages to disk instead.
+    ///     Page eviction of in-memory regions when full: Disabled, RandomLru or Random2Lru (the default); ignored with
+    ///     persistence, which writes pages to disk instead.
     /// </summary>
     [ConfigurationKeyName("PAGE_EVICTION_MODE")]
     public string? PageEvictionMode { get; set; }

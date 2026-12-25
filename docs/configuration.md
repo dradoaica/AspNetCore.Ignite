@@ -104,7 +104,7 @@ unless its description says otherwise.
   cluster as persistent (activation, baseline, lost partitions) when any data region is, also one that only a
   `-ConfigFile` makes persistent.
 - `PAGE_EVICTION_MODE` (default `Random2Lru`): Eviction of in-memory regions when full (`Disabled`, `RandomLru`,
-  `Random2Lru`); ignored with persistence.
+  `Random2Lru`); ignored with persistence (Ignite then warns "Page eviction mode will have no effect", as expected).
 - `ACTIVATION_MIN_SERVER_NODES` (default `1`): An inactive persistent cluster is activated only after this many server
   nodes joined (see [Persistent Mode](#persistent-mode)).
 - `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS` (default `300` / `30`): Seconds the baseline waits for a stable topology
@@ -185,7 +185,7 @@ unless its description says otherwise.
 - `OTEL_EXPORTER_OTLP_ENDPOINT` (default _(empty)_): With the management endpoints (`MANAGEMENT_ENABLED`), pushes the
   instruments of `/metrics` (meter `Ignite`, e.g., `node_ready`) to an OpenTelemetry collector too, as the other
   `OTEL_*` settings say (e.g., `OTEL_EXPORTER_OTLP_PROTOCOL`, or `OTEL_SERVICE_NAME`, by default
-  `aspnetcore-ignite-server`).
+  `aspnetcore-ignite-server`). Those for metrics only (`OTEL_EXPORTER_OTLP_METRICS_*`) have no effect.
 
 ### JVM, timeouts, thread pools and storage paths
 

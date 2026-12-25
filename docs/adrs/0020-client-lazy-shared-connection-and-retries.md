@@ -86,6 +86,9 @@ options are first read, naming the key, as an invalid server setting does.
 * Bad, because a client without cluster discovery sends no heartbeats either, through which Ignite.NET would discover
   the other nodes all the same: it notices a connection that was dropped in silence (e.g., by a load balancer) only at
   its next call, after the socket timeout at worst (`EnableClusterDiscovery` in `docs/client.md`)
+* Bad, because the one client lives as long as the application, and Ignite.NET looks its endpoints' host names up only
+  when it is created: once every address that it knows has changed, it stays disconnected until the application restarts
+  (`Endpoints` in `docs/client.md`)
 * Bad, because `GetOrCreateCacheClientAsync` asks the server on every call and holds the calling thread meanwhile: an
   application that calls it on every request, rather than keeping the cache it returns, waits longer for each read
 
@@ -135,6 +138,18 @@ now says that such a CA needs the setting to be `false`. `docs/client.md` also t
 that `GetOrCreateCacheClientAsync` returns, which it did not mention: on a node of the image, on the same machine,
 getting the cache again before every read took 698 instead of 398 µs with one caller, and 94 instead of 64 µs per read
 with 16 (2026-12-25).
+
+Also documented in 2.19.0 (Tier 4), in `docs/client.md`, both shown on 2026-12-25 (Ignite 2.18.0):
+
+* Host names of the endpoints. After a node's container was replaced and had another address, a client failed for the
+  180 s observed, although the name already led to the new address and a new client connected at once. When two nodes
+  were replaced one after the other, a client with cluster discovery stayed connected, and one without it did not come
+  back. Through an address that stayed, both were back in 2 s, so the page recommends one (in Kubernetes, the Service
+  with a cluster IP). The library does not create a new client by itself: the caches that applications keep belong to
+  the old one, and would fail all the same.
+* The jars of a thick client. An application that references only this package builds without them, and
+  `IgniteClientFactory.ConnectAsClient` fails with "Java class is not found". The package leaves them out on purpose, as
+  thin clients do not need them; the page now names the reference to `Apache.Ignite` that brings them.
 
 ## Sources
 

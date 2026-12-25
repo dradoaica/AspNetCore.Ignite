@@ -124,7 +124,8 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
 3. Upgrade with `persistence.storageVolume.claimName=persistence`, so that the existing data volumes are reused, and
    `persistence.walVolume.enabled=false`, so that their WAL stays in them (a node whose data volume is mounted without
    its WAL does not recover, even after a clean stop). Use `--reset-then-reuse-values`, not `--reuse-values`, which
-   keeps the old defaults and misses the new settings (the chart then fails with a message):
+   keeps the old defaults and misses the new settings (the chart then fails with a message). If your values set
+   `image.tag`, which this keeps too, clear it with `--set image.tag=`: the new chart would run the old image:
 
    ```
    helm upgrade <release> <chart> --reset-then-reuse-values \
@@ -180,6 +181,10 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
   (2.19.0-rc1). Data already stored, query parameters and columns with a scale (`DECIMAL(10, 2)`) keep their fractions.
   Declare the scale in new tables, and before the upgrade look for `DECIMAL` columns without one: where statements write
   fractions to them as literals, [keep H2 as the default engine](#keeping-h2-as-the-default-sql-engine).
+* **Calcite leaves out rows of tables without backups while a node is down**, without an error (2.19.0-rc1): with one of
+  two nodes stopped, `SELECT COUNT(*)` counted about half of the rows, and a row looked up by its key was missing. H2
+  fails such a query ("cache partition has been lost"). Create tables with backups (`WITH "backups=1"`; Ignite's default
+  is 0), or [keep H2 as the default engine](#keeping-h2-as-the-default-sql-engine).
 * SQL through the REST API (`cmd=qryfldexe`, with `REST_ENABLED`) fails on Calcite with a `ClassCastException`
   (2.19.0-rc1), **also for statements that were applied**, such as an `INSERT`: do not repeat them because of this error.
   Statements that run on H2 are answered as before.

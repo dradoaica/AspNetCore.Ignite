@@ -6,8 +6,9 @@
 # USE_CLIENT_SSL) unless --keystore is given. It runs in a JVM of its own (heap up to 256 MB): where the memory of the
 # node's container is tight, run it in another pod of this image.
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
-# an argument of a java argument file: quoted, with its backslashes and quotes escaped
-quote() { printf '"%s"\n' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+# an argument of a java argument file: quoted, with its backslashes, quotes and line breaks escaped (a password from a
+# file often ends with a line break, and the server takes it as it is); -z reads the lines as one
+quote() { printf '"%s"\n' "$(printf '%s' "$1" | sed -z 's/\\/\\\\/g; s/"/\\"/g; s/\n/\\n/g; s/\r/\\r/g')"; }
 
 # The node's credentials go in a java argument file (readable by this user only, removed afterward) rather than on the
 # command line, which any process can read (/proc/<pid>/cmdline). The file starts with the main class: java expands

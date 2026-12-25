@@ -1,4 +1,6 @@
 using AspNetCore.IgniteServer.Utils;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Xunit;
 
 namespace AspNetCore.Ignite.UnitTests;
@@ -36,6 +38,28 @@ public sealed class SslStoreTests
         finally
         {
             File.Delete(partial);
+        }
+    }
+
+    /// <summary>.NET refuses more than 200 certificates by default, Java does not (e.g., a trust store of public CAs).</summary>
+    [Fact]
+    public void ATrustStoreWithManyCertificates_Opens()
+    {
+        using var key = RSA.Create(2048);
+        CertificateRequest request = new("CN=ca", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1));
+        X509Certificate2Collection certificates = [.. Enumerable.Repeat(certificate, 201),];
+        var store = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(store, certificates.Export(X509ContentType.Pkcs12, Password)!);
+
+            Assert.True(SslStore.Opens(store, Password));
+            Assert.False(SslStore.Opens(store, "654321"));
+        }
+        finally
+        {
+            File.Delete(store);
         }
     }
 

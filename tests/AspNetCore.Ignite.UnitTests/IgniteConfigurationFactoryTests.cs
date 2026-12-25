@@ -539,8 +539,14 @@ public sealed class IgniteConfigurationFactoryTests
     [Theory]
     [InlineData(false, null, DataPageEvictionMode.Random2Lru)]
     [InlineData(false, "RANDOM_LRU", DataPageEvictionMode.RandomLru)]
-    [InlineData(true, "RANDOM_LRU", DataPageEvictionMode.Disabled)]
-    public void PageEviction_OnlyForInMemoryRegions(bool persistent, string? mode, DataPageEvictionMode expected)
+    // stored data cannot be read with Disabled: up to 2.18, the server wrote it with Random2Lru
+    [InlineData(true, null, DataPageEvictionMode.Random2Lru)]
+    [InlineData(true, "Disabled", DataPageEvictionMode.Random2Lru)]
+    public void PageEviction_PersistentRegionsKeepTheLayoutOfStoredData(
+        bool persistent,
+        string? mode,
+        DataPageEvictionMode expected
+    )
     {
         var configuration = IgniteConfigurationFactory.Create(
             new IgniteServerSettings

@@ -117,7 +117,10 @@ nodes of the image (Ignite 2.18.0, 2026-12-25) whose key stores were replaced wi
 restarted within seconds of each other, neither started again ("Failed to initialize key store"), and their containers
 restarted in a loop. `SslFileRestarter.OnFilesChanged` now opens the files with their passwords first
 (`SslStore.Opens`: JKS by its digest, PKCS12 with .NET). On the same two nodes, both then kept serving with an error in
-the log, and restarted once the store was repaired.
+the log, and restarted once the store was repaired. That check first refused a PKCS12 store with more than 200
+certificates, .NET's default limit, which Java does not have: a trust store that grew beyond it (e.g., one of public
+CAs) would have kept the nodes on their previous certificates. It now reads a store without .NET's limits
+(`SslStoreTests.ATrustStoreWithManyCertificates_Opens`).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the wait on 2026-12-05, the fixes on 2026-12-21, and the stores of a

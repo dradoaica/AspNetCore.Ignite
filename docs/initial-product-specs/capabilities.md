@@ -60,7 +60,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   each node (`docs/configuration.md:395-398`); memory sizing rules in `docs/configuration.md:400-425`.
 - **Decisions:** ADR-0009.
 - **Verified by:** unit `Authentication_EnablesPersistence`, `Memory_ConfiguresTheDefaultRegionAndTheJvm`,
-  `PageEviction_OnlyForInMemoryRegions`, `Persistent_WhenAnyDataRegionIsPersistent`; integration persistent scenarios
+  `PageEviction_PersistentRegionsKeepTheLayoutOfStoredData`, `Persistent_WhenAnyDataRegionIsPersistent`; integration persistent scenarios
   (`LostPersistentPartitions_…`, password rotation on the same data).
 
 ### C5. Authenticate clients and manage the ignite user's password
@@ -219,7 +219,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **What:** `GetOrCreateCacheClientAsync` (and the obsolete `GetOrCreateCacheClient`) and, for thick clients and
   server nodes, `CacheFactory.GetOrCreateCache`.
 - **Defaults and limits:** partitioned, 1 backup, SQL query entity, one cache group per value type (a type name over 227
-  bytes is shortened); names that do not work are refused (`docs/client.md:79-94`); platform caches only through thick
+  bytes is shortened); names that do not work are refused (`docs/client.md:83-98`); platform caches only through thick
   clients or server nodes; text with emoji comes back with NUL characters (Ignite.NET).
 - **Decisions:** ADR-0021, ADR-0002.
 - **Verified by:** unit `CacheFactoryTests`, `SystemExtensionsTests`; integration
@@ -256,7 +256,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   versions.
 - **Decisions:** ADR-0023, ADR-0024, ADR-0027.
 - **Verified by:** the `chart` job (two-node persistent cluster in kind) and the on-demand `chart-upgrade` job
-  (`.github/workflows/tests.yml:255-430`); `scripts/ci/test-scripts.sh` (which chart revision they test, and
+  (`.github/workflows/tests.yml:255-434`); `scripts/ci/test-scripts.sh` (which chart revision they test, and
   the version changes for the chart after a release).
 
 ### R3. Upgrade from 2.18.x

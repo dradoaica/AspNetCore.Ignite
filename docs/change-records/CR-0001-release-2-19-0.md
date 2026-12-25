@@ -43,7 +43,7 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 |-----------------------|------------------------------------------------------------------------------------------------------------|
 | Users / customers     | Breaking for every artifact: the server's defaults and settings, the library's API and target, the chart's values (`docs/upgrading.md`). Thick clients and nodes need Java 17 and Calcite's jars. |
 | Services / components | Jetty 11.0.24 → 12.1.15; Jackson 2.21.7 → 2.22.3 and slf4j 1.7.36 → 2.0.19; Spring 5.3 → 6.2; Calcite is the default SQL engine. Calcite's jars (Jackson and slf4j among them) come from the package, or from `JavaLibs.props` where it lacks them (2.19.0-rc0 lacked 15 of 21). |
-| Data / schema         | 2.19 reads 2.18 data; 2.18 reading 2.19 data is unverified, so treated as impossible. The chart reuses the data volumes. |
+| Data / schema         | 2.19 reads 2.18 data (tried with checkpointed data on 2.19.0-rc1; ADR-0009, More Information); 2.18 reading 2.19 data is unverified, so treated as impossible. The chart reuses the data volumes. |
 | Security              | Closes the JDBC gap. With SSL, Ignite also reloads the stores 7 days before expiry (ADR-0011). New Java modules are pinned on first download (ADR-0007). |
 | Operations            | Full cluster stop. The password applies cluster-wide from the first 2.19 node. `ALTER USER` runs on Calcite. In-memory eviction starts at 95%. |
 
@@ -67,8 +67,8 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 - [ ] The Tests workflow passes on the 2.19.0 image, with `upgrade-test` (chart 2.18.2 migrated with its data), and
       `scripts/test-chart.sh` passes on MicroK8s.
 - [ ] On the final Ignite 2.19.0, `INSERT` of `3.5` into a `DECIMAL` column without a scale and a `SELECT` over REST
-      (`cmd=qryfldexe`) have been tried again, and so have the statements of "SQL that Calcite refuses" in
-      `docs/upgrading.md`: where Calcite now answers correctly, the warnings there and in the `ignite` chart's README
+      (`cmd=qryfldexe`) have been tried again, and so have a `SELECT COUNT(*)` of a table without backups while a node is
+      down and the statements of "SQL that Calcite refuses" in `docs/upgrading.md`: where Calcite now answers correctly, the warnings there and in the `ignite` chart's README
       (from 2.19.0-rc1, 2026-12-25) are removed.
 - [ ] The rollback of part B has been rehearsed on a test cluster: migrated to 2.19, then restored to 2.18.
 

@@ -122,8 +122,8 @@ are documented today (Inferred – confirm which need a runbook):
 | Rotate certificates | `docs/configuration.md:322-359` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
 | Take, copy and restore snapshots | `docs/configuration.md:259-263` |
-| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:108-158` |
-| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:164-169` |
+| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:108-159` |
+| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:165-170` |
 | Size memory and volumes | `docs/configuration.md:400-425` (memory), `:392-398` (volumes), chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
@@ -149,7 +149,7 @@ Found in the code and docs (Inferred – confirm each is accepted):
   Resolved by Ignite 2.19, which moves REST to Jetty 12.1 (`docs/upgrading.md`, Moving to Apache Ignite 2.19.0).
 - The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:149-153`).
 - The obsolete blocking client members block for up to about 90 s while the cluster is unreachable, until their
-  removal in the next major version (`docs/client.md:63-67`).
+  removal in the next major version (`docs/client.md:67-71`).
 - In-memory clusters lose the data of departed nodes when lost partitions are reset (ADR-0014).
 - Defects of Ignite 2 that the docs work around (existing-system map, Risk 32): store passwords readable by SQL users
   (up to 2.18), nodes to restart after a manual deactivation and activation, and garbled emoji.

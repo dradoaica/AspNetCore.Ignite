@@ -223,7 +223,7 @@ The alert rules in `docs/kubernetes.md:89-129` depend on `ignite_cluster_lost_pa
 
 Ignite's `CommandHandler` in its own JVM (heap up to 256 MB), connecting to the node of its container with the node's
 user and password and, with `USE_CLIENT_SSL`, its stores, unless `--user` or `--keystore` are given; without
-`IGNITE_USER_PASSWORD`, it uses the default password (`control.sh:1-62`, `docs/configuration.md:243-263`).
+`IGNITE_USER_PASSWORD`, it uses the default password (`control.sh:1-63`, `docs/configuration.md:243-263`).
 
 ## 11. Client library (`AspNetCore.Ignite`)
 
@@ -252,7 +252,7 @@ Flat configuration keys: `ASPNETCORE_IGNITE_ENDPOINT` (comma-separated), `ASPNET
 value fails when the options are first read (`:89-96`). A bound section's `Endpoints` replace those of the flat key
 and may be a list or one comma-separated value (`IgniteExtensions.cs:47-79`).
 
-Behavior users rely on (`docs/client.md:23-77`):
+Behavior users rely on (`docs/client.md:23-81`):
 
 - Connection on first use, one shared attempt; retry waits 2, 4, 8, 16, then 30 seconds, by the library's own retry
   helpers (`IgniteManager.cs:183-302`).

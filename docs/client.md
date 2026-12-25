@@ -44,6 +44,10 @@ fails when the options are first read, with the setting named:
   The endpoints of a configuration section replace those of the setting rather than being added to them. In a section,
   they are a list or one comma-separated value (e.g., `Ignite__Endpoints` in the environment); the single value replaces
   a list, whichever source each comes from.
+  Ignite.NET looks host names up only once, when the client is created. If every address that the client knows changes
+  (e.g., the container of a single node was replaced, or all pods at once), it does not find the cluster again until
+  the application restarts. Name an address that stays: in Kubernetes, the Service with a cluster IP (the chart's
+  `<release>-aspnetcore-ignite-server`) rather than the headless one or the pods.
 - `UserName` / `Password` (setting `ASPNETCORE_IGNITE_USER_NAME` / `ASPNETCORE_IGNITE_PASSWORD`, default _(empty)_):
   Credentials.
 - `UseSsl` (setting `ASPNETCORE_IGNITE_USE_SSL`, default `false`): Enables SSL (the OS chooses the protocol, TLS 1.3
@@ -96,8 +100,12 @@ literals of the statement; other clients see the NUL characters.
 ## Thick clients
 
 A thick client is a client node: `IgniteClientFactory.ConnectAsClient` with an `IgniteConfiguration` starts it, and a
-JVM, in the application's process. It joins the cluster through the discovery (47500) and communication (47100) ports,
-which the Helm chart's NetworkPolicy admits from the release's pods only (see
+JVM, in the application's process. The machine needs Java (the servers run Java 17), and the project a reference of its
+own to the `Apache.Ignite` package, in the version that this package uses: only then does the build copy Ignite's jars
+beside the application. Without them, the start fails with "Java class is not found".
+
+The client joins the cluster through the discovery (47500) and communication (47100) ports, which the Helm chart's
+NetworkPolicy admits from the release's pods only (see
 [Kubernetes](https://github.com/dradoaica/AspNetCore.Ignite/blob/main/docs/kubernetes.md)). The servers refuse a node
 whose authentication or shutdown policy is not theirs. Ignite.NET has no property for the policy, so it comes from a
 Spring file:

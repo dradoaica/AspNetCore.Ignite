@@ -25,7 +25,12 @@ internal static class SslStore
                 return HasJksDigest(store, password ?? string.Empty);
             }
 
-            foreach (var certificate in X509CertificateLoader.LoadPkcs12Collection(store, password))
+            // Without .NET's limits (e.g., 200 certificates), which Java does not have: the store is the operator's own.
+            foreach (var certificate in X509CertificateLoader.LoadPkcs12Collection(
+                         store,
+                         password,
+                         loaderLimits: Pkcs12LoaderLimits.DangerousNoLimits
+                     ))
             {
                 certificate.Dispose();
             }

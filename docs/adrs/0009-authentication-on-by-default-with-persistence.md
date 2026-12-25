@@ -46,12 +46,17 @@ anonymous clients by default is unsafe, and Ignite 2 cannot authenticate without
   server's segment size, `IgniteConfigurationFactory.CreateDefault`) and an archive of up to 1 GB. A node that runs out
   of disk halts (exit code `130`), and halts again at every start until there is space. A `-ConfigFile` can make the WAL
   smaller (Persistent Mode in `docs/configuration.md`)
+* Bad, because the layout of the stored rows depends on the page eviction mode, although a persistent region evicts
+  nothing: every persistent node must keep `Random2Lru`, the mode of servers up to 2.18, and Ignite warns at every start
+  that it has no effect (`IgniteConfigurationFactory.ApplyStorage`)
 * Bad, because the default `ignite` user keeps its well-known password until `IGNITE_USER_PASSWORD` sets another one
   (warned, `IgniteServerHostedService.LogSecurityWarnings`)
 
 ### Confirmation
 
 `IgniteConfigurationFactoryTests.Authentication_EnablesPersistence`;
+`IgniteConfigurationFactoryTests.PageEviction_PersistentRegionsKeepTheLayoutOfStoredData`; the `chart-upgrade` job of
+the Tests workflow (`upgrade-test`), which reads data that a 2.18 node wrote to its data files;
 `IgniteServerSettingsTests.Defaults_SecureAndObservable`;
 `IgniteServerHostedServiceTests.SecurityWarnings_FollowTheConfigurationFileToo`;
 `IgniteServerHostedServiceTests.DefaultPassword_IsWarnedAbout_AlsoWhenItIsSet`.
@@ -64,6 +69,19 @@ cluster accepted that password. With `ENABLE_AUTHENTICATION=false` and a `-Confi
 `IGNITE_USER_PASSWORD=ignite`, it took any value for a password of the operator's; it now compares the value with the
 default one. Implemented in 2.19.0, authorized by the maintainer on 2026-12-23 and 2026-12-25 before acceptance, which
 remains the maintainer's (the decision-record gate binds from `main` onward).
+
+Fixed within this decision (Tier 1, as it decides how stored data is read): 2.19.0 was going to give persistent
+regions the page eviction mode `Disabled`, to avoid Ignite's warning. Servers up to 2.18 gave them `Random2Lru`, and
+with any mode but `Disabled`, Ignite stores the cache id in each row (`CacheGroupContext.storeCacheIdInDataPage`). The
+new server took these rows for corrupted: after the upgrade of a chart-deployed cluster of two nodes, one halted at
+the first query and at every start ("B+Tree is corrupted", exit code `130`), and a value read over REST was missing
+without an error (2.19.0-rc1, 2026-12-25). A volume on which it had halted lost a table's rows for the fixed server
+too. Persistent regions now always have `Random2Lru`, whatever `PAGE_EVICTION_MODE` says. The strongest argument
+against it is that it keeps a warning and 4 bytes per row forever for the sake of old data; but the mode of existing
+data cannot be seen in the settings, so a second mode would need a choice at every upgrade, and a wrong one loses
+data. The upgrade test did not find it, because it stopped the old node right after the write: the new server then
+read the value from the WAL. It now restarts the old node first. Implemented in 2.19.0, authorized by the maintainer
+on 2026-12-25 before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 Documented in 2.19.0 (Tier 4), as no document named them (measured on Ignite 2.18.0, 2026-12-24):
 
@@ -87,4 +105,5 @@ maintainer's review.
 - `src/AspNetCore.IgniteServer/IgniteServerSettings.cs`
 - `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs`
 - `docs/configuration.md` (Authentication and SSL; Persistent Mode; Examples)
+- `.github/workflows/tests.yml` (`chart-upgrade`)
 - `scripts/ignite-run-inmem.cmd`

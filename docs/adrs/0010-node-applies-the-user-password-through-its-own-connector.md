@@ -138,10 +138,16 @@ repeating it. On the same image, passwords with quotes, backslashes, comment cha
 characters were applied, and an `ALTER USER` that failed for another reason (an unknown user, a user without the right,
 an inactive cluster) was not quoted.
 
+Fixed within this decision (Tier 3): the control utility could not log in with a password that ends with a line break,
+as one from a file often does (e.g., a Kubernetes Secret made from a file). The server applies such a password as it is,
+and `src/AspNetCore.IgniteServer/control.sh` dropped the line break: "Wrong credentials" for every command, on a node
+that was ready (shown on a node of the image, 2026-12-25). The script now passes line breaks on, in the passwords of the
+SSL stores too. The password of the integration tests ends with one (`ControlUtility_ManagesTheNode`).
+
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the stop on failure on 2026-11-30 (independent of the Apache Ignite
 version), the documentation and the detection on 2026-12-05 and 2026-12-06, the client without heartbeats on 2026-12-24,
-the refusal of a password with an emoji on 2026-12-25.
+the refusal of a password with an emoji and the line breaks on 2026-12-25.
 
 ## Sources
 

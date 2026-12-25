@@ -90,8 +90,9 @@ public sealed class IgniteServerFixture : IgniteNodesFixture
     public const string UserName = "ignite";
     public const string DefaultPassword = "ignite";
 
-    // quotes and XML/SQL special characters, so the password change is tested end to end
-    public const string Password = "p'w&d\"<x>";
+    // quotes, XML/SQL special characters and a line break at the end, as a password from a file may have, so the password
+    // change is tested end to end
+    public const string Password = "p'w&d\"<x>\n";
 
     public const int ThinClientPort = 10800;
     public const int ManagementPort = 9464;

@@ -65,7 +65,7 @@ Paths in this section are under `src/AspNetCore.IgniteServer/` unless stated.
 | Management                              | `Management/*.cs`, `Program.cs:120-181`                 | Health checks and `System.Diagnostics.Metrics` instruments exported to Prometheus and optionally OTLP                          |
 | Logging bridge                          | `Utils/SerilogIgniteLogger.cs:13-57`                    | Ignite (Java and .NET) logs to Serilog, verbatim; Debug and Trace not forwarded (`:44-46`)                                     |
 | `IgniteNodeState`, `ServerExit`         | `IgniteNodeState.cs:7-27`, `ServerExit.cs:9-29`         | What health/metrics read; first-cause-wins exit code                                                                            |
-| Control utility wrapper                 | `control.sh:1-62`                                       | Runs Ignite's `CommandHandler` in its own JVM with the node's credentials from an argument file                                 |
+| Control utility wrapper                 | `control.sh:1-63`                                       | Runs Ignite's `CommandHandler` in its own JVM with the node's credentials from an argument file                                 |
 | Client library                          | `src/AspNetCore.Ignite`                                 | NuGet package `AspNetCore.Ignite`, `net10.0` (`AspNetCore.Ignite.csproj:4-5`)                                                   |
 | JVM / Ignite node                       | in-process                                              | Ignite jars from the `Apache.Ignite` package plus Maven modules in `/app/libs` (`JavaLibs.props:3-9`)                           |
 | Helm chart (other repository)           | `charts/aspnetcore-ignite-server/templates/`            | StatefulSet, two Services, Role, Secrets, ConfigMap, optional NetworkPolicy, PDB, HPA, Ingress, `helm test` pod                 |
@@ -125,10 +125,10 @@ The server reuses the library's `IgniteClientFactory`, `CacheFactory` and `Ignit
 `-OffHeap`, `-OnHeap`, `-PersistenceEnabled` (or with `false`), `-SpiPort`, `-Help`; case-sensitive; invalid arguments
 exit 1 (`tests/AspNetCore.Ignite.UnitTests/ServerCommandLineTests.cs:84-92`).
 
-**Control utility** (`control.sh:1-62`, `docs/configuration.md:243-263`): Ignite's `CommandHandler` in a separate JVM
+**Control utility** (`control.sh:1-63`, `docs/configuration.md:243-263`): Ignite's `CommandHandler` in a separate JVM
 (heap up to 256 MB). It passes the node's credentials and, with `USE_CLIENT_SSL`, its stores through a temporary
-argument file rather than the command line (`control.sh:12-54`); without `IGNITE_USER_PASSWORD` it uses the default
-password (`control.sh:46-48`). Snapshots go to `/app/work/snapshots` (`docs/configuration.md:259-263`).
+argument file rather than the command line (`control.sh:13-55`); without `IGNITE_USER_PASSWORD` it uses the default
+password (`control.sh:47-49`). Snapshots go to `/app/work/snapshots` (`docs/configuration.md:259-263`).
 
 **Configuration contract** (`Program.cs:43-49`): `appsettings.json` < `serilog.config.json` < environment < command
 line. `appsettings.json` is `{}` (`src/AspNetCore.IgniteServer/appsettings.json:1`); defaults live in code. List
@@ -166,7 +166,7 @@ handler halts the JVM, and so the process, after a critical failure (e.g., a ful
 inserts the thin client connector (`IgniteServerSettings.cs:22-44`, `:328-330`); sample `-ConfigFile`s
 `config/default-config.xml` (empty) and `config/persistent-config.xml` (persistence on); `config/jvm-add-opens.args`
 (Java 17 `--add-opens`, read by the server and `control.sh`, `IgniteConfigurationFactory.cs:331-334`,
-`control.sh:57-59`); `serilog.config.json` (level Information, Microsoft at Warning, its health checks at Fatal, so that
+`control.sh:58-60`); `serilog.config.json` (level Information, Microsoft at Warning, its health checks at Fatal, so that
 unhealthy probes are not logged, machine and thread enrichers,
 `src/AspNetCore.IgniteServer/serilog.config.json:1-26`).
 
@@ -176,7 +176,7 @@ joined/left/failed/segmented, rebalance started/stopped, partition data lost, ca
 so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostPartitionsListener` and
 `DiscoveryEventListener` (registered after activation, `IgniteServerRunner.cs:412-429`). No external message bus.
 
-**Client library public API** (`docs/client.md:16-77`):
+**Client library public API** (`docs/client.md:16-81`):
 
 - `IIgniteManager` (`src/AspNetCore.Ignite/Abstractions/IIgniteManager.cs:10-63`): `GetClientAsync`,
   `GetOrCreateCacheClientAsync`, `DestroyCacheAsync`; obsolete and blocking, to be removed in the next major version:
@@ -193,7 +193,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   (`Utils/SystemExtensions.cs:7-20`).
 - `IgniteClientFactory.ConnectAsClient(IgniteConfiguration)` starts a **thick client node** (a JVM) in the calling
   process (`IgniteClientFactory.cs:102-108`); the servers admit it only with their authentication and shutdown policy
-  (`docs/client.md:96-127`).
+  (`docs/client.md:100-135`).
 - `CacheFactory` (`CacheFactory.cs:21`): connection members are `[Obsolete]` and forward to `IgniteClientFactory`
   (`:24-85`), to be removed in the next major version (`docs/upgrading.md:104-106`,
   `tests/AspNetCore.Ignite.UnitTests/IgniteClientFactoryTests.cs:13-18`); `GetOrCreateCache` (thick, with platform
@@ -211,8 +211,9 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   needs it, because Ignite stores its users on disk"; it is only ever turned on, never off
   (`IgniteConfigurationFactory.cs:396-401`). So the default image is persistent. The cluster counts as persistent
   (activation, baseline timeout, lost partitions) when any data region is, also one that only a `-ConfigFile` makes
-  persistent (`IgniteConfigurationFactory.cs:422-429`, `IgniteServerRunner.cs:94`). Persistent regions have page
-  eviction disabled; in-memory regions default to `Random2Lru` (`IgniteConfigurationFactory.cs:403-408`). The chart
+  persistent (`IgniteConfigurationFactory.cs:422-429`, `IgniteServerRunner.cs:94`). Persistent regions evict
+  nothing but always have `Random2Lru`, the layout of data stored up to 2.18; in-memory regions default to it
+  (`IgniteConfigurationFactory.cs:403-408`). The chart
   warns that authentication without chart persistence keeps the data in an `emptyDir` (`templates/NOTES.txt:21-24`).
 - **Default data region** "default", max size `DEFAULT_OFF_HEAP_MEMORY` (2048 MB)
   (`IgniteConfigurationFactory.cs:390-395`, `:506-516`, `IgniteServerSettings.Jvm.cs:13-14`); JVM heap fixed at
@@ -226,7 +227,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   types in another group than existing ones (`docs/upgrading.md:98-100`). Names that do not work (an emoji, or too long
   for a directory of the servers) are refused (`CacheFactory.cs:175-191`); names in a group that the servers cannot save
   (a `/`, or more than 237 bytes) are not: such a cache is missing after a full restart until an application creates it
-  again (`docs/client.md:79-94`). Inferred: group and backups of an existing cache cannot change after creation, so
+  again (`docs/client.md:83-98`). Inferred: group and backups of an existing cache cannot change after creation, so
   these defaults are durable.
 - **SQL schemas** created on start from `SQL_SCHEMAS` (`IgniteConfigurationFactory.cs:96-99`). No application schema
   or migration exists in this repository.
@@ -244,8 +245,8 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   is an `emptyDir` (`templates/stateful-set.yaml:227-230`).
 - **Upgrade data compatibility**: the `chart-upgrade` job writes data through REST on chart 2.18.2 (image 2.18.0),
   recreates the StatefulSet with the old claim name and no WAL volume, and reads the data back
-  (`.github/workflows/tests.yml:322-430`); on demand only (`:23-26`). The documented steps are
-  `docs/upgrading.md:108-158`.
+  (`.github/workflows/tests.yml:322-434`); on demand only (`:23-26`). The documented steps are
+  `docs/upgrading.md:108-159`.
 
 ## Dependencies and runtimes
 
@@ -317,7 +318,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   a CRITICAL fails, `tests.yml:92-145`), `image-arm64` (native build and smoke test, `tests.yml:147-184`), `tests` (unit
   with coverage, a coverage gate, dependency scan, integration, `tests.yml:186-253`), `chart` (2-node persistent cluster
   in kind, paired versions, `helm test`, `tests.yml:255-317`, `scripts/test-chart.sh:1-53`), `chart-upgrade` (on demand,
-  `tests.yml:319-430`). Coverage is reported to the job summary, and the build fails below 78% of the lines of `src/`
+  `tests.yml:319-434`). Coverage is reported to the job summary, and the build fails below 78% of the lines of `src/`
   (`tests.yml:243-245`, `scripts/ci/check-coverage.sh:1-23`).
 - **Release workflow** (`.github/workflows/release.yml`): on a published GitHub release, reruns Tests
   (`release.yml:29-30`); validates the tag as a semver before it reaches jobs holding tokens (`release.yml:42-52`);
@@ -402,7 +403,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   first waits, at most 10 minutes, while a baseline node is offline and other server nodes are online, or while the node
   is still catching up (`SslFileRestarter.cs:27-31`, `:225-251`, `IgniteServerRunner.cs:212-262`); the cluster's last
   server node does not wait (`docs/configuration.md:334-338`). A file that no longer opens with its password is logged,
-  and the node keeps running (`Utils/SslStore.cs:18-41`). For in-memory clusters, Kubernetes-driven rolling
+  and the node keeps running (`Utils/SslStore.cs:18-46`). For in-memory clusters, Kubernetes-driven rolling
   restarts are recommended instead (`docs/configuration.md:346-350`).
 
 **Secrets handling**
@@ -418,7 +419,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   `IgniteServerHostedService.cs:18-22`, `:145-149`). The chart mounts an `emptyDir` at `/tmp`
   (`templates/stateful-set.yaml:202-203`, `:222-223`).
 - `control.sh` writes the node's passwords to a `mktemp` argument file and removes it afterward (also on INT, TERM and
-  HUP), so they do not appear in `/proc/<pid>/cmdline` (`control.sh:12-28`, `:60-62`).
+  HUP), so they do not appear in `/proc/<pid>/cmdline` (`control.sh:13-29`, `:61-63`).
 - An out-of-memory heap dump at `/tmp/heapdump.hprof`, as large as the heap, can contain passwords held by the JVM
   (`IgniteConfigurationFactory.cs:141-144`, `docs/configuration.md:421-425`); `SECURITY.md:78-80` says how to move it
   or turn it off.
@@ -484,11 +485,11 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
 2. **The chart defaults to an unpublished image**: `appVersion: "2.19.0"`, chart `2.19.4` (`Chart.yaml:2-6`), image
    tag defaulting to `appVersion` (`values.yaml:46-47`); until it is published, the image is built from this
    repository.
-3. **Moving to Ignite 2.19 is a full-cluster stop**: 2.19 nodes cannot join 2.18 ones (`docs/upgrading.md:164-169`);
+3. **Moving to Ignite 2.19 is a full-cluster stop**: 2.19 nodes cannot join 2.18 ones (`docs/upgrading.md:165-170`);
    the chart refuses a rolling upgrade across minors (`templates/stateful-set.yaml:13-32`).
 4. **Calcite becomes the default SQL engine in Ignite 2.19** and needs `ignite-calcite`
-   (`docs/upgrading.md:170-173`); `JavaLibs.props` has no Calcite module. The password change runs `ALTER USER` through
-   SQL (`docs/upgrading.md:186-187`), checked on Calcite with Ignite 2.18.0 only (2026-11-29).
+   (`docs/upgrading.md:171-174`); `JavaLibs.props` has no Calcite module. The password change runs `ALTER USER` through
+   SQL (`docs/upgrading.md:191-192`), checked on Calcite with Ignite 2.18.0 only (2026-11-29).
    Update 2026-12-11: the Apache.Ignite 2.19 package bundles `ignite-calcite` with its dependencies, and
    `scripts/update-java-libs.py` counts them as packaged from 2.19.0 on (ADR-0007).
    Update 2026-12-17: the 2.19.0-rc0 package shipped `ignite-calcite` without 15 of the 21 jars of Ignite's
@@ -497,7 +498,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
    on 2.19.0-rc0 passed the integration tests, `ALTER USER` on Calcite included.
    Update 2026-12-25: on 2.19.0-rc1, Calcite refuses SQL that only H2 knows (e.g., `MERGE INTO ... VALUES`), rounds
    fractions written to `DECIMAL` columns declared without a scale, and fails SQL over REST
-   (`docs/upgrading.md:174-185`); a `sqlConfiguration` in `SPRING_EXTRA_PROPERTIES_FILE` keeps H2.
+   (`docs/upgrading.md:175-190`); a `sqlConfiguration` in `SPRING_EXTRA_PROPERTIES_FILE` keeps H2.
 5. **Ignite.NET workaround**: `GetBaselineTopology` throws a Java NPE on a never-activated persistent node; the code
    catches it by message text (`ClusterActivator.cs:175-198`) and says to recheck on an Ignite upgrade.
 6. **Jetty 11 out of community support**; REST off for that reason (`docs/configuration.md:142-143`); Ignite 2.19 moves
@@ -523,7 +524,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
     context (`.dockerignore:16-18`).
 16. **Obsolete public API** still shipped until the next major (`CacheFactory.cs:24-85`, `docs/upgrading.md:104-106`).
 17. **Sync-over-async** in the client: the obsolete `GetOrCreateCacheClient` and `DestroyCache` block on the connection
-    task (`IgniteManager.cs:187`), up to about 90 s by default (`docs/client.md:63-67`), until their removal in the next
+    task (`IgniteManager.cs:187`), up to about 90 s by default (`docs/client.md:67-71`), until their removal in the next
     major version (ADR-0020).
 18. **Resolved: no more Polly**: the client library retries on its own (ADR-0020).
 19. **Metrics cost with many caches**: each snapshot (at most once per second) reads lost partitions of every cache,
@@ -564,7 +565,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
     (repository review of 2026-12-24; ADR-0021, ADR-0017, ADR-0023, ADR-0025, ADR-0019).
 32. **Defects of Ignite 2 that the docs only work around**: store passwords in `SYS.CONFIGURATION` (up to 2.18,
     ADR-0019), nodes that no longer slow down writers after the cluster was deactivated and activated by hand
-    (`docs/configuration.md:53-55`, ADR-0013), and text with emoji that Ignite.NET garbles (`docs/client.md:91-94`,
+    (`docs/configuration.md:53-55`, ADR-0013), and text with emoji that Ignite.NET garbles (`docs/client.md:95-98`,
     ADR-0002). The last two are in Ignite's 2.19 branch too.
 33. **Resolved: a password with an emoji written to the log**, **floating image tags that could move backwards when the
     releases could not be listed**, **stores of a `-ConfigFile` whose renewal went unnoticed**, a **default password set

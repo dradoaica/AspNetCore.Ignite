@@ -400,12 +400,12 @@ internal static class IgniteConfigurationFactory
             region.PersistenceEnabled = true;
         }
 
-        // An in-memory region evicts pages when it is full. A persistent region writes them to disk instead, and
-        // Ignite warns about an eviction mode there.
-        var inMemoryMode = settings.PageEvictionMode is { } mode
+        // A persistent region evicts nothing (Ignite warns about the mode), but always has the mode that servers up to
+        // 2.18 gave it: with any mode but Disabled, Ignite stores the cache id in each row on disk, and a node with the
+        // other layout takes the stored data for corrupted.
+        region.PageEvictionMode = !region.PersistenceEnabled && settings.PageEvictionMode is { } mode
             ? IgniteServerSettings.ParseValidEnum<DataPageEvictionMode>("PAGE_EVICTION_MODE", mode)
             : DataPageEvictionMode.Random2Lru;
-        region.PageEvictionMode = region.PersistenceEnabled ? DataPageEvictionMode.Disabled : inMemoryMode;
 
         var dataStorage = igniteConfiguration.DataStorageConfiguration;
         dataStorage.MetricsEnabled = settings.EnableOffHeapMetrics;

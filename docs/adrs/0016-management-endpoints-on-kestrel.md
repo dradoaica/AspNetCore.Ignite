@@ -77,6 +77,11 @@ on, but `/metrics` repeats their last values for 5 minutes, as it does those of 
 2026-12-24). `IgniteNodeMetricsTests.InactiveCluster_IsReportedWithoutItsCaches` reads the instruments, not the
 endpoint. The page now names the 5 minutes.
 
+Also corrected in 2.19.0 (Tier 4, documentation): the same page said that the other `OTEL_*` settings apply. Those for
+one signal do not: with only `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` set, nothing was pushed, and beside
+`OTEL_EXPORTER_OTLP_ENDPOINT` it was ignored (shown with a collector, 2026-12-25). The page now says so. The server
+pushes nothing but metrics, so the general settings cover every case.
+
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D16; Risks, 10)

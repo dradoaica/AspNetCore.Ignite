@@ -396,6 +396,10 @@ jobs:
           rest() { kubectl exec rest -- curl -sS -G "http://${FULLNAME}:8080/ignite" --data-urlencode ignite.login=ignite --data-urlencode ignite.password=ignite "$@"; }
           rest --data-urlencode cmd=getorcreate --data-urlencode cacheName=upgrade
           rest --data-urlencode cmd=put --data-urlencode cacheName=upgrade --data-urlencode key=k --data-urlencode val=survived | grep -q '"successStatus":0'
+          # a restarted node writes its data from the WAL to the data files (checkpoint): without it, the new server reads
+          # the value from the WAL, and passes even if it cannot read the data files
+          kubectl rollout restart statefulset "${FULLNAME}-cluster"
+          kubectl rollout status statefulset "${FULLNAME}-cluster" --timeout=300s
 
       # the documented steps: stop the cluster cleanly (checkpoint), remove the StatefulSet (its spec cannot change), and
       # upgrade with the old volume claim name, so the data volume is reused with the WAL in it
