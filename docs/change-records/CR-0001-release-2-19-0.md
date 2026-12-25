@@ -49,27 +49,26 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 
 ## Preconditions
 
-- [ ] Ignite 2.19.0 is on Maven Central and NuGet (on 2026-12-17 both still ended at 2.18.0, with 2.19.0-rc0 under
-      vote).
+- [ ] Ignite 2.19.0 is on Maven Central and NuGet (on 2026-12-25 both still ended at 2.18.0 for Ignite 2;
+      2.19.0-rc1 was withdrawn that day, and a new candidate announced for the following week).
 - [ ] The maintainer has decided which records in `depends-on` (all `Proposed`) must be `Accepted` on `main` first.
 - [ ] After the bump, `JavaLibs.props` lists the four Ignite modules (2.19.0), `jetty-http`, `-io`, `-server`, `-util`,
       `-xml`, `-session`, `-security` and `jetty-ee11-servlet` (12.1.15) and `jakarta.servlet-api` (6.1.0), as derived
-      from the `ignite-2.19` and Jetty POMs on 2026-12-11, plus the jars of `libs/ignite-calcite` that the package
-      lacks (15 in 2.19.0-rc0, Jackson 2.22.3 and `slf4j-api` 2.0.19 among them: 28 entries, derived on 2026-12-17 from
-      its staging POMs and package). A hash change without a version change is investigated.
+      from 2.19.0-rc1 on 2026-12-22 (13 entries), plus any jar of `libs/ignite-calcite` that the package lacks (none in
+      2.19.0-rc1, 15 in 2.19.0-rc0). A hash change without a version change is investigated.
 - [ ] The published `libs/` holds every jar of `libs/ignite-calcite` in Ignite's binary release (from the package, or
       added by `scripts/update-java-libs.py`) and one version of each jar; the solution builds without new warnings.
       If the package lacks some of them, as 2.19.0-rc0 did (it shipped 6 of 21, and no node could start), the Java 17
       item of "Moving to Apache Ignite 2.19.0" in `docs/upgrading.md` names them for applications that start nodes.
 - [ ] The chart's release branch records `ignite.apache.org/version: "2.19.0"` (the Release workflow fails otherwise)
       and is on dradoaica/helm-charts, so that the Tests and Release workflows test it rather than the chart of `main`
-      (on 2026-12-17 it was a local branch, recording 2.18.0).
+      (on 2026-12-25 it was there, still recording 2.18.0).
 - [ ] The Tests workflow passes on the 2.19.0 image, with `upgrade-test` (chart 2.18.2 migrated with its data), and
       `scripts/test-chart.sh` passes on MicroK8s.
 - [ ] On the final Ignite 2.19.0, `INSERT` of `3.5` into a `DECIMAL` column without a scale and a `SELECT` over REST
-      (`cmd=qryfldexe`) have been tried again, and so have a `SELECT COUNT(*)` of a table without backups while a node is
-      down and the statements of "SQL that Calcite refuses" in `docs/upgrading.md`: where Calcite now answers correctly, the warnings there and in the `ignite` chart's README
-      (from 2.19.0-rc1, 2026-12-25) are removed.
+      (`cmd=qryfldexe`) have been tried again, and so have a `SELECT COUNT(*)` of a table without backups while a node
+      is down and the statements of "SQL that Calcite refuses" in `docs/upgrading.md`: where Calcite now answers
+      correctly, the warnings there and in the `ignite` chart's README (from 2.19.0-rc1, 2026-12-25) are removed.
 - [ ] The rollback of part B has been rehearsed on a test cluster: migrated to 2.19, then restored to 2.18.
 
 ## Implementation plan
@@ -136,5 +135,5 @@ backup are lost.
 - `docs/upgrading.md`, `docs/development.md` (Release), `.github/workflows/release.yml`, `.github/workflows/tests.yml`,
   `scripts/update-java-libs.py`.
 - Apache Ignite's [2.19.0 release notes](https://github.com/apache/ignite/blob/ignite-2.19/RELEASE_NOTES.txt), its
-  [2.19.0-rc0](https://dist.apache.org/repos/dist/dev/ignite/2.19.0-rc0/) and the
-  [vote](https://lists.apache.org/thread/7bgmofwb8copzlfqh8xohm78xo4jdsdn) on it.
+  [2.19.0-rc1](https://github.com/apache/ignite/releases/tag/2.19.0-rc1), and the vote on it on
+  [dev@ignite.apache.org](https://lists.apache.org/list.html?dev@ignite.apache.org) (2026-12-22 to 2026-12-25).
