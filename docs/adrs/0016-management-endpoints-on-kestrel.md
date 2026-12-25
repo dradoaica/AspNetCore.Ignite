@@ -68,19 +68,13 @@ the port exposes and how to narrow it.
 
 ## More Information
 
-The documentation of the exposure was added in 2.19.0, authorized by the maintainer on 2026-11-30 before acceptance,
+The documentation of the exposure was added in 2.19.0 on 2026-11-30, authorized by the maintainer before acceptance,
 which remains the maintainer's (the decision-record gate binds from `main` onward).
 
-Corrected in 2.19.0 (Tier 4, documentation): `docs/configuration.md` (Management) said that the cache metrics and
-`ignite_cluster_lost_partitions` are left out while the cluster is inactive. That holds for OTLP, from the next export
-on, but `/metrics` repeats their last values for 5 minutes, as it does those of a destroyed cache (measured on
-2026-12-24). `IgniteNodeMetricsTests.InactiveCluster_IsReportedWithoutItsCaches` reads the instruments, not the
-endpoint. The page now names the 5 minutes.
-
-Also corrected in 2.19.0 (Tier 4, documentation): the same page said that the other `OTEL_*` settings apply. Those for
-one signal do not: with only `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` set, nothing was pushed, and beside
-`OTEL_EXPORTER_OTLP_ENDPOINT` it was ignored (shown with a collector, 2026-12-25). The page now says so. The server
-pushes nothing but metrics, so the general settings cover every case.
+Checked with a collector and a scraper (2026-12-24 and 2026-12-25): OTLP leaves out the series of a destroyed cache, or
+of an inactive cluster, from the next export on, while `/metrics` repeats them for 5 minutes; and the `OTEL_*` settings
+for one signal (e.g., `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`) have no effect. The server pushes nothing but metrics, so
+the general ones cover every case.
 
 ## Sources
 

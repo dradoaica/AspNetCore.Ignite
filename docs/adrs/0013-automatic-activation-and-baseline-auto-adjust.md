@@ -65,30 +65,19 @@ tests `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` and the las
 
 Fixed within this decision:
 
-* "Persistent" meant the default data region only: a cluster whose `-ConfigFile` kept the default region in memory and
-  made another one persistent (with `ENABLE_AUTHENTICATION=false`) was activated without waiting for
-  `ACTIVATION_MIN_SERVER_NODES`, and its baseline followed the topology after 30 s instead of 300 s (Tier 3).
-  `docs/upgrading.md` (Settings and behavior) lists the change: after the upgrade, such a cluster stays inactive until
-  `ACTIVATION_MIN_SERVER_NODES` server nodes have joined, and its baseline waits 300 s, so its operators set
-  `ACTIVATION_MIN_SERVER_NODES` to the cluster's size.
-* The `IgniteBaselineNodeOffline` example of `docs/kubernetes.md` waited 10 minutes, twice the 300 s default: it fired
-  only while lost partitions held the baseline back, when `IgnitePartitionsLost` fires anyway, and no example rule
-  reported a node gone for good. It now waits 4 minutes, and `IgniteServerNodesMissing` compares the server nodes with
-  the replicas (Tier 4).
-* For a persistent node that never returns, `docs/kubernetes.md` named only `--baseline remove`, which Ignite refuses,
-  as every node start turns auto-adjust on (`ClusterActivator.ActivateAsync`). It now lists the commands that work,
-  checked on a two-node cluster that had lost one node: auto-adjust off, `--baseline remove`,
-  `--cache reset_lost_partitions`, auto-adjust on (Tier 4).
-* No document said that a cluster activated again by hand needs its nodes restarted (Tier 4). Ignite's
-  `CheckpointTimeoutLock` keeps the `Checkpointer` of the first activation, while an activation creates a new one, so
-  the limit on dirty pages no longer triggers a checkpoint. On Ignite 2.18.0 (2026-12-24), a node with a region of
-  768 MB whose cluster was deactivated and activated during its rebalance halted 5 times out of 5 ("no pages to
-  replace"), while an ordinary join of an empty node with the same data was ready 6 times out of 6. The code is the same
-  in Ignite's `ignite-2.19` and `master` branches. `docs/configuration.md` and `docs/kubernetes.md` now name the
-  restart.
+* "Persistent" meant the default data region only: a cluster whose `-ConfigFile` made another region persistent was
+  activated without waiting for `ACTIVATION_MIN_SERVER_NODES`, and its baseline waited 30 s instead of 300 s (Tier 3;
+  Settings and behavior in `docs/upgrading.md`). Implemented in 2.19.0 on 2026-12-05, authorized by the maintainer
+  before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
+* `docs/kubernetes.md` (Tier 4): the `IgniteBaselineNodeOffline` example waited longer than the baseline does, so it
+  could not fire; and for a node that never returns, the page named only `--baseline remove`, which Ignite refuses while
+  auto-adjust is on. The commands there now were checked on a two-node cluster that had lost one node.
 
-The first was implemented in 2.19.0, authorized by the maintainer on 2026-12-05 before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward).
+Why a cluster activated again by hand needs its nodes restarted: Ignite's `CheckpointTimeoutLock` keeps the
+`Checkpointer` of the first activation, so the limit on dirty pages no longer triggers a checkpoint. On Ignite 2.18.0
+(2026-12-24), a node whose cluster was deactivated and activated during its rebalance halted 5 times out of 5 ("no pages
+to replace"), and an ordinary join with the same data 0 times out of 6. The code is the same in Ignite's `ignite-2.19`
+and `master` branches.
 
 ## Sources
 

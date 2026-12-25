@@ -39,8 +39,8 @@ dotnet test tests/AspNetCore.Ignite.IntegrationTests -c Release
 ./scripts/check-vulnerable-packages.sh
 ```
 
-The integration tests start their own server containers; no local node is needed. In CI (`CI=true`), warnings fail the
-build, so check with `CI=true dotnet build AspNetCore.Ignite.slnx` before pushing.
+In CI, warnings fail the build, so check with `CI=true dotnet build AspNetCore.Ignite.slnx` before pushing.
+[Development](docs/development.md#tests) describes the tests.
 
 To run the server locally (with Java 17):
 
@@ -73,17 +73,15 @@ please open an issue to discuss the approach before starting work.
 ## Pull Requests
 
 1. Fork the repository and create a branch from `main`.
-2. Keep each PR focused on a single change. Small fixes (typos, docs) don't need an issue first. Within a PR, make
-   each commit one change that builds and passes the tests on its own, with a subject that says what changed: a list
-   of unrelated changes in one commit cannot be reverted or bisected one by one. Squash `WIP` and formatting-only
-   commits into the commit they belong to before the PR is merged.
+2. Keep each PR focused on a single change, and each commit one change that builds and passes the tests on its own, with
+   a subject that says what changed. Squash `WIP` and formatting-only commits before the PR is merged.
 3. Follow the existing code style; it is defined in `.editorconfig`. Run `dotnet format` before committing.
 4. Add or update tests where it makes sense, and make sure the solution builds without new warnings.
-5. Update the docs if you change settings, CLI options, ports or Docker usage: `docs/configuration.md` for the server
-   (a unit test checks that it names every server setting), `docs/client.md` for the client library (also the readme of
-   its NuGet package, so without relative links), and `docs/upgrading.md` for breaking changes and changed behavior.
+5. Update the docs if you change settings, CLI options, ports or Docker usage: `docs/configuration.md` for the server,
+   `docs/client.md` for the client library (also the readme of its NuGet package, so without relative links), and
+   `docs/upgrading.md` for breaking changes and changed behavior.
 6. After rewording a log message that the integration tests wait for, update
-   `tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs` (a unit test checks the list against the code).
+   `tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs`.
 7. Never commit real certificates, key stores, passwords or other secrets.
 
 ## Contribution Guidelines
@@ -95,8 +93,8 @@ please open an issue to discuss the approach before starting work.
     - `<Version>` in `src/Directory.Build.props` (the package and the image are released together)
     - the version numbers in `README.md`, `SECURITY.md` and `docs/upgrading.md`
     - the Ignite version recorded by the Helm chart (see [Development](docs/development.md#java-modules))
-- **Java dependencies.** Java modules come from Maven Central, as the POMs of the Ignite modules declare them, and are
-  verified by SHA-256. An `Override` attribute keeps a newer version (e.g., for a fixed vulnerability): say why in it.
+- **Java dependencies.** Say in an `Override` attribute of `JavaLibs.props` why it keeps a newer version (e.g., for a
+  fixed vulnerability).
 - **Decisions.** A change to a recorded decision in `docs/adrs` (e.g., a new dependency, a setting's default, a
   security control, the node lifecycle) updates that record, or proposes a new one for a new decision, in the same pull
   request. `python3 -I scripts/govern_check.py` checks the records, as CI does.

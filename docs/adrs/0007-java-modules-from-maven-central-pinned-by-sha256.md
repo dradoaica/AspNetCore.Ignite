@@ -56,21 +56,14 @@ regenerates the list on Dependabot's pull requests (`.github/workflows/ignite-up
 
 ## More Information
 
-Resolved: Ignite 2.19 makes Calcite the default SQL engine, which needs the `ignite-calcite` module (Moving to Apache
-Ignite 2.19.0 in `docs/upgrading.md`; existing-system map, Risk 4). The Apache.Ignite 2.19 package bundles it, so
-`JavaLibs.props` does not list it, and is meant to bundle its dependencies too (`modules/platforms/dotnet/build.ps1` of
-Ignite's `ignite-2.19` branch). The script first counted them as packaged, from the 2.19.0 release notes (2026-12-11).
-The 2.19.0-rc0 package did not ship them: it had 6 of the 21 jars of `libs/ignite-calcite` in Ignite's binary release,
-and no node, server or client, could start on it (`NoClassDefFoundError` of a Calcite class; found on 2026-12-17 by
-building the image on the release candidate). Counted as packaged, those jars were missing from the image, Jackson and
-`slf4j-api` included, which `ignite-json`, `ignite-kubernetes` and `ignite-rest-http` need too. So
-`scripts/update-java-libs.py` now reads the jars the package ships from its `.nupkg` (`package_jars`) and counts those
-as packaged, with what `ignite-core` declares (`split_packaged`: the package is built to run it); the dependencies of
-the package's modules that it lacks are added to `JavaLibs.props` like those of the modules listed there. On 2.18.0 the
-list stays as it is; on 2.19.0-rc0 the script adds the 15 missing jars, and the image built with them passed the
-integration tests (2026-12-17). The 2.19.0-rc1 package ships all 21 jars, and the script adds none for it (checked on
-2026-12-22); the script stays as it is, as the final package may differ. A bug fix (Tier 3) within this decision.
-Implemented in 2.19.0, authorized by the maintainer on 2026-12-17 before acceptance, which remains the maintainer's (the
+Resolved: Ignite 2.19 makes Calcite the default SQL engine (existing-system map, Risk 4). The `Apache.Ignite` 2.19
+package brings `ignite-calcite`, and is meant to bring its dependencies, but the 2.19.0-rc0 package had only 6 of the 21
+jars of `libs/ignite-calcite` in Ignite's binary release, and no node could start on it (`NoClassDefFoundError`). So
+`scripts/update-java-libs.py` counts as packaged only the jars that the `.nupkg` ships (`package_jars`) and what
+`ignite-core` declares (`split_packaged`), and adds the dependencies of the package's modules that it lacks to
+`JavaLibs.props`. It adds 15 jars on 2.19.0-rc0, with which the image passed the integration tests (2026-12-17), and
+none on 2.18.0 and on 2.19.0-rc1, which ships all 21 (2026-12-22); the final package may differ. A bug fix (Tier 3),
+implemented in 2.19.0 on 2026-12-17, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward).
 
 Open: when `scripts/update-java-libs.py` adds or changes an entry, verify the `.asc` signature that Maven Central

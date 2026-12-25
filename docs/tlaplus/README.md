@@ -4,29 +4,21 @@
 |--------------------------------------------|-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------|
 | [`ServerLifecycle/`](ServerLifecycle/)     | Starts, restarts and stops of the server node, and the activation and deactivation of its cluster | `IgniteServerRunner.cs`, `NodeRun.cs`, `ClusterActivator.cs` (`src/AspNetCore.IgniteServer`) |
 
-The spec models the code as implemented. The `tla` job of the Tests workflow checks every config below
-(`scripts/ci/check-tla.sh`), so a spec that no longer holds fails the build, and the release. A change to how the runner
-starts, restarts or stops the node updates the spec too (CONTRIBUTING.md, Node lifecycle).
-
-Running, with TLC from `tla2tools.jar` of the [v1.7.4 release](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4)
-(SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`; a release, unlike the rebuilt v1.8.0
-pre-release, keeps its hash) and Java 11 or later:
+The spec models the code as implemented. The `tla` job of the Tests workflow checks every config below, so a spec that
+no longer holds fails the build, and the release. A change to how the runner starts, restarts or stops the node updates
+the spec too ([CONTRIBUTING.md](../../CONTRIBUTING.md), Node lifecycle).
 
 ```
-scripts/ci/check-tla.sh                  # every config; downloads TLC into a temporary directory (or TLC_DIR)
+scripts/ci/check-tla.sh                  # every config; downloads TLC v1.7.4 into a temporary directory (or TLC_DIR)
 scripts/ci/check-tla.sh MCSafety         # one config
 ```
 
-or by hand, from `docs/tlaplus/ServerLifecycle`:
+It needs Java 11 or later. By hand, with `tla2tools.jar` and from `docs/tlaplus/ServerLifecycle` (the states and traces
+that TLC then writes next to the spec are ignored by git):
 
 ```
 java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCSafety.cfg ServerLifecycle.tla
 ```
-
-By hand, TLC writes its state directory (`states/`) and the trace of a violation (`*_TTrace_*`) next to the spec; both
-are ignored by git. The script writes the states next to the jar instead. The results below are those of v1.7.4 (on
-Java 25), after the password failure of `docs/adrs/0010` was added; the spec before it gave the same results on v1.7.4
-and on the v1.8.0 pre-release (TLC2 2026.11.27.201609, rev `bfe0877`) that first checked it.
 
 ## ServerLifecycle
 
@@ -100,17 +92,10 @@ Mutation checks: each property catches the bug it is there for (each a one-line 
 ### Findings
 
 1. **A restart right after the activation failed the server.** After `ActivateAsync` returned, `RunOnce` registered the
-   event listeners and logged the running node outside any `catch`. A restart (renewed SSL files) or a stop in that
-   window stops the node, these calls to it fail, and `Run` threw: the hosted service reported a restart as a failure
-   and stopped the server with exit code `1` (a stop was only logged as an error). TLC found it as a 14-state trace of
-   `RunThrowsOnlyOnFailure`. Fixed as in the activation: the exception is caught when the node is being stopped, and
-   the run waits for the node to stop; `IgniteServerLifecycleTests.RestartBetweenTheActivationAndTheListeners_RestartsTheNode`
-   fails without the fix.
-
-2. **A restart whose stop threw started the node again.** `SslFileRestarter` caught an exception from
-   `IgniteServerRunner.Restart`, but the runner stayed in `Restarting`: when the node had stopped before the stop threw,
-   `Run` started it again while the server stopped. Shown with a fake node (`SslFileRestarterTests`); TLC finds it as a
-   15-state trace of `FailedRestartStartsNoNode` once stops may throw (`StopThrows`). Fixed as on a timeout: `Restart`
-   moves a run still in `Restarting` to `Stopping` before it rethrows, and returns `Restarting` when `Run` has already
-   taken the restart; `RestartThatThrows_FailsTheServer_InsteadOfTheProcess` and
-   `RestartThatThrows_OnceRunTookTheRestart_IsARestart` cover both orders.
+   event listeners outside any `catch`. A restart or stop in that window made these calls fail, and `Run` threw: the
+   server stopped with exit code `1`. The exception is now caught when the node is being stopped
+   (`IgniteServerLifecycleTests.RestartBetweenTheActivationAndTheListeners_RestartsTheNode`).
+2. **A restart whose stop threw started the node again.** The runner stayed in `Restarting`, so `Run` started the node
+   while the server stopped. `Restart` now moves such a run to `Stopping` before it rethrows, and returns `Restarting`
+   when `Run` has already taken the restart (`RestartThatThrows_FailsTheServer_InsteadOfTheProcess`,
+   `RestartThatThrows_OnceRunTookTheRestart_IsARestart`).

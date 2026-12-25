@@ -42,10 +42,13 @@ set, while keeping the settings an environment-variable contract.
 * Good, because the settings are validated in .NET before the JVM starts, as far as `IgniteServerSettings.Validate` and
   `IgniteConfigurationFactory.Create` cover them (Ignite itself still refuses, e.g., a key store it cannot read)
 * Good, because Spring-only features (shutdown policy, Kubernetes IP finder, client SSL, extra beans) stay reachable
-* Bad, because two configuration sources with a precedence to understand: .NET wins for what it sets (`SPRING_EXTRA_PROPERTIES_FILE` in `docs/configuration.md`);
-  in the `sqlConfiguration`, that is only the schemas and the history size, so its query engines come from Spring
-* Bad, because values inserted into XML need guards: XML escaping and refusing `#{` (SpEL) (`SpringConfigRenderer.Render`, `IgniteServerSettings.ValidateSpringConfig`)
-* Bad, because the rendered file can hold keystore passwords, so it is private and deleted after the run (`SpringConfigRenderer.RenderToFile`)
+* Bad, because two configuration sources with a precedence to understand: .NET wins for what it sets
+  (`SPRING_EXTRA_PROPERTIES_FILE` in `docs/configuration.md`); in the `sqlConfiguration`, that is only the schemas and
+  the history size, so its query engines come from Spring
+* Bad, because values inserted into XML need guards: XML escaping and refusing `#{` (SpEL)
+  (`SpringConfigRenderer.Render`, `IgniteServerSettings.ValidateSpringConfig`)
+* Bad, because the rendered file can hold keystore passwords, so it is private and deleted after the run
+  (`SpringConfigRenderer.RenderToFile`)
 * Bad, because the rendered template always replaces a `springConfigUrl` that a `-ConfigFile` sets
   (`IgniteConfigurationFactory.ApplyConfigurationFile` skips it with a warning that names `SPRING_EXTRA_BEANS_FILE` and
   `SPRING_EXTRA_PROPERTIES_FILE`)
@@ -68,34 +71,22 @@ configures a node through the Spring sections
 
 ## More Information
 
-Fixed within this decision:
+Changed within this decision, in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's
+(the decision-record gate binds from `main` onward):
 
-* A `springConfigUrl` of a `-ConfigFile` was replaced without a word, so that file's Spring beans were silently not
-  loaded; the server now warns (Tier 3).
-* `USE_CLIENT_SSL=true` with a `-ConfigFile` that sets a `clientConnectorConfiguration` (e.g., only a port) served
-  plaintext on the thin client port, and the node became ready without a warning (reproduced on Ignite 2.18.0). The
-  server now refuses it with exit code `1` and names both settings; a warning alone would leave the port open. It
-  refuses a configuration that started before, so it is Tier 1, and `docs/upgrading.md` (Settings and behavior) lists
-  it.
-* `USE_CLIENT_SSL` had a template of its own, a copy of the other one but for its `clientConnectorConfiguration`, so
-  every change had to be made twice. That block is now inserted into the one template, as the extra beans and properties
-  are (`IgniteServerSettings.ToSpringConfigXmlPlaceholders`). The rendered XML is the same as before (compared with and
-  without `USE_CLIENT_SSL`, REST and the extra files). In a mounted copy from before that, the block has no place, and
-  the thin client port served plaintext without a word (Ignite 2.18.0, 2026-12-24), so the server now refuses a template
-  without a place for what it inserts, with exit code `1`. That refuses nothing that a released version started: a copy
-  of the 2.18.0 template did not start on 2.19.0 before either (Tier 3).
-* The documentation said that .NET overrides the whole `sqlConfiguration` of `SPRING_EXTRA_PROPERTIES_FILE`, so nobody
-  could keep H2 as the default engine on Ignite 2.19, whose Calcite default rounds fractions written to `DECIMAL`
-  columns without a scale (2.19.0-rc1, 2026-12-25). Ignite sets only the schemas and the history size on the Spring
-  bean, and keeps its query engines. The documentation now says so, and the Helm chart has a `sqlConfiguration` value,
-  empty by default, like the other sections. A server setting of its own was not needed. The strongest argument for one,
-  or for H2 as the default, is that this rounding is silent; but it would move every new cluster off Ignite's default
-  engine, so `docs/upgrading.md` (Moving to Apache Ignite 2.19.0) warns and shows the bean instead. A new chart value
-  extends the configuration schema, so it is Tier 1.
-
-They were implemented in 2.19.0, authorized by the maintainer on 2026-12-05 (the warning), 2026-12-21 (the refusal),
-2026-12-24 (the template) and 2026-12-25 (the SQL configuration) before acceptance, which remains the maintainer's (the decision-record gate binds from `main`
-onward).
+* A `springConfigUrl` of a `-ConfigFile` was replaced without a word; the server now warns (Tier 3, 2026-12-05).
+* `USE_CLIENT_SSL=true` with a `-ConfigFile` that sets a `clientConnectorConfiguration` served plaintext on the thin
+  client port. The server now refuses it, as a warning alone would leave the port open. It refuses a configuration that
+  started before (Tier 1, 2026-12-21), so `docs/upgrading.md` (Settings that are now refused) lists it.
+* `USE_CLIENT_SSL` had a copy of the template of its own; its connector is now inserted into the one template
+  (`IgniteServerSettings.ToSpringConfigXmlPlaceholders`). A mounted copy without a place for it would serve plaintext,
+  so the server refuses a template without a place for what it inserts (Tier 3, 2026-12-24).
+* Ignite takes only the schemas and the history size of a `sqlConfiguration` from .NET, and keeps the query engines of
+  the Spring bean, so H2 can stay the default engine on Ignite 2.19. The documentation now says so, and the Helm chart
+  has a `sqlConfiguration` value, empty by default (a new chart value: Tier 1, 2026-12-25). The strongest argument for a
+  server setting, or for H2 as the default, is that Calcite rounds fractions in `DECIMAL` columns silently; but it would
+  move every new cluster off Ignite's default engine, so `docs/upgrading.md` (Moving to Apache Ignite 2.19.0) warns and
+  shows the bean instead.
 
 ## Sources
 

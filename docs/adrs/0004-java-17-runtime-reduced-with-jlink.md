@@ -58,29 +58,19 @@ uses the same runtime (`src/AspNetCore.IgniteServer/control.sh`).
 
 ## More Information
 
-Fixed within this decision (Tier 3): the image set no locale. The Temurin image, on which the 2.18.0 image is based,
-sets `LANG` and `LC_ALL` to `en_US.UTF-8`; the ASP.NET Core image sets neither, so Java named files in ASCII only, and
-Ignite names the files of a persistent cache after the cache and its group. Shown on nodes of both images (Ignite
-2.18.0, 2026-12-24), with caches named `bücher` and `bächer`:
+Fixed within this decision (Tier 3):
 
-* In a cache group, as this library creates caches by default, they worked, but Ignite could not write their
-  configuration: they were gone after the next restart, without a word in the log. Once the application created them
-  again, their entries were back.
-* Without a group, creating one halted the node with exit code `130` ("Malformed input or input contains unmappable
-  characters").
-* A node upgraded from the 2.18.0 image became ready without such caches, again without a word in the log, and halted
-  when an application asked for one that has no group.
+* The image set no locale, so Java named files in ASCII only, and Ignite names the files of a persistent cache after the
+  cache and its group. Caches with names such as `bücher` were gone after a restart, without a word in the log, or,
+  without a group, halted the node with exit code `130`; a node upgraded from the 2.18.0 image, whose base sets
+  `en_US.UTF-8`, lost sight of its caches too. With `LANG=C.UTF-8` in the final stage of the `Dockerfile`, all of them
+  were back with their entries (Ignite 2.18.0, 2026-12-24).
+* The module `jdk.internal.jvmstat` is no longer in the runtime, nor in the `--add-opens` list: no class in the image's
+  jars uses it, and every `control.sh` call warned about it. A node's start still does, as Ignite.NET adds the option
+  itself.
 
-With `LANG=C.UTF-8` in the final stage of the `Dockerfile`, all of them were back with their entries: those of the
-2.18.0 volume, and those of a node that had halted.
-
-Also simplified within this decision (Tier 3): the module `jdk.internal.jvmstat` is no longer in the runtime, nor in the
-`--add-opens` list. Ignite's own list has it, but no class in the image's jars uses it, and the JVM does not resolve it:
-every `control.sh` call began with the warning "Unknown module: jdk.internal.jvmstat specified to --add-opens". A node's
-start still logs that warning, and the one for `--add-exports`, as Ignite.NET adds both options itself.
-
-Both were implemented in 2.19.0, authorized by the maintainer on 2026-12-24 before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward).
+Implemented in 2.19.0 on 2026-12-24, authorized by the maintainer before acceptance, which remains the maintainer's (the
+decision-record gate binds from `main` onward).
 
 ## Sources
 

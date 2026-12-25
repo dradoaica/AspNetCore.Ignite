@@ -66,26 +66,18 @@ an operator, and data loss is logged and reported as a metric for alerting.
 
 ## More Information
 
-Fixed within this decision (Tier 3); `docs/upgrading.md` (Settings and behavior) lists the first two:
+Fixed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward); Settings and behavior in `docs/upgrading.md` lists the
+first two:
 
-* "Persistent" meant the default data region only, so when a `-ConfigFile` made only another region persistent (with
-  `ENABLE_AUTHENTICATION=false`), the oldest node treated the cluster as in-memory, dropped the departed nodes from the
-  baseline and reset their partitions, discarding that region's data instead of waiting for it. After the upgrade, the
-  lost partitions of such a cluster stay lost until a node that owns them returns, instead of being reset at once
-  without their data.
-* The listener remembered the events, so the partitions that were lost when a node activated the cluster stayed lost,
-  even once every node was back with its data. With `ACTIVATION_MIN_SERVER_NODES` below the size of a persistent cluster
-  (its default is 1), the first node that starts after a full stop activates the cluster alone. With every node back,
-  507 of 1,000 entries could not be read in a two-node cluster without backups, and 336 in a three-node cluster with one
-  backup, until `control.sh --cache reset_lost_partitions`. With the fix, every entry could be read in both.
-* After a reset, the server logged that the partitions were reset "with the data of the nodes that returned", also when
-  a node returned with an empty disk: in a two-node cluster without backups, half of the entries were gone. The message
-  now adds that what the disks of those nodes no longer have is gone.
-* When Ignite refused the reset, the server logged that the partitions are reset once their owner "is removed from the
-  baseline", but they stayed lost. The message now names `control.sh`, which resets them.
-
-Implemented in 2.19.0, authorized by the maintainer on 2026-12-05 (the first) and 2026-12-24 (the others) before
-acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
+* "Persistent" meant the default data region only, so when a `-ConfigFile` made only another region persistent, the
+  oldest node reset its lost partitions at once, discarding their data instead of waiting for it (2026-12-05).
+* The partitions that were lost when a node activated the cluster stayed lost, even once every node was back: after a
+  full stop with `ACTIVATION_MIN_SERVER_NODES` below the cluster's size, 507 of 1,000 entries could not be read in a
+  two-node cluster without backups, and 336 in a three-node cluster with one backup. With the fix, every entry could be
+  read (2026-12-24).
+* The log now says that what the disks of returned nodes no longer have is gone, and names `control.sh` when Ignite
+  refuses a reset (2026-12-24).
 
 ## Sources
 

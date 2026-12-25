@@ -53,28 +53,17 @@ alone, and which versions `scripts/ci/check-paired-versions.sh` refuses.
 
 ## More Information
 
-Before prereleases skipped the chart, `scripts/ci/bump-chart.sh` read `2.19.1-rc.1` as minor version `2.19.1-rc` and
-warned that the chart was on another minor version. The skip was implemented in 2.19.0, authorized by the maintainer on
-2026-11-30 before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
+Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward):
 
-Fixed within this decision (Tier 3): `scripts/ci/resolve-chart-ref.sh` took every failed lookup for a missing branch.
-With the chart repository out of reach, it printed `main` and succeeded: CI would have tested the wrong chart, and a
-release would have opened its pull request on the wrong branch. Only the exit code with which `git ls-remote` reports a
-missing branch (2) now means `main`, and any other failure fails the job, also in the Release workflow, where `echo`
-hid it. The branch also has to match as a whole: `2.19.0` matched a chart branch `release/2.19.0`. Implemented in
-2.19.0, authorized by the maintainer on 2026-12-24 before acceptance.
-
-Tested since 2026-12-25 (Tier 3, authorized by the maintainer before acceptance): `scripts/ci/bump-chart.sh` had no
-test, although it runs only at a release, where a mistake goes into a pull request on the chart repository, and neither
-had `scripts/ci/check-paired-versions.sh`, whose mistake would let a release branch pair with a chart of another
-version. Their cases showed no defect.
-
-Fixed within this decision (Tier 3, authorized by the maintainer on 2026-12-25 before acceptance): the `chart` job of
-the Release workflow could not be run again once it had pushed its branch. When the pull request could not be opened
-(e.g., a `HELM_CHARTS_TOKEN` that may push but not open pull requests), a re-run with a better token failed at `git
-push`, as its new commit is not based on the branch, until someone deleted the branch by hand (shown with local
-repositories and a fake `gh`). A re-run now replaces the branch and opens the pull request, or ends with a notice when
-it is open already. The job itself runs only at a release, so this step is not tested on GitHub.
+* A prerelease skips the chart: `scripts/ci/bump-chart.sh` read `2.19.1-rc.1` as minor version `2.19.1-rc` (2026-11-30).
+* `scripts/ci/resolve-chart-ref.sh` took every failed lookup for a missing branch, so with the chart repository out of
+  reach, CI would have tested the wrong chart. Only exit code 2 of `git ls-remote` now means `main`, any other failure
+  fails the job, and the branch has to match as a whole (2026-12-24).
+* `scripts/ci/bump-chart.sh` and `scripts/ci/check-paired-versions.sh` have tests; they showed no defect (2026-12-25).
+* The `chart` job of the Release workflow can run again once it has pushed its branch (e.g., after the pull request
+  could not be opened): it replaces the branch, and opens the pull request unless it is open already. Shown with local
+  repositories and a fake `gh`; the job runs only at a release, so it is not tested on GitHub (2026-12-25).
 
 ## Sources
 

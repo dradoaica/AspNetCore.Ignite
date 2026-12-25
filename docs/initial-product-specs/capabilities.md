@@ -31,7 +31,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   with exit code `1`
   (`IgniteServerSettings.cs:209-221`).
 - **Defaults and limits:** list settings come from one source, comma-separated or indexed; JVM options the server
-  needs are always kept (`docs/configuration.md:24-44`).
+  needs are always kept (`docs/configuration.md:24-42`).
 - **Decisions:** ADR-0005, ADR-0006.
 - **Verified by:** unit `IgniteServerSettingsTests`, `ServerCommandLineTests`, `IgniteConfigurationFactoryTests`
   (including that a `-ConfigFile` applies every scalar property); integration `InvalidSettings_ExitWithOne`,
@@ -40,10 +40,10 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C3. Form a cluster (discovery)
 
 - **What:** static discovery (`CLUSTER_ENDPOINTS`, or the node itself), or the Kubernetes IP finder
-  (`USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`, `K8S_NAMESPACE`, `K8S_SERVICE_NAME`) (`docs/kubernetes.md:6-9`).
+  (`USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`, `K8S_NAMESPACE`, `K8S_SERVICE_NAME`) (`docs/kubernetes.md:9-11`).
 - **Defaults and limits:** static, self-endpoint, which replaces the `ipFinder` of a `-ConfigFile` with a warning;
   multicast refused; IPv4 (`-Djava.net.preferIPv4Stack=true`, `IgniteConfigurationFactory.cs:136`), unless
-  `EXTRA_JVM_OPTS` turns it off (`docs/configuration.md:199-201`).
+  `EXTRA_JVM_OPTS` turns it off (`docs/configuration.md:188-190`).
 - **Decisions:** ADR-0008.
 - **Verified by:** unit `SpiPortAndClusterEndpoints_ConfigureDiscovery`,
   `ConfigurationFile_Discovery_WithTheDefaultStaticDiscovery`,
@@ -57,16 +57,16 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   (`IgniteConfigurationFactory.cs:390-418`).
 - **Defaults and limits:** persistent by default, because authentication is on; the cluster counts as persistent when
   any data region is (`IgniteConfigurationFactory.cs:422-429`); data under `/app/work`, with about 4 GB for the WAL of
-  each node (`docs/configuration.md:395-398`); memory sizing rules in `docs/configuration.md:400-425`.
+  each node (`docs/configuration.md:351-354`); memory sizing rules in `docs/configuration.md:356-375`.
 - **Decisions:** ADR-0009.
 - **Verified by:** unit `Authentication_EnablesPersistence`, `Memory_ConfiguresTheDefaultRegionAndTheJvm`,
-  `PageEviction_PersistentRegionsKeepTheLayoutOfStoredData`, `Persistent_WhenAnyDataRegionIsPersistent`; integration persistent scenarios
-  (`LostPersistentPartitions_…`, password rotation on the same data).
+  `PageEviction_PersistentRegionsKeepTheLayoutOfStoredData`, `Persistent_WhenAnyDataRegionIsPersistent`; integration
+  persistent scenarios (`LostPersistentPartitions_…`, password rotation on the same data).
 
 ### C5. Authenticate clients and manage the ignite user's password
 
 - **What:** thin client, JDBC and REST authentication; the node sets `IGNITE_USER_PASSWORD` at every start and rotates
-  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:294-320`).
+  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:269-290`).
 - **Defaults and limits:** on; one user (`ignite`), no per-cache authorization; without a password, or with the default
   one as its value, the default one stays (warning); a password with an emoji is refused at startup, and one that cannot
   be applied stops the server, both with exit code `1`; no SQL history is kept by default (`SQL_QUERY_HISTORY_SIZE=0`),
@@ -84,7 +84,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   `SSL_CLIENT_AUTH`), JKS or PKCS12 stores.
 - **Defaults and limits:** both off; no certificates in the image; the server does not start while a store or the client
   certificate is missing; nodes are never authenticated, only encrypted and trusted by certificate
-  (`docs/configuration.md:273-288`); up to Ignite 2.18, every user who can log in reads the passwords of the stores in
+  (`docs/configuration.md:254-267`); up to Ignite 2.18, every user who can log in reads the passwords of the stores in
   `SYS.CONFIGURATION`; the Helm chart's NetworkPolicy, on by default, admits the discovery and communication ports from
   the release's pods only (`docs/kubernetes.md`).
 - **Decisions:** ADR-0019, ADR-0027.
@@ -96,7 +96,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C7. Rotate certificates without manual restarts
 
 - **What:** renewed store or client-certificate files (e.g., a mounted Secret), also the stores of a `-ConfigFile`,
-  restart the node gracefully after a 10 s debounce plus random jitter (`docs/configuration.md:322-359`).
+  restart the node gracefully after a 10 s debounce plus random jitter (`docs/configuration.md:292-321`).
 - **Defaults and limits:** on with SSL (`RESTART_ON_SSL_FILE_CHANGE`); jitter up to 60 s; a restart waits, at most 10
   minutes, while a baseline node is offline and other server nodes are online, or while the node is catching up (not
   on the cluster's last server node); a restart that cannot stop gracefully exits with `1`; overlap remains possible
@@ -112,7 +112,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C8. Activate the cluster and manage the baseline
 
 - **What:** automatic activation once `ACTIVATION_MIN_SERVER_NODES` server nodes joined; baseline auto-adjust; the
-  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:375-393`).
+  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:336-349`).
 - **Defaults and limits:** minimum 1; auto-adjust 300 s persistent, 30 s in memory; a persistent node that never
   returns must be removed from the baseline by hand (`docs/kubernetes.md`); after a manual deactivation and activation,
   the nodes must be restarted (`docs/configuration.md:53-55`).
@@ -134,7 +134,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C10. Report readiness only once a node holds its data
 
 - **What:** `/health/readiness` and `node_ready` wait until a started node is in the baseline and has rebalanced, so
-  rolling restarts keep copies (`docs/configuration.md:113-117`).
+  rolling restarts keep copies (`docs/configuration.md:105-108`).
 - **Defaults and limits:** on (`READY_WHEN_REBALANCED`); at most 600 s; caches with `eventsDisabled` are not waited for.
 - **Decisions:** ADR-0017.
 - **Verified by:** unit `RebalanceTrackerTests`; integration `JoiningNode_RebalancesBeforeItIsReady`,
@@ -143,7 +143,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C11. Expose health and metrics
 
 - **What:** startup, liveness and readiness probes and Prometheus metrics on port 9464; optional OTLP push; alert rules
-  documented (`docs/kubernetes.md:89-129`).
+  documented (`docs/kubernetes.md:94-134`).
 - **Defaults and limits:** on (`MANAGEMENT_ENABLED`); plain HTTP without authentication; per-cache series can be
   turned off (`METRICS_PER_CACHE`).
 - **Decisions:** ADR-0016.
@@ -164,7 +164,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C13. Operate the cluster with the control utility
 
 - **What:** `control.sh` in the image for state, baseline, caches and snapshots, with the node's credentials
-  (`docs/configuration.md:243-263`).
+  (`docs/configuration.md:226-245`).
 - **Defaults and limits:** its own JVM (up to 256 MB); snapshots stay on the data volume until copied elsewhere;
   restore only into caches that do not exist.
 - **Decisions:** none specific (Inferred: part of ADR-0007, which brings the module).
@@ -174,7 +174,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 - **What:** extra Spring beans and `IgniteConfiguration` properties (`SPRING_EXTRA_*`), SQL schemas, Java peer class
   loading, .NET peer assembly loading, REST and the TCP binary protocol, extra JVM options and classpath, timeouts and
-  thread pools (`docs/configuration.md:124-144`, `:191-212`).
+  thread pools (`docs/configuration.md:113-132`, `:179-200`).
 - **Defaults and limits:** REST and peer loading off; the .NET configuration wins for the properties it sets; these
   inputs are trusted (they can run code).
 - **Decisions:** ADR-0005, ADR-0019.
@@ -196,7 +196,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 - **What:** `services.AddIgnite()` with flat `ASPNETCORE_IGNITE_*` keys, a configuration section and/or code;
   `IIgniteManager` for the thin client and caches (`GetClientAsync`, `GetOrCreateCacheClientAsync`,
-  `DestroyCacheAsync`) (`docs/client.md:16-37`).
+  `DestroyCacheAsync`) (`docs/client.md:15-35`).
 - **Defaults and limits:** endpoint `127.0.0.1`; cluster discovery (partition awareness) on, without it no heartbeats;
   .NET 10 only.
 - **Decisions:** ADR-0003, ADR-0020.
@@ -219,7 +219,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **What:** `GetOrCreateCacheClientAsync` (and the obsolete `GetOrCreateCacheClient`) and, for thick clients and
   server nodes, `CacheFactory.GetOrCreateCache`.
 - **Defaults and limits:** partitioned, 1 backup, SQL query entity, one cache group per value type (a type name over 227
-  bytes is shortened); names that do not work are refused (`docs/client.md:83-98`); platform caches only through thick
+  bytes is shortened); names that do not work are refused (`docs/client.md:78-93`); platform caches only through thick
   clients or server nodes; text with emoji comes back with NUL characters (Ignite.NET).
 - **Decisions:** ADR-0021, ADR-0002.
 - **Verified by:** unit `CacheFactoryTests`, `SystemExtensionsTests`; integration
@@ -242,7 +242,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### R1. Released artifacts
 
 - **What:** a GitHub release publishes the multi-platform image to GHCR and the NuGet package (its readme is
-  `docs/client.md`), under one version, with floating image tags moved only forward (`docs/development.md:72-88`).
+  `docs/client.md`), under one version, with floating image tags moved only forward (`docs/development.md:66-80`).
 - **Decisions:** ADR-0022, ADR-0025.
 - **Verified by:** release dry run; `scripts/ci/test-release-tags.sh` and `scripts/ci/test-scripts.sh` (a workflow fails
   when a part of a pipe fails) in every build.

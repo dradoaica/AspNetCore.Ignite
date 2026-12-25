@@ -67,32 +67,21 @@ integration tests `JoiningNode_RebalancesBeforeItIsReady` and
 
 ## More Information
 
-In 2.19.0, before this record reached `main`, the code was brought in line with it: a node in the baseline had
-been reported ready whenever no cache was rebalancing at that moment, so a probe in the pause between two caches'
-rebalances, or before the first one began, let a rolling restart move on. A bug fix (Tier 3) within this decision;
-acceptance remains the maintainer's.
+Fixed within this decision (Tier 3), in 2.19.0; acceptance remains the maintainer's (the decision-record gate binds from
+`main` onward):
 
-Also fixed within this decision (Tier 3): a probe that found the node running just before it restarted, and asked the
-tracker just after `RebalanceTracker.Reset`, was told that the node held its data. Before a node runs, it now always
-counts as catching up. Implemented in 2.19.0, authorized by the maintainer on 2026-12-23 before acceptance.
+* A node in the baseline was reported ready whenever no cache was rebalancing at that moment, so a probe in the pause
+  between two rebalances let a rolling restart move on.
+* A probe just after `RebalanceTracker.Reset` was told that the node held its data. Before a node runs, it now always
+  counts as catching up (authorized by the maintainer on 2026-12-23).
+* Ignite raises no `CacheRebalanceStopped` for a cache that is destroyed while a node receives its partitions, so a
+  joining node stayed unready, up to `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS`. The tracker now also listens to
+  `CacheStopped` (`RebalanceTracker.OnDestroyed`); other destroyed caches do not count, as an application that keeps
+  destroying temporary ones would hold a starting node back. The end of such a rebalance is logged as "cut off", not as
+  "finished" (authorized by the maintainer on 2026-12-24).
 
-Also fixed within this decision (Tier 3): Ignite raises no `CacheRebalanceStopped` for a cache that is destroyed while a
-node receives its partitions, so `RebalanceTracker` kept waiting for it (Ignite 2.18.0, 2026-12-24). A joining node
-stayed unready for the 56 s observed after the destroy (by the code, up to `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS`),
-which holds up a rolling restart, and `ignite_node_rebalancing_caches` would have counted the cache until the node
-restarted. The tracker now also listens to `CacheStopped` and forgets the cache; the node was then ready 10 s after the
-destroy. Other destroyed caches do not count as rebalancing: an application that keeps destroying temporary ones would
-otherwise hold a starting node back (`RebalanceTracker.OnDestroyed`). The end of such a rebalance is logged as "cut
-off", not as "finished": the same event comes when the cluster is deactivated, and a node that had received only a part
-of its data logged that the rebalance had finished. Implemented in 2.19.0, authorized by the maintainer on 2026-12-24
-before acceptance.
-
-Documented in 2.19.0 (Tier 4): caches with `eventsDisabled`. A joining node was ready after 10 s with 1,024 partitions
-of one still to receive; the next node's graceful stop still waits for the copies.
-
-Corrected in 2.19.0 (Tier 4, texts): `docs/configuration.md` (Management), the health check's answer
-(`IgniteNodeHealthCheck`) and the description of `ignite_node_ready` said that a ready node's cluster is active. They
-now say that it was activated.
+Caches with `eventsDisabled`: a joining node was ready after 10 s with 1,024 partitions of one still to receive; the
+next node's graceful stop still waits for the copies.
 
 ## Sources
 

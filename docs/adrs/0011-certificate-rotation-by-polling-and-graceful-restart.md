@@ -81,69 +81,45 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 
 ## More Information
 
-The wait for a safe restart replaces reliance on the jitter alone. Options:
+Options for the wait for a safe restart:
 
-* Before `IgniteServerRunner.Restart`, `SslFileRestarter.OnFilesChanged` asks the watcher again, as `RestartOnceStarted`
-  does, while a baseline node is offline or this node is still catching up (`RebalanceTracker`), for at most 10 minutes.
-  No new setting; it covers a peer that has not returned yet, not one that is still receiving its partitions (chosen). A
-  node that activates its cluster is not held back by the catch-up: it holds no data yet, and may need its renewed
-  certificates to let the others join. The cluster's last server node is not held back by offline nodes: it deactivates
-  the cluster and stops at once, and waiting would only delay its rotation
-  (`LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes` covers it in the unit tests,
-  `RotationOfTheLastServerNode_ActivatesTheClusterAgain_WithoutWaitingForTheMinimumServerNodes` in the integration
-  tests)
+* Ask again, as after a change of the files, while a baseline node is offline or this node is still catching up, for at
+  most 10 minutes: no new setting; it covers a peer that has not returned yet, not one that is still receiving its
+  partitions (chosen). A node that activates its cluster is not held back by the catch-up: it holds no data yet, and may
+  need its renewed certificates to let the others join
 * The same, also waiting while any server node rebalances, read from cluster-wide cache metrics (unverified – please
   confirm that Ignite.NET reports them without cache statistics enabled)
 * A larger default `SSL_RESTART_MAX_JITTER_IN_SECONDS`: a changed default of the configuration contract, and overlap
   stays possible
 
-`docs/upgrading.md` (Settings and behavior) lists the wait, so that operators who rotate certificates know why a node
-restarts late.
+Fixed within this decision (Tier 3):
 
-Fixed within this decision (Tier 3): with `USE_CLIENT_SSL=true`, `SSL_CLIENT_AUTH=false` and no
-`SSL_CLIENT_CERTIFICATE_PATH`, which `docs/configuration.md` allows, the server stopped before its node started, because
-`SslFileRestarter.GetSslFiles` listed the unset path; it now leaves it out. A node stop that throws during the restart
-would have crashed the process from the watcher's timer thread (shown with a fake node only).
-`IgniteServerRunner.Restart` now handles it as a stop that timed out: a run still in `Restarting` goes to `Stopping`, so
-the node is not started again, and the exception reaches `SslFileRestarter.OnFilesChanged`, which logs it and stops the
-server with exit code `1`; when `Run` has already started the node again, the restart counts as done. The TLA+ spec
-models stops that throw (`FailedRestartStartsNoNode`). The stores that the `sslContextFactory` of a `-ConfigFile` names
-were not watched, without a word: `SslFileRestarter.GetSslFiles` read the settings only, so renewed certificates waited
-for the next restart. It now takes the node's stores from the configuration of the node; on a node of the image, a
-`touch` of such a key store then restarted the node (2026-12-25).
-
-Also fixed within it (Tier 3): a renewed store that no node can open stopped the whole cluster. Shown on two persistent
-nodes of the image (Ignite 2.18.0, 2026-12-25) whose key stores were replaced with one of another password: both
-restarted within seconds of each other, neither started again ("Failed to initialize key store"), and their containers
-restarted in a loop. `SslFileRestarter.OnFilesChanged` now opens the files with their passwords first
-(`SslStore.Opens`: JKS by its digest, PKCS12 with .NET). On the same two nodes, both then kept serving with an error in
-the log, and restarted once the store was repaired. That check first refused a PKCS12 store with more than 200
-certificates, .NET's default limit, which Java does not have: a trust store that grew beyond it (e.g., one of public
-CAs) would have kept the nodes on their previous certificates. It now reads a store without .NET's limits
-(`SslStoreTests.ATrustStoreWithManyCertificates_Opens`).
+* `USE_CLIENT_SSL=true` with `SSL_CLIENT_AUTH=false` and no `SSL_CLIENT_CERTIFICATE_PATH` stopped the server, as
+  `SslFileRestarter.GetSslFiles` listed the unset path (2026-12-21).
+* A node stop that throws during the restart would have crashed the process from the watcher's timer thread.
+  `IgniteServerRunner.Restart` handles it as a stop that timed out, so the server exits with `1`; the TLA+ spec models
+  it (`FailedRestartStartsNoNode`) (2026-12-21).
+* The stores that the `sslContextFactory` of a `-ConfigFile` names were not watched (2026-12-25).
+* A renewed store that no node can open stopped the whole cluster: both nodes of a test cluster restarted, and neither
+  started again. `SslFileRestarter.OnFilesChanged` now opens the files with their passwords first (`SslStore.Opens`: JKS
+  by its digest, PKCS12 with .NET, without its limit of 200 certificates, which Java does not have) (2026-12-25).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward): the wait on 2026-12-05, the fixes on 2026-12-21, and the stores of a
-`-ConfigFile` and the check of the renewed files on 2026-12-25.
+decision-record gate binds from `main` onward): the wait on 2026-12-05, the fixes on the dates above.
 
 Ignite 2.19 reloads SSL contexts without a restart (its 2.19.0 release notes, and SSL/TLS, Upgrading Certificates, in
-the documentation of its `ignite-2.19` branch; found on 2026-12-11). `control.sh --ssl reload` reloads the key and trust
-stores of every server and thick-client node; automatic reload, on by default, reloads a factory's stores
-`autoReloadBeforeExpiryMs` (7 days by default) before its earliest certificate expires. Both cover discovery,
-communication and the client connector, provided the factory is an `AbstractSslContextFactory` (both factories of the
-server are); open connections keep their context, and a failed reload keeps the previous one. Ignite.NET's
-`SslContextFactory` cannot turn automatic reload off, so nodes on 2.19 do it whatever this decision is. How the options
-compare there:
+the documentation of its `ignite-2.19` branch): `control.sh --ssl reload` reloads the stores of every server and
+thick-client node, and automatic reload, which Ignite.NET's `SslContextFactory` cannot turn off, does so 7 days before
+the earliest certificate expires. Open connections keep their context, and a failed reload keeps the previous one. The
+options there:
 
 * Restart on file change (chosen): unchanged; a renewal before the 7 days restarts the node, so automatic reload rarely
   fires
 * Reload on file change instead of restarting: no outage and no restart ordering, but the server would run
   `control.sh --ssl reload` (another JVM, the `ignite` user's password, and every node reloaded, not just this one) or
-  call a reload API that Ignite.NET does not expose (unverified – please confirm there is none), and it is untested
-  against Ignite 2.19, which is not yet published
+  call a reload API that Ignite.NET does not expose (unverified – please confirm there is none)
 * Automatic reload only (`RESTART_ON_SSL_FILE_CHANGE=false`): nothing to run, but renewed certificates wait until 7
-  days before expiry, and a renewal that changes the issuer needs the trust stores reloaded first (`control.sh --ssl
-  reload`)
+  days before expiry, and a renewal that changes the issuer needs the trust stores reloaded first
 
 Open: once the image runs Ignite 2.19, compare a reload on file change with the restart in `SslScenarioTests`, and
 revisit the chosen option. `docs/configuration.md` (Certificate rotation) describes both mechanisms meanwhile.

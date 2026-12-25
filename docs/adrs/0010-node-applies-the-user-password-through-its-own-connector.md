@@ -104,50 +104,34 @@ the log); the TLA+ spec, whose `Configure` action fails the run (all four config
 
 ## More Information
 
-The window between activation and the first `ALTER USER` follows from `ClusterActivator.ActivateAsync` and
-`IgniteUserPasswordManager.Apply`; its length was not measured. Options:
+Options for the window between activation and the first `ALTER USER` (its length was not measured):
 
 * Keep port 10800 unreachable from outside the cluster's pods until the first password change: an install-time network
   rule, documented in `docs/configuration.md` (Authentication) and `SECURITY.md`; no code (chosen)
-* After a change from the default password, list the users and log an error for any other than `ignite`: detects the
-  intrusion, does not prevent it (chosen as well). Not only on a new cluster: the default password is also accepted
-  while a cluster runs without `IGNITE_USER_PASSWORD`. Not fatal, because the server cannot tell an operator's user
-  from an intruder's, and a failure would repeat at every start while the user exists
-  (`IgniteUserPasswordManager.ReportUsersCreatedWithTheDefaultPassword`)
+* After a change from the default password, list the users and log an error for any other than `ignite` (chosen as
+  well). Not fatal, because the server cannot tell an operator's user from an intruder's, and a failure would repeat at
+  every start while the user exists. Ignite 2 has no users view, but its metastorage holds a `user.<name>` key for each
+  one, which `SYS.METASTORAGE` shows (names only; checked on Ignite 2.18.0, 2026-12-06)
 * Have Ignite create the default user with the configured password (no such Ignite 2 setting is known, unverified –
   please confirm)
 
-Verified on an Ignite 2.18.0 node of the image (2026-12-06): Ignite 2 has no users view, but keeps each user in its
-metastorage as `user.<name>`, and `SELECT NAME FROM SYS.METASTORAGE WHERE NAME LIKE 'user.%'` through the thin client
-lists a user created with `CREATE USER` (names only, no password hashes).
+Fixed within this decision (Tier 3):
 
-Fixed within this decision (Tier 3): the client that applies the password also logged in to the other nodes.
-`IgniteUserPasswordManager.GetClientConfiguration` turned the cluster discovery off for that reason, but Ignite.NET
-ignores it while heartbeats are on, as they always were. Shown on Ignite 2.18.0 (2026-12-24): while one node of two
-restarted, the other accepted a session of the user `ignite` from it, over a connection whose certificate is not
-validated, and each node kept such sessions open. Where a node could not reach port 10800 of the others (e.g., with a
-NetworkPolicy that admits only the applications there), its start took 61 s longer with one such node and 121 s longer
-with two. A client without discovery now sends no heartbeats: no session reached the other node, and with the ports
-closed, applying the password took 0.13 s.
-
-Fixed within this decision (Tier 3): a password with an emoji was written to the log. Ignite.NET adds NUL characters to
-a text with one, so Ignite cannot parse the `ALTER USER` statement. Shown on a node of the image (2026-12-25): a warning
-of Ignite and the error with which the server stopped both quoted the statement, password included, and again at every
-restart of the container. `IgniteServerSettings.Validate` now refuses such a password before the node starts, without
-repeating it. On the same image, passwords with quotes, backslashes, comment characters, line breaks, accents or 5,000
-characters were applied, and an `ALTER USER` that failed for another reason (an unknown user, a user without the right,
-an inactive cluster) was not quoted.
-
-Fixed within this decision (Tier 3): the control utility could not log in with a password that ends with a line break,
-as one from a file often does (e.g., a Kubernetes Secret made from a file). The server applies such a password as it is,
-and `src/AspNetCore.IgniteServer/control.sh` dropped the line break: "Wrong credentials" for every command, on a node
-that was ready (shown on a node of the image, 2026-12-25). The script now passes line breaks on, in the passwords of the
-SSL stores too. The password of the integration tests ends with one (`ControlUtility_ManagesTheNode`).
+* The client that applies the password also logged in to the other nodes, over connections whose certificates are not
+  validated, as Ignite.NET ignores the discovery setting while heartbeats are on. Where port 10800 of the others was
+  closed to the node, its start took 61 s longer per such node. A client without discovery now sends no heartbeats
+  (Ignite 2.18.0, 2026-12-24).
+* A password with an emoji was written to the log: Ignite cannot parse the `ALTER USER` statement then, and quotes it.
+  The server now refuses it, without repeating it. Passwords with quotes, backslashes, comment characters, line breaks,
+  accents or 5,000 characters were applied, and an `ALTER USER` that failed for another reason was not quoted
+  (2026-12-25).
+* The control utility could not log in with a password that ends with a line break (e.g., from a Kubernetes Secret made
+  from a file), which `src/AspNetCore.IgniteServer/control.sh` dropped. It now passes line breaks on
+  (`ControlUtility_ManagesTheNode`, 2026-12-25).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward): the stop on failure on 2026-11-30 (independent of the Apache Ignite
-version), the documentation and the detection on 2026-12-05 and 2026-12-06, the client without heartbeats on 2026-12-24,
-the refusal of a password with an emoji and the line breaks on 2026-12-25.
+decision-record gate binds from `main` onward): the stop on failure on 2026-11-30, the documentation and the detection
+on 2026-12-05 and 2026-12-06, the fixes on the dates above.
 
 ## Sources
 

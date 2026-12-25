@@ -49,23 +49,18 @@ pipe fails) and `scripts/ci/check-docs.sh` (the package's readme has no relative
 
 ## More Information
 
-Fixed within this decision (Tier 3), implemented in 2.19.0, authorized by the maintainer before acceptance, which
-remains the maintainer's (the decision-record gate binds from `main` onward):
+Fixed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward):
 
-* The `image` job of `.github/workflows/release.yml` wrote its build cache without `ignore-error=true`, which
-  `.github/workflows/tests.yml` sets, so a cache that could not be written would have failed a release whose image was
-  built (found by reading, not reproduced; 2026-12-21).
-* Floating tags could move backwards. The `version` job pipes the list of releases into `scripts/ci/release-tags.sh`,
-  and GitHub's default shell ignores a failure on the left side of a pipe: without the list, every release counts as the
-  highest. Shown with a failing `gh`: a release of 2.18.3 after 2.19.0 would have moved `latest` and `2` back to it, for
-  everyone who pulls them. Every workflow now sets `bash`, which GitHub runs with `pipefail`, so the job fails instead
-  (2026-12-25).
-* The package's readme was the repository's `README.md`, a page about the server whose links lead to files that are not
-  in the package. It is now `docs/client.md`, the documentation of the library, with absolute links only (2026-12-25).
-* The `packages` job left its token, which can publish packages, on the disk while it restored and packed:
-  `actions/checkout` stores it for later git commands by default. Third-party build targets run in those two steps, and
-  the job already kept the other secrets from them. It now checks out with `persist-credentials: false`; no later step
-  needs git credentials (found by reading, no misuse known; 2026-12-25).
+* A build cache that could not be written would have failed a release whose image was built; the `image` job of
+  `.github/workflows/release.yml` now sets `ignore-error=true` (2026-12-21).
+* Floating tags could move backwards: GitHub's default shell ignores a failure on the left side of a pipe, and without
+  the list of releases, `scripts/ci/release-tags.sh` counts every release as the highest. Every workflow now sets
+  `bash`, which GitHub runs with `pipefail` (2026-12-25).
+* The package's readme was the repository's `README.md`, about the server and with relative links. It is now
+  `docs/client.md` (2026-12-25).
+* The `packages` job left its token, which can publish packages, on the disk while third-party build targets ran. It now
+  checks out with `persist-credentials: false` (found by reading, no misuse known; 2026-12-25).
 
 ## Sources
 

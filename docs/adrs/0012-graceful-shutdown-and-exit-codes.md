@@ -65,33 +65,20 @@ cluster).
 
 ## More Information
 
-Fixed within this decision (Tier 3):
+Fixed within this decision (Tier 3), in 2.19.0 on 2026-12-21, authorized by the maintainer before acceptance, which
+remains the maintainer's (the decision-record gate binds from `main` onward):
 
-* `IgniteServerHostedService.RunAsync` created the `SslFileRestarter` before its `try`, so an exception there ended the
-  server with `0`: with a key store in a missing directory (e.g., a secret that is not mounted), an orchestrator that
-  restarts only on failure (e.g., Docker's `on-failure`) left it down. It is now created inside the `try`, whose handler
-  sets `1`.
-* A stop of the node that threw (shown with a fake node only; Ignite's stop rarely throws) reached the host from
-  `IgniteServerHostedService.StopAsync`, so the server logged "The Ignite server failed to start" after it ran, and
-  exited with `1`. `StopAsync` now logs the failed stop and sets `2`, as for a stop that was not graceful; after a
-  failed certificate restart the exit code stays `1`.
+* An exception while the `SslFileRestarter` is created (e.g., a key store in a missing directory) ended the server with
+  `0`, so an orchestrator that restarts only on failure left it down. It now ends with `1`.
+* A stop of the node that threw was logged as a failed start, with exit code `1`. `IgniteServerHostedService.StopAsync`
+  now logs the failed stop and sets `2`; after a failed certificate restart the exit code stays `1`.
 
-Both were implemented in 2.19.0, authorized by the maintainer on 2026-12-21 before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward).
+Docker's own stop limit (Stopping in `docs/configuration.md`) is shorter than `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` by
+default: Docker 29.9 killed a node that was waiting for copies of its partitions after 3 seconds (exit code 137).
 
-Documented in 2.19.0 (Tier 4), in `docs/configuration.md`:
-
-* Exit code `3` (Exit codes): an `OutOfMemoryError` of the JVM, whose usual cure is a larger `DEFAULT_ON_HEAP_MEMORY`.
-* Docker's own stop limit (Usage), as the docs named only the pod's `terminationGracePeriodSeconds`. By default, it is
-  shorter than `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`: Docker 29.9 killed a node that was waiting for copies of its
-  partitions after 3 seconds (exit code 137). In a cluster on Docker, `--stop-timeout` (Compose: `stop_grace_period`)
-  has to be above `SHUTDOWN_TIMEOUT_IN_SECONDS`.
-
-Also documented in 2.19.0 (Tier 4), in `docs/client.md` (Thick clients): what a thick client needs to join. The pages
-named only the ports, but a server with the default settings refuses it until its `IgniteConfiguration` sets
-`AuthenticationEnabled = true`, and then for its shutdown policy, Ignite's default `IMMEDIATE` ("Remote node has
-shutdoun policy different from local"; Ignite 2.18.0, 2026-12-24). The page's example joined servers with and without
-authentication, and used a cache.
+A server with the default settings refuses a thick client until its `IgniteConfiguration` sets `AuthenticationEnabled =
+true`, and then for its shutdown policy, Ignite's default `IMMEDIATE` ("Remote node has shutdoun policy different from
+local"; Ignite 2.18.0, 2026-12-24).
 
 ## Sources
 

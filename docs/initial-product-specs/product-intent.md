@@ -67,7 +67,7 @@ Question: which of these are guaranteed, and which only happen to work?
 ## 6. Compatibility and deprecation
 
 As built (Inferred – confirm): the version follows Ignite's; breaking changes are listed in `docs/upgrading.md`;
-obsolete client members stay until the next major version (`docs/upgrading.md:104-106`); only the latest release gets
+obsolete client members stay until the next major version (`docs/upgrading.md:72-75`); only the latest release gets
 security fixes (`SECURITY.md:3-16`).
 
 Questions:
@@ -91,7 +91,7 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 | Startup | A node is ready within N seconds (without data to rebalance) | Startup probe allows 305 s |
 | Rebalance | A restarted node catches up within N minutes for D GB | Capped at 600 s for readiness |
 | Scale | Up to N nodes and M caches per cluster | Not stated; a `/metrics` scrape took 18 ms with 100 caches (ADR-0016) |
-| Resource use | Memory per node within the sizing formula | `docs/configuration.md:400-425` |
+| Resource use | Memory per node within the sizing formula | `docs/configuration.md:356-375` |
 
 **Intent:**
 
@@ -117,14 +117,14 @@ are documented today (Inferred – confirm which need a runbook):
 
 | Procedure | Documented in |
 |-----------|---------------|
-| Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md:46-55` |
-| Rotate the ignite user's password | `docs/configuration.md:294-320` |
-| Rotate certificates | `docs/configuration.md:322-359` |
+| Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md:44-57` |
+| Rotate the ignite user's password | `docs/configuration.md:269-290` |
+| Rotate certificates | `docs/configuration.md:292-321` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
-| Take, copy and restore snapshots | `docs/configuration.md:259-263` |
-| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:108-159` |
-| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:165-170` |
-| Size memory and volumes | `docs/configuration.md:400-425` (memory), `:392-398` (volumes), chart `values.yaml` |
+| Take, copy and restore snapshots | `docs/configuration.md:243-245` |
+| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:94-142` |
+| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:148-152` |
+| Size memory and volumes | `docs/configuration.md:356-375` (memory), `:348-354` (volumes), chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
 
@@ -145,11 +145,11 @@ test be required for every pull request?
 Found in the code and docs (Inferred – confirm each is accepted):
 
 - H2 1.4.197 CVEs, accepted until 2027-05-01 (`.trivyignore:3-7`).
-- REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:142-143`).
+- REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:131-132`).
   Resolved by Ignite 2.19, which moves REST to Jetty 12.1 (`docs/upgrading.md`, Moving to Apache Ignite 2.19.0).
-- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:149-153`).
+- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:153-157`).
 - The obsolete blocking client members block for up to about 90 s while the cluster is unreachable, until their
-  removal in the next major version (`docs/client.md:67-71`).
+  removal in the next major version (`docs/client.md:65-67`).
 - In-memory clusters lose the data of departed nodes when lost partitions are reset (ADR-0014).
 - Defects of Ignite 2 that the docs work around (existing-system map, Risk 32): store passwords readable by SQL users
   (up to 2.18), nodes to restart after a manual deactivation and activation, and garbled emoji.
@@ -159,7 +159,7 @@ Found in the code and docs (Inferred – confirm each is accepted):
 ## 12. Release and support
 
 As built (Inferred – confirm): releases follow Apache Ignite releases, plus patches; the image comes before the
-package and the chart (`docs/development.md:72-88`); the chart is released from its own repository (ADR-0023).
+package and the chart (`docs/development.md:66-80`); the chart is released from its own repository (ADR-0023).
 
 **Intent:**
 

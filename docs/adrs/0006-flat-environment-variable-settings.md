@@ -74,37 +74,23 @@ On 2026-11-27 the maintainer decided to keep all 71 settings, including those th
 `EXTRA_JVM_OPTS` could replace (thread pools, `JVM_*` sizes, metrics frequencies): the chart passes `env` through,
 so removing one would break chart users. That decision is recorded only here; accepting this record confirms it.
 
-Fixed within this decision (Tier 3):
+Fixed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward):
 
-* `Validate` did not check `METRICS_UPDATE_FREQUENCY_IN_SECONDS` and `METRICS_EXPIRE_TIME_IN_HOURS`, so with `0` the JVM
-  started and Ignite refused the value in a Java stack trace that names its own property, not the setting. Both must now
-  be positive, as Ignite requires; `METRICS_LOG_FREQUENCY_IN_MINUTES` needs no check, as a node starts with `0` or less.
-* An empty text setting replaced its default: `WAL_MODE=` and `PAGE_EVICTION_MODE=` were refused as invalid, and an
-  empty `SSL_PROTOCOL`, `SSL_KEY_ALGORITHM`, `SSL_KEY_STORE_TYPE` or `SSL_TRUST_STORE_TYPE` passed the validation and
-  reached Java as an empty name. It is now not set.
-* An empty number or true/false setting (e.g., `MANAGEMENT_PORT=`), or one of the wrong type, stopped the server with a
-  stack trace that named only the first of them. An empty one is now not set, and the wrong ones are listed.
-* A list setting was split at its commas only when it was one value, not when it was an indexed item, as which
-  `ServerCommandLine` passes each `-Cluster` option: `-Cluster "a:47500,b:47500"` and
-  `CLUSTER_ENDPOINTS__0=a:47500,b:47500` named one host that no node could resolve, and the node never started. Every
-  item is now split (`IgniteServerSettings.GetList`).
-* An empty `OTEL_SERVICE_NAME`, which the server reads outside `IgniteServerSettings`, ended the start with exit code
-  `1` and a stack trace that did not name it, when `OTEL_EXPORTER_OTLP_ENDPOINT` was set. It now means the default name
-  (`BuildWithManagement` in `src/AspNetCore.IgniteServer/Program.cs`).
-* `-PersistenceEnabled false` was accepted and ignored: with `PERSISTENCE_ENABLED=true` in the environment, which the
-  command line overrides, the node was persistent all the same. The option now passes its value on
-  (`ServerCommandLine.GetOverrides`).
-* A missing SSL file was found late: a store by the JVM, and the file of `SSL_CLIENT_CERTIFICATE_PATH` only once the
-  node had joined and activated its cluster, by an OpenSSL error that names neither the file nor the setting, again at
-  every restart (shown on a node of the image). `Validate` now lists the missing files, as it does for `CONFIG_FILE`.
-* `WAL_MODE` and `PAGE_EVICTION_MODE` took more than the names that the documentation lists, because `Enum.TryParse`
-  also reads numbers and comma-separated lists: `WAL_MODE=3` and `WAL_MODE=LogOnly,Background` passed the validation
-  as `None`, which turns the write-ahead log off, so a crash could cost data. Only the names count now
-  (`IgniteServerSettings.ParseEnum`).
-
-They were implemented in 2.19.0, authorized by the maintainer on 2026-12-21 (the metrics times), 2026-12-23 (the empty
-and mistyped settings), 2026-12-24 (the lists and the service name) and 2026-12-25 (`-PersistenceEnabled`, the SSL files
-and the names) before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
+* `METRICS_UPDATE_FREQUENCY_IN_SECONDS` and `METRICS_EXPIRE_TIME_IN_HOURS` must be positive: Ignite refused `0` in a
+  Java stack trace that did not name the setting (2026-12-21).
+* An empty setting is not set, and values of the wrong type are listed with the other errors: they were refused as
+  invalid, reached Java as an empty name, or stopped the server at the first one (2026-12-23).
+* Every item of a list setting is split at its commas (`IgniteServerSettings.GetList`): `-Cluster "a:47500,b:47500"`
+  named one host that no node could resolve (2026-12-24).
+* An empty `OTEL_SERVICE_NAME` means the default name; it ended the start (`BuildWithManagement` in
+  `src/AspNetCore.IgniteServer/Program.cs`, 2026-12-24).
+* `-PersistenceEnabled false` overrides `PERSISTENCE_ENABLED=true`; it was ignored (`ServerCommandLine.GetOverrides`,
+  2026-12-25).
+* Missing SSL files are listed; the client certificate was missed only once the node had activated its cluster
+  (2026-12-25).
+* `WAL_MODE` and `PAGE_EVICTION_MODE` take names only (`IgniteServerSettings.ParseEnum`): `WAL_MODE=3` passed as `None`,
+  which turns the write-ahead log off (2026-12-25).
 
 ## Sources
 

@@ -82,35 +82,23 @@ with one default, as the chart already did, leaving the history one setting away
 
 ## More Information
 
-Fixed within this decision (Tier 3): Java peer class loading (`PEER_CLASS_LOADING_ENABLED`, or `peerClassLoadingEnabled`
-in `SPRING_EXTRA_PROPERTIES_FILE`) was not warned about, although it runs other nodes' code as peer assembly loading
-does; nor were the passwords that thin clients send in plaintext without `USE_CLIENT_SSL`; and the warning about nodes
-without SSL looked at `USE_SSL` only, so it was wrong when a `-ConfigFile` set an `sslContextFactory`.
+Fixed within this decision (Tier 3):
 
-Also fixed within it (Tier 3): `scripts/ssl/ssl.ps1`, which `docs/configuration.md` names for certificates of one's own,
-made a set that validating clients refuse:
-
-* With OpenSSL 3.5, which writes version 3 certificates, the CA was not marked as one. A .NET client on Linux that
-  trusted it refused the server ("The remote certificate was rejected"), and only skipping the validation helped. With
-  OpenSSL 3.0, the certificates have version 1, without such a mark, and clients accept them.
-* The host names in `server_key.cnf` never reached the certificate, so clients could only connect to its common name.
-* A second run ended with exit code `0`, but left a new `ca.crt` beside the stores of the old CA.
-
-The CA is now marked as one, the server certificate has its host names, and each run replaces the whole set.
+* The server also warns about Java peer class loading, which runs other nodes' code as peer assembly loading does, and
+  about passwords that thin clients send in plaintext; and the warning about nodes without SSL follows an
+  `sslContextFactory` of a `-ConfigFile`.
+* `scripts/ssl/ssl.ps1` made certificates that validating clients refuse: with OpenSSL 3.5, the CA was not marked as
+  one; the host names in `server_key.cnf` never reached the server certificate; and a second run left a new `ca.crt`
+  beside the stores of the old CA. All three are fixed.
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward): the SQL history default on 2026-11-30 (independent of the Apache Ignite
-version), the warnings on 2026-12-23, the certificates on 2026-12-24.
+decision-record gate binds from `main` onward): the SQL history default on 2026-11-30, the warnings on 2026-12-23, the
+certificates on 2026-12-24.
 
-Documented in 2.19.0 (Tier 4): the update check, and `EXTRA_JVM_OPTS=-DIGNITE_UPDATE_NOTIFIER=false`, which turns it
-off, as a cluster without internet access may want (Network security in `docs/configuration.md`).
-
-Corrected in 2.19.0 (Tier 4): `docs/configuration.md` said that the `SSL_*_PASSWORD` settings stay on the node. On
-Ignite 2.18.0 (2026-12-24), an ordinary user read them with a `SELECT` from `SYS.CONFIGURATION` (`KeyStorePassword`,
-`TrustStorePassword`), those of `USE_SSL` as well as those of `USE_CLIENT_SSL`. No setting turns the view off, and the
-stores need their passwords, so there is nothing to change in the server: a password alone opens no connection without
-its store file. Network security in `docs/configuration.md` and `SECURITY.md` now say so. Ignite's 2.19 branch leaves
-such properties out of the view (its release notes call them masked); the release checks it on the published image.
+The store passwords in `SYS.CONFIGURATION`: on Ignite 2.18.0 (2026-12-24), an ordinary user read them with a `SELECT`
+(`KeyStorePassword`, `TrustStorePassword`). No setting turns the view off, and the stores need their passwords, so there
+is nothing to change in the server: a password alone opens no connection without its store file. Ignite's 2.19 branch
+leaves such properties out of the view; the release checks it on the published image.
 
 ## Sources
 

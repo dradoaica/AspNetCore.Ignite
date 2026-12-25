@@ -64,24 +64,18 @@ flowchart TB
     program -->|"returns"| exit
 ```
 
-* **`Program`** reads the configuration, validates the settings (exit code `1` with every error listed), builds the
-  host and returns the exit code of `ServerExit`. It cancels the default SIGTERM handling, so that the host stops the
-  node gracefully and the process returns its own exit code.
-* **`IgniteServerHostedService`** owns the node for the lifetime of the host. When it is created, it renders the Spring
-  configuration, creates the runner and logs the security warnings, so an invalid configuration fails the host's
-  start (exit code `1`). It then starts the SSL restarts, stops the node with the host, and turns a failure into exit
-  code `1` (and a stop that was not graceful into `2`).
+* **`Program`** reads and validates the settings (exit code `1` with every error listed), builds the host and returns
+  the exit code of `ServerExit`. It cancels the default SIGTERM handling, so that the host stops the node gracefully.
+* **`IgniteServerHostedService`** owns the node for the lifetime of the host. Its constructor renders the Spring
+  configuration, creates the runner and logs the security warnings, so an invalid configuration fails the host's start.
+  It starts the SSL restarts, stops the node with the host, and turns failures into exit codes.
 * **`IgniteServerRunner`** starts the node, has its cluster activated, registers the event listeners, and restarts or
-  stops the node on request; a stop that comes before the start means no node is started. Each run moves through the
-  phases of its `Phase` enum, which the [Node lifecycle](#node-lifecycle) diagram shows. The phase and the rest of the
-  lifecycle state are guarded by one lock, which is never held while Ignite is called. It starts and stops nodes
-  through `INodeLauncher`, so that its lifecycle can be tested without a JVM.
-* **`ClusterActivator`** activates the cluster of a started node (once `ACTIVATION_MIN_SERVER_NODES` have joined, for a
-  persistent cluster that starts for the first time), turns on the baseline auto-adjust and applies
-  `IGNITE_USER_PASSWORD`. It also deactivates the cluster before the cluster's last server node stops. Activation and
-  deactivation take turns under a lock of its own, and no activation begins once a stop or restart of the node has
-  begun, so an activation never undoes the deactivation of a stopping node. It keeps nothing between runs: the runner
-  passes in what it remembers.
+  stops the node on request. One lock guards its lifecycle state (see [Node lifecycle](#node-lifecycle)) and is never
+  held while Ignite is called. It starts and stops nodes through `INodeLauncher`, so that tests need no JVM.
+* **`ClusterActivator`** activates the cluster of a started node, turns on the baseline auto-adjust, applies
+  `IGNITE_USER_PASSWORD`, and deactivates the cluster before its last server node stops. Activation and deactivation
+  take turns under a lock of its own, and no activation begins once a stop or restart of the node has begun, so an
+  activation never undoes the deactivation of a stopping node. It keeps nothing between runs.
 * **`IgniteNodeState`** is what health checks and metrics read: the running node, whether it is started and ready, and
   the caches it rebalances.
 
@@ -101,17 +95,15 @@ flowchart LR
     spring --> start
 ```
 
-* Each source overrides the previous one. A list setting (`CLUSTER_ENDPOINTS`, `SQL_SCHEMAS`) comes from one source,
-  the one of the highest priority: the configuration would otherwise merge the lists of several sources index by index.
+* Each source overrides the previous one. A list setting (`CLUSTER_ENDPOINTS`, `SQL_SCHEMAS`) comes from one source, the
+  one of the highest priority: .NET would otherwise merge the lists of several sources index by index.
 * The node is configured twice, and Ignite merges both:
-    * **.NET** (`IgniteConfigurationFactory`): the default configuration, then a `-ConfigFile` (the properties it sets),
-      then the settings: JVM options, memory, storage, timeouts, thread pools, static discovery, authentication, SSL
-      between nodes. The .NET configuration wins for the properties it sets. The JVM options and event types the server
-      needs are added back after the file (`RequiredEventTypes`, the `--add-opens` options, `-Xrs`).
-    * **Spring XML** (`config/spring-config.xml`, rendered into a private file): what .NET cannot set, the GRACEFUL
-      shutdown policy, no environment variables as node attributes, the Kubernetes IP finder, thin client SSL, and the
-      `SPRING_EXTRA_*` fragments. Values are inserted at `{{NAME}}` tokens, XML-escaped; Spring expressions (`#{`) are
-      refused.
+    * **.NET** (`IgniteConfigurationFactory`): the defaults, then a `-ConfigFile`, then the settings
+      ([precedence](configuration.md#configuration-file)). It wins for the properties it sets.
+    * **Spring XML** (`config/spring-config.xml`, rendered into a private file): what .NET cannot set, i.e., the
+      GRACEFUL shutdown policy, no environment variables as node attributes, the Kubernetes IP finder, thin client SSL,
+      and the `SPRING_EXTRA_*` fragments. Values are inserted at `{{NAME}}` tokens, XML-escaped; Spring expressions
+      (`#{`) are refused.
 * Discovery is static (`CLUSTER_ENDPOINTS`, or the node itself) unless `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`
   without endpoints or `SPI_PORT`: the nodes then find each other through the Kubernetes API.
 
@@ -147,38 +139,31 @@ stateDiagram-v2
     Stopped --> [*]
 ```
 
-The states are the values of `IgniteServerRunner.Phase`. `IgniteServerRunner.Transition` refuses any change that the
-diagram does not show, so the diagram and the code cannot drift apart unnoticed. The one exception is a `Run` that
-throws (e.g., a failed start), which ends in `Stopped` from the phase it is in. When it throws after the node started
+The states are the values of `IgniteServerRunner.Phase`; those inside `Activating` and `Running` belong to
+`ClusterActivator` and `RebalanceTracker`. `IgniteServerRunner.Transition` refuses any change that the diagram does not
+show, except that a `Run` that throws ends in `Stopped` from the phase it is in. When it throws after the node started
 (e.g., its activation failed), that node is still up: the hosted service fails the server, and its `Stop` stops the
-node through the last `NodeRun`. Each start of the node is a `NodeRun`:
-its node, the signals of its start and stop, and its one stop. The states inside `Activating` and
-`Running` are those of `ClusterActivator` and `RebalanceTracker`.
+node. Each start of the node is a `NodeRun`: its node, the signals of its start and stop, and its one stop.
 
 * **Started** (`/health/startup`) once the node has joined the topology, also while its cluster waits for
   `ACTIVATION_MIN_SERVER_NODES`, so that a startup probe does not restart nodes waiting for each other.
 * **Ready** (`/health/readiness`) once the cluster was activated and, with `READY_WHEN_REBALANCED`, the node caught up:
-  it is in the baseline (which the baseline auto-adjust adds it to) and has not rebalanced for 10 seconds
-  (`RebalanceTracker`; a cache destroyed meanwhile no longer counts). A rolling restart therefore moves on only once the
-  restarted node holds its data again. The catch-up advances when readiness is read (the probe, the `node_ready` gauge),
-  because the baseline is read from Ignite on each read. So that a node is never unready for good, it is ready anyway
-  `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (600 by default) after it runs, in the baseline or not, and a rebalance
+  it is in the baseline and has not rebalanced for 10 seconds (`RebalanceTracker`; a cache destroyed meanwhile no longer
+  counts). The catch-up advances when readiness is read (the probe, the `node_ready` gauge), because the baseline is
+  read from Ignite then. A node is ready anyway `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` after it runs, and a rebalance
   that started longer ago than that does not delay the end of its catch-up.
-* **Restart and stop requests** move the run to `Restarting` or `Stopping`: a stop always wins over a restart, and a
-  restart is taken by the next start. A request that comes during the activation means the cluster is not activated.
-  `Restart` returns `Restarting`, `NotRunning` or `TimedOut`; a stop that throws is handled as one that timed out, but
+* **Restart and stop requests:** a stop always wins over a restart, and a restart is taken by the next start. A request
+  during the activation means the cluster is not activated. A stop that throws is handled as one that timed out, but
   `Restart` then throws instead of returning `TimedOut` (`SslFileRestarter` stops the server either way).
 * **The graceful stop** (Ignite's GRACEFUL shutdown policy) waits until the node's partitions have copies on other
-  nodes, within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`; a node that is still starting is stopped once started, within the
-  same timeout. No other node can take over the partitions of the cluster's last server node, so that node deactivates
-  the cluster first and stops at once; after a restart, it activates the cluster again without waiting for other
-  nodes.
+  nodes, within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, which includes the start of a node that is still starting. No node
+  can take over from the cluster's last server node, so that node deactivates the cluster first and stops at once; after
+  a restart, it activates the cluster again without waiting for others.
 * **A node that stops on its own** (e.g., segmented from the cluster) stops the server with exit code `1`, and its
   container restarts.
 
-What each call does in each phase. Every start of the node is stopped once: the first stop begins it, and a later stop
-or restart waits for that same stop instead of beginning another. `Run` returns only once its node has stopped, so two
-nodes never run at once.
+What each call does in each phase. Every node is stopped once: a later stop or restart waits for the stop that already
+began. `Run` returns only once its node has stopped, so two nodes never run at once.
 
 | Phase        | `Restart(timeout)`                                                                                                                                    | `Stop(timeout)`                                                                                                                            | The node stops on its own                    |
 |--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------|
@@ -231,31 +216,25 @@ sequenceDiagram
 
 ### Exit codes
 
-`0` after a graceful stop, `1` after a failure (invalid settings, a failed start or password change, a node that
-stopped unexpectedly), `2`
-after a stop that was not graceful or failed, and `130` when Ignite halts the JVM after a critical failure: see
-[Configuration](configuration.md#exit-codes) for the table. `ServerExit` keeps
-the first cause: a failure stops the server, and that stop is then not graceful either.
+See [Configuration](configuration.md#exit-codes) for their meaning. `ServerExit` keeps the first cause: a failure stops
+the server, and that stop is then not graceful either.
 
 ## Cluster maintenance on the node
 
-* **Activation and baseline** (`ClusterActivator`): a persistent cluster records its baseline on its first
-  activation, so it waits for `ACTIVATION_MIN_SERVER_NODES`. The baseline then follows the topology after
-  `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS` (5 minutes with persistence, so that a restarted node returns with its data;
-  30 seconds without).
+* **Activation and baseline** (`ClusterActivator`): see [Persistent Mode](configuration.md#persistent-mode). A
+  persistent cluster records its baseline on its first activation, so it waits for `ACTIVATION_MIN_SERVER_NODES`.
 * **Password** (`IgniteUserPasswordManager`): the node connects as a thin client to its own connector, at the address
   and port it bound (loopback, unless a `-ConfigFile` binds the connector to one address; a host name only when it
-  resolves to an address of this machine), never to other nodes, which would receive the password too. It runs
-  `ALTER USER` through a temporary cache of its own. It tries the
-  most likely current password first (the default one on a new cluster, `IGNITE_USER_PREVIOUS_PASSWORD` otherwise), and
-  a password another node applied first counts as applied. A password that cannot be applied fails the run, so the
-  server stops with exit code `1` rather than serve with another password
+  resolves to an address of this machine), never to other nodes, which would receive the password too. It runs `ALTER
+  USER` through a temporary cache of its own, trying the most likely current password first (the default one on a new
+  cluster, `IGNITE_USER_PREVIOUS_PASSWORD` otherwise); a password another node applied first counts as applied. A
+  password that cannot be applied fails the run
   ([ADR-0010](adrs/0010-node-applies-the-user-password-through-its-own-connector.md)).
 * **Lost partitions** (`LostPartitionsListener`): every node logs the losses that Ignite reports to it. The oldest
-  server node asks Ignite which partitions are lost, after its start, after each batch of reported losses and after each
-  topology change, and resets them: Ignite reports no losses to a node that was not listening yet, e.g., those found
-  while it activated the cluster. A persistent cluster waits for a node that owns them to return; an in-memory one drops
-  the departed nodes from the baseline first, and that data is gone.
+  server node asks Ignite which partitions are lost (after its start, each batch of reported losses and each topology
+  change), as Ignite reports none to a node that was not listening yet, and resets them: in a persistent cluster once a
+  node that owns them returns, in an in-memory one after dropping the departed nodes from the baseline, so that data is
+  gone.
 
 ## Client library
 
@@ -268,23 +247,10 @@ flowchart LR
 ```
 
 * `IgniteManager` connects on first use, not when it is resolved. Concurrent callers share one connection attempt, and
-  a failed attempt is retried by the next call.
+  the next call retries a failed one.
 * Retries happen at three levels, each for its own failures: the connection (`ConnectRetryCount`), the operations of
-  `IgniteManager` once connected (`OperationRetryCount`, transient failures only: a lost connection or a cluster that is
-  not active), and the reads of the thin client itself (`RetryLimit`).
-* Options come from `ASPNETCORE_IGNITE_*` keys, a configuration section, or code (`AddIgnite(...)`).
-
-## Tests
-
-* **Unit tests** (no Docker, no JVM): settings and validation, configuration and Spring rendering, listeners, metrics,
-  and the node lifecycle on the fake nodes of `FakeNodeLauncher`, whose stops a test can hold back.
-  `ServerLogTests` checks that the log messages the integration tests wait for still exist, and `DocumentationTests`
-  that every setting is in [Configuration](configuration.md).
-* **Integration tests** (Docker, Testcontainers): the image itself, with real clusters: authentication, SSL and
-  rotation, activation, rebalancing, lost partitions, the management endpoints, the control utility and the exit codes.
-* **Chart tests** (CI): the image with its Helm chart in kind.
-
-See [Development](development.md) for how to run them.
+  `IgniteManager` once connected (`OperationRetryCount`, transient failures only), and the reads of the thin client
+  itself (`RetryLimit`).
 
 ## Where to change what
 

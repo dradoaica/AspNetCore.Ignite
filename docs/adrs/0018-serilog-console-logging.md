@@ -51,13 +51,11 @@ one logger covers both runtimes, and JSON lines parse without patterns.
 
 ## More Information
 
-Fixed within this decision (Tier 3): while a node waited for others to join or for its data, each readiness probe, and
-each run of the health checks for the metrics, logged `Health check "ignite-node" with status Unhealthy` as an error: 17
-in two minutes with a probe every 10 seconds. An alert on errors, the level at which the server logs lost data, fired at
-every rollout. A `MinimumLevel.Override` of `Fatal` for `Microsoft.Extensions.Diagnostics.HealthChecks` in
-`src/AspNetCore.IgniteServer/serilog.config.json` now keeps these lines out; the probes and `ignite_node_ready` still
-report the state. Implemented in 2.19.0, authorized by the maintainer on 2026-12-24 before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward).
+Fixed within this decision (Tier 3): each unhealthy probe was logged as an error, 17 in two minutes, so an alert on
+errors, the level at which the server logs lost data, fired at every rollout. A `MinimumLevel.Override` of `Fatal` for
+`Microsoft.Extensions.Diagnostics.HealthChecks` in `src/AspNetCore.IgniteServer/serilog.config.json` keeps these lines
+out; the probes and `ignite_node_ready` report the state. Implemented in 2.19.0 on 2026-12-24, authorized by the
+maintainer before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 

@@ -59,25 +59,18 @@ runs the cases of `scripts/ci/check-coverage.sh` and `scripts/ci/check-docs.sh` 
 
 ## More Information
 
-The governance check in CI was added in 2.19.0, authorized by the maintainer on 2026-11-30 before acceptance, which
-remains the maintainer's (the decision-record gate binds from `main` onward).
+Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward):
 
-Fixed within this decision (Tier 3), implemented in 2.19.0, authorized by the maintainer on 2026-12-24 (the first two)
-and 2026-12-25 before acceptance:
-
-* Two gates failed without a word. `scripts/check-vulnerable-packages.sh` kept the errors of `dotnet` to itself (e.g.,
-  with the package source out of reach), and `scripts/ci/check-coverage.sh` never reached its message about a report
-  without coverage. Both now say why they fail.
-* The Docker build copied the data of local nodes (`work/`) and the private keys that `scripts/ssl/ssl.ps1` generates
-  into its build stage, and so into the build cache of the developer's machine. `.dockerignore` now excludes them; the
-  image never had them.
-* Two gates passed without checking. The governance check skipped the comparison with the base when the base could not
-  be fetched, so a change to an approved record would have gone unnoticed; the step now fails (shown with a failing `git
-  fetch`). `scripts/ci/check-docs.sh` checked no name once the heading "Where to change what" of `docs/architecture.md`
-  was reworded; it now fails when it finds no table.
-* The `tests` job failed on seven unit tests that passed on the developer's machine: they read the sample keystores from
-  the output of the server project, which has them in Debug builds only. The unit test project now copies the stores
-  itself, and `docs/development.md` and `CONTRIBUTING.md` test with `-c Release`, as CI does.
+* The governance check runs in CI (2026-11-30).
+* `scripts/check-vulnerable-packages.sh` and `scripts/ci/check-coverage.sh` say why they fail (2026-12-24).
+* `.dockerignore` keeps the data of local nodes (`work/`) and the private keys that `scripts/ssl/ssl.ps1` generates out
+  of the build cache; the image never had them (2026-12-24).
+* Two gates passed without checking: the governance check when the base could not be fetched, and
+  `scripts/ci/check-docs.sh` when the heading "Where to change what" of `docs/architecture.md` was reworded. Both now
+  fail (2026-12-25).
+* The unit test project copies the sample keystores itself: seven tests failed in CI, as the server project has them in
+  Debug builds only. The documentation tests with `-c Release`, as CI does (2026-12-25).
 
 ## Sources
 

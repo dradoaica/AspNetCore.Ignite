@@ -65,25 +65,20 @@ two-node cluster with Kubernetes discovery in kind (job `chart` of `.github/work
 
 ## More Information
 
-Fixed within this decision (Tier 3):
+Fixed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward):
 
-* With `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`, a `-ConfigFile` without a discovery was accepted, and the node failed
-  in Java or fell back to multicast, which finds no other pods. It is now refused before the JVM starts.
-* The node's own address replaced the `ipFinder` of a `-ConfigFile` without a word: two nodes with a file that named
-  both ran as two active clusters of one node each, so their data diverged. A warning now names the settings that use
-  the file's finder or other nodes (`IgniteConfigurationFactory.ApplyDiscovery`). Keeping the file's finder instead
-  would change the documented precedence of the settings over the file (Tier 1).
-* The node's own endpoint was the machine's address and `SPI_PORT` or 47500, also when a `-ConfigFile` bound the
-  discovery elsewhere (`localPort` or `localAddress` of its `discoverySpi`, or `localhost`): the node looked for itself
-  where it did not listen, and never started. The endpoint is now the address and port it binds.
+* With `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`, a `-ConfigFile` without a discovery is refused before the JVM starts;
+  the node failed in Java or fell back to multicast (2026-12-23).
+* A warning names the settings that use the `ipFinder` of a `-ConfigFile` when the node's own address replaces it
+  (`IgniteConfigurationFactory.ApplyDiscovery`): two nodes with such a file ran as two clusters, whose data diverged.
+  Keeping the file's finder instead would change the documented precedence (Tier 1) (2026-12-24).
+* The node's own endpoint is the address and port it binds, also when a `-ConfigFile` sets them; the node looked for
+  itself elsewhere, and never started (2026-12-24).
 
-Implemented in 2.19.0, authorized by the maintainer on 2026-12-23 (the first) and 2026-12-24 (the others) before
-acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
-
-Documented in 2.19.0 (Tier 4): networks with only IPv6. On one, two nodes with `CLUSTER_ENDPOINTS` never became ready
-("Failed to resolve address from IP finder"); with `EXTRA_JVM_OPTS=-Djava.net.preferIPv4Stack=false`, they formed a
-cluster at once, and the thin client, communication and management ports answered over IPv6 (Ignite 2.18.0,
-2026-12-24). Kubernetes discovery on such a network is unverified.
+Networks with only IPv6: two nodes with `CLUSTER_ENDPOINTS` formed a cluster only with
+`EXTRA_JVM_OPTS=-Djava.net.preferIPv4Stack=false`; the thin client, communication and management ports then answered
+over IPv6 (Ignite 2.18.0, 2026-12-24). Kubernetes discovery on such a network is unverified.
 
 Open: the Kubernetes IP finder reads the Endpoints API, which Kubernetes deprecates; to revisit with Ignite upgrades
 (Endpoints API in `docs/kubernetes.md`; existing-system map, Risk 8).

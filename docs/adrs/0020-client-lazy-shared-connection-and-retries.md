@@ -110,46 +110,30 @@ the library's project.
 
 Fixed within this decision (Tier 3):
 
-* A connection attempt outlived `Dispose`, as it checked for disposal only after its retries, so an application that
-  stopped while the cluster was unreachable left a thread-pool thread retrying and sleeping for up to about 90 s by
-  default.
+* A connection attempt outlived `Dispose`: a thread-pool thread kept retrying for up to about 90 s (2026-12-05).
 * A single value for the `Endpoints` of a section (e.g., `Ignite__Endpoints=ignite:10800`) was ignored without a word,
-  as the configuration binder ignores a scalar for a list: the client connected to `127.0.0.1`, or to the endpoints of
-  `ASPNETCORE_IGNITE_ENDPOINT`.
-* `IgniteClientOptions.EnableClusterDiscovery=false` had no effect, because
-  `IgniteClientFactory.GetIgniteClientConfiguration` always turned heartbeats on, and Ignite.NET starts the discovery
-  from the first heartbeat's answer, before it reads the setting: 20 of 20 clients with heartbeats connected to a node
-  that was not among their endpoints, none of 20 without (Ignite 2.18.0, 2026-12-24). Where such a node was unreachable,
-  the case `docs/client.md` gives the setting for, `Dispose`, and so the application's shutdown, blocked for 60 s.
-  Heartbeats now follow the setting. To recheck on an Ignite upgrade.
-* `DestroyCacheAsync` and `DestroyCache` were not retried, as `OperationRetryCount` promises for the operations of
-  `IgniteManager`: while a node restarted, destroying a cache failed at once, and creating one succeeded after 6 s. They
-  now use the same retry helper; destroying a cache twice does no harm.
+  as the configuration binder ignores a scalar for a list (2026-12-23).
+* `IgniteClientOptions.EnableClusterDiscovery=false` had no effect, because Ignite.NET starts the discovery from the
+  first heartbeat's answer, before it reads the setting: 20 of 20 clients with heartbeats connected to a node that was
+  not among their endpoints, none of 20 without (Ignite 2.18.0). Where such a node was unreachable, `Dispose` blocked
+  for 60 s. Heartbeats now follow the setting (2026-12-24). To recheck on an Ignite upgrade.
+* `DestroyCacheAsync` and `DestroyCache` were not retried, as `OperationRetryCount` promises; destroying a cache twice
+  does no harm (2026-12-24).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the retry helper, the deprecation and the refusal of invalid true/false
-keys on 2026-11-30 (independent of the Apache Ignite version), the end of the retries on `Dispose` on 2026-12-05, the
-single endpoints value on 2026-12-23, the heartbeats and the retries of destroying a cache on 2026-12-24.
+keys on 2026-11-30, the fixes on the dates above.
 
-Documented in 2.19.0 (Tier 4): with SSL, the client checks the revocation of the server certificate by default
-(`IgniteClientOptions.SslCheckCertificateRevocation`), so it refuses a certificate of a private CA that publishes no
-revocation list, even where the machine trusts that CA, with an error that does not name the cause. `docs/client.md`
-now says that such a CA needs the setting to be `false`. `docs/client.md` also tells applications to keep the cache
-that `GetOrCreateCacheClientAsync` returns, which it did not mention: on a node of the image, on the same machine,
-getting the cache again before every read took 698 instead of 398 µs with one caller, and 94 instead of 64 µs per read
-with 16 (2026-12-25).
+Measured for `docs/client.md` (Ignite 2.18.0, 2026-12-25):
 
-Also documented in 2.19.0 (Tier 4), in `docs/client.md`, both shown on 2026-12-25 (Ignite 2.18.0):
-
-* Host names of the endpoints. After a node's container was replaced and had another address, a client failed for the
-  180 s observed, although the name already led to the new address and a new client connected at once. When two nodes
-  were replaced one after the other, a client with cluster discovery stayed connected, and one without it did not come
-  back. Through an address that stayed, both were back in 2 s, so the page recommends one (in Kubernetes, the Service
-  with a cluster IP). The library does not create a new client by itself: the caches that applications keep belong to
-  the old one, and would fail all the same.
-* The jars of a thick client. An application that references only this package builds without them, and
-  `IgniteClientFactory.ConnectAsClient` fails with "Java class is not found". The package leaves them out on purpose, as
-  thin clients do not need them; the page now names the reference to `Apache.Ignite` that brings them.
+* Getting the cache again before every read took 698 instead of 398 µs with one caller, and 94 instead of 64 µs per read
+  with 16.
+* After a node's container was replaced and had another address, a client failed for the 180 s observed, although the
+  name already led to the new address. Through an address that stayed, it was back in 2 s, so the page recommends one.
+  The library does not create a new client by itself: the caches that applications keep belong to the old one, and would
+  fail all the same.
+* The package leaves Ignite's jars out on purpose, as thin clients do not need them; a thick client needs a reference of
+  the application's own to `Apache.Ignite`.
 
 ## Sources
 
