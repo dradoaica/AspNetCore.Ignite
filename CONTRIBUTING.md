@@ -34,8 +34,8 @@ documentation fixes, new features and version upgrades.
 
 ```bash
 dotnet build AspNetCore.Ignite.slnx
-dotnet test tests/AspNetCore.Ignite.UnitTests
-dotnet test tests/AspNetCore.Ignite.IntegrationTests
+dotnet test tests/AspNetCore.Ignite.UnitTests -c Release
+dotnet test tests/AspNetCore.Ignite.IntegrationTests -c Release
 ./scripts/check-vulnerable-packages.sh
 ```
 

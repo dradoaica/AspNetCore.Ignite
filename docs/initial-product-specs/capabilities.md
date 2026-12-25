@@ -196,7 +196,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 - **What:** `services.AddIgnite()` with flat `ASPNETCORE_IGNITE_*` keys, a configuration section and/or code;
   `IIgniteManager` for the thin client and caches (`GetClientAsync`, `GetOrCreateCacheClientAsync`,
-  `DestroyCacheAsync`) (`docs/client.md:16-33`).
+  `DestroyCacheAsync`) (`docs/client.md:16-37`).
 - **Defaults and limits:** endpoint `127.0.0.1`; cluster discovery (partition awareness) on, without it no heartbeats;
   .NET 10 only.
 - **Decisions:** ADR-0003, ADR-0020.
@@ -219,7 +219,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **What:** `GetOrCreateCacheClientAsync` (and the obsolete `GetOrCreateCacheClient`) and, for thick clients and
   server nodes, `CacheFactory.GetOrCreateCache`.
 - **Defaults and limits:** partitioned, 1 backup, SQL query entity, one cache group per value type (a type name over 227
-  bytes is shortened); names that do not work are refused (`docs/client.md:75-90`); platform caches only through thick
+  bytes is shortened); names that do not work are refused (`docs/client.md:79-94`); platform caches only through thick
   clients or server nodes; text with emoji comes back with NUL characters (Ignite.NET).
 - **Decisions:** ADR-0021, ADR-0002.
 - **Verified by:** unit `CacheFactoryTests`, `SystemExtensionsTests`; integration
@@ -242,7 +242,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### R1. Released artifacts
 
 - **What:** a GitHub release publishes the multi-platform image to GHCR and the NuGet package (its readme is
-  `docs/client.md`), under one version, with floating image tags moved only forward (`docs/development.md:71-87`).
+  `docs/client.md`), under one version, with floating image tags moved only forward (`docs/development.md:72-88`).
 - **Decisions:** ADR-0022, ADR-0025.
 - **Verified by:** release dry run; `scripts/ci/test-release-tags.sh` and `scripts/ci/test-scripts.sh` (a workflow fails
   when a part of a pipe fails) in every build.

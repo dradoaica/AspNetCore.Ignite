@@ -31,6 +31,8 @@
         <None Include="..\..\docs\configuration.md" Link="docs\configuration.md" CopyToOutputDirectory="PreserveNewest"/>
         <!-- the TLA+ spec of the node lifecycle, whose phase changes DocumentationTests checks against the runner's -->
         <None Include="..\..\docs\tlaplus\ServerLifecycle\ServerLifecycle.tla" Link="docs\tlaplus\ServerLifecycle.tla" CopyToOutputDirectory="PreserveNewest"/>
+        <!-- the sample stores: the server project copies them in Debug builds only, and CI tests a Release build -->
+        <None Include="..\..\src\AspNetCore.IgniteServer\config\*.jks;..\..\src\AspNetCore.IgniteServer\config\*.pfx" LinkBase="stores" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
     <ItemGroup>

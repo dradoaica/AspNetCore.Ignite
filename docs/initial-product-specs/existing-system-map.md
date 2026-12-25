@@ -37,7 +37,7 @@ This map says what exists, not what should be built. It is input data and author
   `docs/architecture.md:5-8`). Shipped as the `aspnetcore.ignite-server` container image (`README.md:17-21`) and run
   in Kubernetes by the `aspnetcore-ignite-server` Helm chart (`charts/aspnetcore-ignite-server/Chart.yaml:1-6`).
 - A thin-client library, `AspNetCore.Ignite`, for ASP.NET Core applications: dependency injection, options, logging,
-  health checks and resilient connections (`src/AspNetCore.Ignite/AspNetCore.Ignite.csproj:6`, `docs/client.md:1-33`).
+  health checks and resilient connections (`src/AspNetCore.Ignite/AspNetCore.Ignite.csproj:6`, `docs/client.md:1-37`).
 - Version 2.19.0 targets Apache Ignite 2.19.0 but runs Ignite 2.18.0 until 2.19.0 is released
   (`Directory.Packages.props:4-7`). The project version follows the Ignite version (`CONTRIBUTING.md:91-97`).
 - Origin: extracted from the Tarzan project (`README.md:1`). License MIT (`LICENSE.md:1-3`).
@@ -176,7 +176,7 @@ joined/left/failed/segmented, rebalance started/stopped, partition data lost, ca
 so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostPartitionsListener` and
 `DiscoveryEventListener` (registered after activation, `IgniteServerRunner.cs:412-429`). No external message bus.
 
-**Client library public API** (`docs/client.md:16-73`):
+**Client library public API** (`docs/client.md:16-77`):
 
 - `IIgniteManager` (`src/AspNetCore.Ignite/Abstractions/IIgniteManager.cs:10-63`): `GetClientAsync`,
   `GetOrCreateCacheClientAsync`, `DestroyCacheAsync`; obsolete and blocking, to be removed in the next major version:
@@ -193,7 +193,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   (`Utils/SystemExtensions.cs:7-20`).
 - `IgniteClientFactory.ConnectAsClient(IgniteConfiguration)` starts a **thick client node** (a JVM) in the calling
   process (`IgniteClientFactory.cs:102-108`); the servers admit it only with their authentication and shutdown policy
-  (`docs/client.md:92-123`).
+  (`docs/client.md:96-127`).
 - `CacheFactory` (`CacheFactory.cs:21`): connection members are `[Obsolete]` and forward to `IgniteClientFactory`
   (`:24-85`), to be removed in the next major version (`docs/upgrading.md:104-106`,
   `tests/AspNetCore.Ignite.UnitTests/IgniteClientFactoryTests.cs:13-18`); `GetOrCreateCache` (thick, with platform
@@ -226,7 +226,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   types in another group than existing ones (`docs/upgrading.md:98-100`). Names that do not work (an emoji, or too long
   for a directory of the servers) are refused (`CacheFactory.cs:175-191`); names in a group that the servers cannot save
   (a `/`, or more than 237 bytes) are not: such a cache is missing after a full restart until an application creates it
-  again (`docs/client.md:75-90`). Inferred: group and backups of an existing cache cannot change after creation, so
+  again (`docs/client.md:79-94`). Inferred: group and backups of an existing cache cannot change after creation, so
   these defaults are durable.
 - **SQL schemas** created on start from `SQL_SCHEMAS` (`IgniteConfigurationFactory.cs:96-99`). No application schema
   or migration exists in this repository.
@@ -325,9 +325,9 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
   `scripts/ci/release-tags.sh:1-28`); builds per-arch images pushed by digest with SBOM and provenance
   (`release.yml:143-207`) and merges them into one tagged index (`release.yml:209-260`); then packs and pushes NuGet to
   GitHub Packages and, with `NUGET_API_KEY`, nuget.org, only after the image pushed (`release.yml:86-141`); for a final
-  patch release (not a prerelease) opens a chart PR with `HELM_CHARTS_TOKEN` (`release.yml:262-339`,
+  patch release (not a prerelease) opens a chart PR with `HELM_CHARTS_TOKEN` (`release.yml:262-345`,
   `scripts/ci/bump-chart.sh:1-49`). Manual dispatch is a dry run (`release.yml:3-13`). Package and image share one
-  version (`src/Directory.Build.props:5-7`). Release steps: `docs/development.md:71-87`.
+  version (`src/Directory.Build.props:5-7`). Release steps: `docs/development.md:72-88`.
 - **Ignite Upgrade workflow**: regenerates `JavaLibs.props` on Dependabot's `Apache.Ignite` PRs and pushes to them
   (`.github/workflows/ignite-upgrade.yml:1-40`).
 - **Deploy (chart)**: StatefulSet `<fullname>-cluster`, `podManagementPolicy: Parallel`, `RollingUpdate`,
@@ -488,15 +488,16 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
    the chart refuses a rolling upgrade across minors (`templates/stateful-set.yaml:13-32`).
 4. **Calcite becomes the default SQL engine in Ignite 2.19** and needs `ignite-calcite`
    (`docs/upgrading.md:170-173`); `JavaLibs.props` has no Calcite module. The password change runs `ALTER USER` through
-   SQL (`docs/upgrading.md:182-183`), checked on Calcite with Ignite 2.18.0 only (2026-11-29).
+   SQL (`docs/upgrading.md:186-187`), checked on Calcite with Ignite 2.18.0 only (2026-11-29).
    Update 2026-12-11: the Apache.Ignite 2.19 package bundles `ignite-calcite` with its dependencies, and
    `scripts/update-java-libs.py` counts them as packaged from 2.19.0 on (ADR-0007).
    Update 2026-12-17: the 2.19.0-rc0 package shipped `ignite-calcite` without 15 of the 21 jars of Ignite's
    `libs/ignite-calcite`, and no node could start on it; `scripts/update-java-libs.py` now counts as packaged only the
    jars the package ships and adds the dependencies of its modules that it lacks (ADR-0007). With them, the image built
    on 2.19.0-rc0 passed the integration tests, `ALTER USER` on Calcite included.
-   Update 2026-12-25: on 2.19.0-rc1, Calcite rounds fractions written to `DECIMAL` columns declared without a scale, and
-   SQL over REST fails (`docs/upgrading.md:174-181`); a `sqlConfiguration` in `SPRING_EXTRA_PROPERTIES_FILE` keeps H2.
+   Update 2026-12-25: on 2.19.0-rc1, Calcite refuses SQL that only H2 knows (e.g., `MERGE INTO ... VALUES`), rounds
+   fractions written to `DECIMAL` columns declared without a scale, and fails SQL over REST
+   (`docs/upgrading.md:174-185`); a `sqlConfiguration` in `SPRING_EXTRA_PROPERTIES_FILE` keeps H2.
 5. **Ignite.NET workaround**: `GetBaselineTopology` throws a Java NPE on a never-activated persistent node; the code
    catches it by message text (`ClusterActivator.cs:175-198`) and says to recheck on an Ignite upgrade.
 6. **Jetty 11 out of community support**; REST off for that reason (`docs/configuration.md:142-143`); Ignite 2.19 moves
@@ -522,7 +523,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
     context (`.dockerignore:16-18`).
 16. **Obsolete public API** still shipped until the next major (`CacheFactory.cs:24-85`, `docs/upgrading.md:104-106`).
 17. **Sync-over-async** in the client: the obsolete `GetOrCreateCacheClient` and `DestroyCache` block on the connection
-    task (`IgniteManager.cs:187`), up to about 90 s by default (`docs/client.md:59-63`), until their removal in the next
+    task (`IgniteManager.cs:187`), up to about 90 s by default (`docs/client.md:63-67`), until their removal in the next
     major version (ADR-0020).
 18. **Resolved: no more Polly**: the client library retries on its own (ADR-0020).
 19. **Metrics cost with many caches**: each snapshot (at most once per second) reads lost partitions of every cache,
@@ -563,7 +564,7 @@ so it sees rebalancing during join, `IgniteServerRunner.cs:100-115`), `LostParti
     (repository review of 2026-12-24; ADR-0021, ADR-0017, ADR-0023, ADR-0025, ADR-0019).
 32. **Defects of Ignite 2 that the docs only work around**: store passwords in `SYS.CONFIGURATION` (up to 2.18,
     ADR-0019), nodes that no longer slow down writers after the cluster was deactivated and activated by hand
-    (`docs/configuration.md:53-55`, ADR-0013), and text with emoji that Ignite.NET garbles (`docs/client.md:87-90`,
+    (`docs/configuration.md:53-55`, ADR-0013), and text with emoji that Ignite.NET garbles (`docs/client.md:91-94`,
     ADR-0002). The last two are in Ignite's 2.19 branch too.
 33. **Resolved: a password with an emoji written to the log**, **floating image tags that could move backwards when the
     releases could not be listed**, **stores of a `-ConfigFile` whose renewal went unnoticed**, a **default password set

@@ -69,6 +69,13 @@ test, although it runs only at a release, where a mistake goes into a pull reque
 had `scripts/ci/check-paired-versions.sh`, whose mistake would let a release branch pair with a chart of another
 version. Their cases showed no defect.
 
+Fixed within this decision (Tier 3, authorized by the maintainer on 2026-12-25 before acceptance): the `chart` job of
+the Release workflow could not be run again once it had pushed its branch. When the pull request could not be opened
+(e.g., a `HELM_CHARTS_TOKEN` that may push but not open pull requests), a re-run with a better token failed at `git
+push`, as its new commit is not based on the branch, until someone deleted the branch by hand (shown with local
+repositories and a fake `gh`). A re-run now replaces the branch and opens the pull request, or ends with a notice when
+it is open already. The job itself runs only at a release, so this step is not tested on GitHub.
+
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D23)

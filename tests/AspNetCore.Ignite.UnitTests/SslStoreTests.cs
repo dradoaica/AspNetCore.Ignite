@@ -42,5 +42,5 @@ public sealed class SslStoreTests
     [Fact]
     public void AMissingStore_DoesNotOpen() => Assert.False(SslStore.Opens(PathOf("missing.jks"), Password));
 
-    private static string PathOf(string store) => Path.Combine(AppContext.BaseDirectory, "config", store);
+    private static string PathOf(string store) => Path.Combine(AppContext.BaseDirectory, "stores", store);
 }

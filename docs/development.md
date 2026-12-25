@@ -22,14 +22,15 @@ or set a `DEPENDABOT_PUSH_TOKEN` Dependabot secret (a token with `contents: writ
 ## Tests
 
 ```
-dotnet test tests/AspNetCore.Ignite.UnitTests
-dotnet test tests/AspNetCore.Ignite.IntegrationTests
+dotnet test tests/AspNetCore.Ignite.UnitTests -c Release
+dotnet test tests/AspNetCore.Ignite.IntegrationTests -c Release
 ./scripts/check-vulnerable-packages.sh
 ```
 
-The unit tests need neither Docker nor a JVM. The node lifecycle (the runner, the hosted service, the SSL restarts and
-the metrics) runs on fake nodes of `FakeNodeLauncher`, whose stops a test can hold back to reproduce the orderings that
-the integration tests cannot time; `Fake` answers the calls of any other Ignite interface by member name.
+CI tests a Release build, whose output has no sample keystores: test with `-c Release` too. The unit tests need neither
+Docker nor a JVM. The node lifecycle (the runner, the hosted service, the SSL restarts and the metrics) runs on fake
+nodes of `FakeNodeLauncher`, whose stops a test can hold back to reproduce the orderings that the integration tests
+cannot time; `Fake` answers the calls of any other Ignite interface by member name.
 
 The integration tests build the server image from the `Dockerfile` and run it with Docker (via Testcontainers):
 authentication and password rotation, the client library and its health check, SSL with client certificates and

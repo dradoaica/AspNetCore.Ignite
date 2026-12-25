@@ -171,6 +171,10 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
   `IndexingQueryEngineConfiguration` as the default engine of `SqlConfiguration`); the image brings the `ignite-calcite`
   module with its dependencies. On Calcite, fractional `FETCH`, `OFFSET` and `LIMIT` values are rounded down, and
   errors name a missing table, column, index or schema instead of reporting a parsing error.
+* **SQL that only H2 knows fails on Calcite** with a parsing or validation error (2.19.0-rc1), such as Ignite's usual
+  upsert, `MERGE INTO ... VALUES`. Test the SQL of your applications against the
+  [list below](#sql-that-calcite-refuses), or [keep H2 as the default engine](#keeping-h2-as-the-default-sql-engine)
+  until you have.
 * **Calcite rounds fractions in `DECIMAL` columns declared without a scale**, without an error: `INSERT ... VALUES (3.5)`
   stores `4` and `SET D = 2.25` stores `2`, also in tables created on 2.18, and `CAST(3.57 AS DECIMAL)` is `4`
   (2.19.0-rc1). Data already stored, query parameters and columns with a scale (`DECIMAL(10, 2)`) keep their fractions.
@@ -205,6 +209,26 @@ Apache Ignite 2.19.0 brings these changes (from its `ignite-2.19` branch):
   (`KubernetesConnectionConfiguration` replaces them in the Spring configuration).
 * The control utility has new commands, among them `--ssl reload`, `--snapshot list`, `--snapshot delete` and
   `--kill lock` (`control.sh --help` lists them).
+
+### SQL that Calcite refuses
+
+These worked on Ignite 2.18 and fail on Calcite (tried on 2.19.0-rc1; not a complete list):
+
+| Worked on 2.18, fails on Calcite                            | Works on Calcite                                             |
+|-------------------------------------------------------------|--------------------------------------------------------------|
+| `MERGE INTO t (...) VALUES (...)`                           | `MERGE INTO t USING ... ON ... WHEN MATCHED ...`             |
+| `EXPLAIN SELECT ...`                                        | `EXPLAIN PLAN FOR SELECT ...`                                |
+| `SELECT TOP 2 ...`                                          | `SELECT ... LIMIT 2`                                         |
+| `USE INDEX (i)`                                             | `/*+ FORCE_INDEX(i) */`                                      |
+| `UPDATE` or `DELETE ... LIMIT n`, `SET STREAMING`, `REGEXP` | -                                                            |
+| `NOW()`, `IFNULL`, `CASEWHEN`, `LCASE`, `TRUNC`             | `CURRENT_TIMESTAMP`, `COALESCE`, `CASE`, `LOWER`, `TRUNCATE` |
+| `DATEADD`, `DATEDIFF`, `FORMATDATETIME`                     | `TIMESTAMPADD`, `TIMESTAMPDIFF`, `TO_CHAR`                   |
+| `INSTR`, `LOCATE`, `DAY_OF_WEEK`                            | `POSITION(... IN ...)`, `DAYOFWEEK`                          |
+| `PARSEDATETIME`, `RANDOM_UUID`, `HASH`                      | -                                                            |
+| Column types `DATETIME`, `LONG`, `INT8`, `TEXT`, `VARCHAR2` | `TIMESTAMP`, `BIGINT`, `VARCHAR`                             |
+
+A statement with the hint `/*+ QUERY_ENGINE('h2') */` still runs on H2, e.g.,
+`MERGE /*+ QUERY_ENGINE('h2') */ INTO t (...) VALUES (...)`.
 
 ### Keeping H2 as the default SQL engine
 

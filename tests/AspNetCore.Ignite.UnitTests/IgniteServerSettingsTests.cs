@@ -260,6 +260,24 @@ public sealed class IgniteServerSettingsTests
     public void WalMode_AcceptsBothNamingStyles(string value, WalMode expected) =>
         Assert.Equal(expected, IgniteServerSettings.ParseEnum<WalMode>(value));
 
+    /// <summary>Enum.TryParse reads the first two as None, which turns the WAL off.</summary>
+    [Theory]
+    [InlineData("LogOnly,Background")]
+    [InlineData("3")]
+    [InlineData("sometimes")]
+    public void WalMode_AcceptsNamesOnly(string value)
+    {
+        var errors = Load(
+                new Dictionary<string, string?>
+                {
+                    ["WAL_MODE"] = value,
+                }
+            )
+            .Validate();
+
+        Assert.Contains("WAL_MODE must be one of Fsync, LogOnly, Background, None.", errors);
+    }
+
     [Fact]
     public void Validate_JavaChartSettings()
     {

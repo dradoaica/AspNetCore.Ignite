@@ -98,7 +98,7 @@ documented in `docs/configuration.md:76-217`, which `DocumentationTests` enforce
 | `WAL_COMPACTION_ENABLED` | unset (Ignite's default) | | `IgniteServerSettings.Storage.cs:31` |
 | `WAL_MODE` | unset (Ignite: `LogOnly`) | | `IgniteServerSettings.Storage.cs:35` |
 
-Enum values accept both naming styles (`LogOnly` or `LOG_ONLY`, `IgniteServerSettings.cs:345-349`).
+Enum values accept both naming styles (`LogOnly` or `LOG_ONLY`, `IgniteServerSettings.cs:345-354`).
 
 Other keys the server reads:
 
@@ -252,7 +252,7 @@ Flat configuration keys: `ASPNETCORE_IGNITE_ENDPOINT` (comma-separated), `ASPNET
 value fails when the options are first read (`:89-96`). A bound section's `Endpoints` replace those of the flat key
 and may be a list or one comma-separated value (`IgniteExtensions.cs:47-79`).
 
-Behavior users rely on (`docs/client.md:23-73`):
+Behavior users rely on (`docs/client.md:23-77`):
 
 - Connection on first use, one shared attempt; retry waits 2, 4, 8, 16, then 30 seconds, by the library's own retry
   helpers (`IgniteManager.cs:183-302`).

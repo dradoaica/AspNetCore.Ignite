@@ -342,11 +342,16 @@ internal sealed partial class IgniteServerSettings
 
     private static string ReadFile(string? path) => string.IsNullOrWhiteSpace(path) ? "" : File.ReadAllText(path);
 
-    /// <summary>The enum value of that name, in either naming style (LogOnly or LOG_ONLY); null when there is none.</summary>
+    /// <summary>
+    ///     The enum value of that name, in either naming style (LogOnly or LOG_ONLY); null when there is none. Only names
+    ///     count: Enum.TryParse also takes numbers and lists, and reads <c>LogOnly,Background</c> as None (no WAL).
+    /// </summary>
     internal static T? ParseEnum<T>(string value)
-        where T : struct, Enum =>
-        Enum.TryParse<T>(value.Replace("_", string.Empty, StringComparison.Ordinal), true, out var parsed) &&
-        Enum.IsDefined(parsed) ? parsed : null;
+        where T : struct, Enum
+    {
+        var name = value.Replace("_", string.Empty, StringComparison.Ordinal).Trim();
+        return Enum.GetNames<T>().Contains(name, StringComparer.OrdinalIgnoreCase) ? Enum.Parse<T>(name, true) : null;
+    }
 
     /// <summary>The enum value of a setting that <see cref="Validate" /> accepts; throws for one it reports.</summary>
     internal static T ParseValidEnum<T>(string key, string value)

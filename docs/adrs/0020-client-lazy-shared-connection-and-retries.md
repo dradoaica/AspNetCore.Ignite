@@ -86,6 +86,8 @@ options are first read, naming the key, as an invalid server setting does.
 * Bad, because a client without cluster discovery sends no heartbeats either, through which Ignite.NET would discover
   the other nodes all the same: it notices a connection that was dropped in silence (e.g., by a load balancer) only at
   its next call, after the socket timeout at worst (`EnableClusterDiscovery` in `docs/client.md`)
+* Bad, because `GetOrCreateCacheClientAsync` asks the server on every call and holds the calling thread meanwhile: an
+  application that calls it on every request, rather than keeping the cache it returns, waits longer for each read
 
 ### Confirmation
 
@@ -128,8 +130,11 @@ single endpoints value on 2026-12-23, the heartbeats and the retries of destroyi
 
 Documented in 2.19.0 (Tier 4): with SSL, the client checks the revocation of the server certificate by default
 (`IgniteClientOptions.SslCheckCertificateRevocation`), so it refuses a certificate of a private CA that publishes no
-revocation list, even where the machine trusts that CA, with an error that does not name the cause. `docs/client.md` now
-says that such a CA needs the setting to be `false`.
+revocation list, even where the machine trusts that CA, with an error that does not name the cause. `docs/client.md`
+now says that such a CA needs the setting to be `false`. `docs/client.md` also tells applications to keep the cache
+that `GetOrCreateCacheClientAsync` returns, which it did not mention: on a node of the image, on the same machine,
+getting the cache again before every read took 698 instead of 398 µs with one caller, and 94 instead of 64 µs per read
+with 16 (2026-12-25).
 
 ## Sources
 

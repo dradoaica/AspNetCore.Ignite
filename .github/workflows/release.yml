@@ -330,10 +330,16 @@ jobs:
         run: |
           set -euo pipefail
           branch="aspnetcore-ignite-server-${VERSION}"
+          # a re-run: the pull request may be open already, or only its branch pushed (e.g., the token cannot open it)
+          open="$(gh pr list --head "$branch" --json number --jq length)"
+          if [[ "$open" != 0 ]]; then
+            echo "::notice::The pull request of ${branch} is already open."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
           git commit -am "aspnetcore-ignite-server: appVersion ${VERSION}"
-          git push origin "$branch"
+          git push --force origin "$branch"
           gh pr create --base "$REF" --title "aspnetcore-ignite-server: appVersion ${VERSION}" \
             --body "Moves the chart to the ${VERSION} image released by ${RELEASE_URL}.${NOTES}"

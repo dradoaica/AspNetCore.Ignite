@@ -60,10 +60,11 @@ into one clear exit code, and a list setting comes from one source only, so sour
 `IgniteServerSettingsTests.MetricsTimes_ThatIgniteRefuses_AreInvalid`,
 `IgniteServerSettingsTests.EmptyTextSetting_IsNotSet`, `IgniteServerSettingsTests.EmptyNumberOrSwitch_IsNotSet`,
 `IgniteServerSettingsTests.ValuesOfTheWrongType_AreListedWithTheOtherErrors`,
-`IgniteServerSettingsTests.SslFiles_MustExist` and `IgniteServerSettingsTests.Load_ClusterEndpoints_CommaSeparated`);
-`IgniteConfigurationFactoryTests` (among them `SslSettings_EachReachTheirOwnProperty_OfTheNodeAndOfTheClientConnector`
-and `Options_SetJvmOptionsTimeoutsPoolsAndStorage`, with a value of its own for each setting);
-`ServerCommandLineTests` (among them `PersistenceEnabled_OverridesItsSetting_AlsoWithFalse`); the integration test
+`IgniteServerSettingsTests.SslFiles_MustExist`, `IgniteServerSettingsTests.WalMode_AcceptsNamesOnly` and
+`IgniteServerSettingsTests.Load_ClusterEndpoints_CommaSeparated`); `IgniteConfigurationFactoryTests` (among them
+`SslSettings_EachReachTheirOwnProperty_OfTheNodeAndOfTheClientConnector` and
+`Options_SetJvmOptionsTimeoutsPoolsAndStorage`, with a value of its own for each setting); `ServerCommandLineTests`
+(among them `PersistenceEnabled_OverridesItsSetting_AlsoWithFalse`); the integration test
 `Metrics_ArePushedToAnOpenTelemetryCollector` (with an empty `OTEL_SERVICE_NAME`); new settings must be
 environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).
 
@@ -96,10 +97,14 @@ Fixed within this decision (Tier 3):
 * A missing SSL file was found late: a store by the JVM, and the file of `SSL_CLIENT_CERTIFICATE_PATH` only once the
   node had joined and activated its cluster, by an OpenSSL error that names neither the file nor the setting, again at
   every restart (shown on a node of the image). `Validate` now lists the missing files, as it does for `CONFIG_FILE`.
+* `WAL_MODE` and `PAGE_EVICTION_MODE` took more than the names that the documentation lists, because `Enum.TryParse`
+  also reads numbers and comma-separated lists: `WAL_MODE=3` and `WAL_MODE=LogOnly,Background` passed the validation
+  as `None`, which turns the write-ahead log off, so a crash could cost data. Only the names count now
+  (`IgniteServerSettings.ParseEnum`).
 
 They were implemented in 2.19.0, authorized by the maintainer on 2026-12-21 (the metrics times), 2026-12-23 (the empty
-and mistyped settings), 2026-12-24 (the lists and the service name) and 2026-12-25 (`-PersistenceEnabled` and the SSL
-files) before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
+and mistyped settings), 2026-12-24 (the lists and the service name) and 2026-12-25 (`-PersistenceEnabled`, the SSL files
+and the names) before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
 
 ## Sources
 

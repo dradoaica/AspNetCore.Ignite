@@ -149,7 +149,7 @@ Found in the code and docs (Inferred – confirm each is accepted):
   Resolved by Ignite 2.19, which moves REST to Jetty 12.1 (`docs/upgrading.md`, Moving to Apache Ignite 2.19.0).
 - The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:149-153`).
 - The obsolete blocking client members block for up to about 90 s while the cluster is unreachable, until their
-  removal in the next major version (`docs/client.md:59-63`).
+  removal in the next major version (`docs/client.md:63-67`).
 - In-memory clusters lose the data of departed nodes when lost partitions are reset (ADR-0014).
 - Defects of Ignite 2 that the docs work around (existing-system map, Risk 32): store passwords readable by SQL users
   (up to 2.18), nodes to restart after a manual deactivation and activation, and garbled emoji.
@@ -159,7 +159,7 @@ Found in the code and docs (Inferred – confirm each is accepted):
 ## 12. Release and support
 
 As built (Inferred – confirm): releases follow Apache Ignite releases, plus patches; the image comes before the
-package and the chart (`docs/development.md:71-87`); the chart is released from its own repository (ADR-0023).
+package and the chart (`docs/development.md:72-88`); the chart is released from its own repository (ADR-0023).
 
 **Intent:**
 

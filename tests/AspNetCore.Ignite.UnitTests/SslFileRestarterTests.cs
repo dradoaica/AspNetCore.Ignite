@@ -9,7 +9,7 @@ namespace AspNetCore.Ignite.UnitTests;
 /// <summary>How <see cref="SslFileRestarter" /> restarts the node of a <see cref="FakeNodeLauncher" />.</summary>
 public sealed class SslFileRestarterTests : IDisposable
 {
-    private static readonly string SampleKeyStore = Path.Combine(AppContext.BaseDirectory, "config", "server.jks");
+    private static readonly string SampleKeyStore = Path.Combine(AppContext.BaseDirectory, "stores", "server.jks");
 
     private readonly FakeNodeLauncher launcher = new();
     private readonly FakeTimeProvider time = new();

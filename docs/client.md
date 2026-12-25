@@ -28,6 +28,10 @@ a thread while it connects. The blocking `GetOrCreateCacheClient` and `DestroyCa
 next major version. The client logs through `Microsoft.Extensions.Logging` (category `Apache.Ignite`). For LINQ queries,
 add the `Apache.Ignite.Linq` package.
 
+Keep the cache that `GetOrCreateCacheClientAsync` returns, which threads can share, rather than asking for it on every
+request: each call asks the server again, and the calling thread waits for the answer. In a test on one machine, that
+made a read take 1.5 to 1.8 times as long.
+
 Without dependency injection, `IgniteClientFactory` builds the thin client configuration from the same options
 (`GetIgniteClientConfiguration`) and connects (`ConnectAsClient`, thin or [thick](#thick-clients)), and `CacheFactory`
 creates caches with the defaults below.

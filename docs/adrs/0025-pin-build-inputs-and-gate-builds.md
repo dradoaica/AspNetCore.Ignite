@@ -54,7 +54,8 @@ run other code with the release secrets, and updates arrive as reviewable pull r
 ### Confirmation
 
 The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`; the governance check of the `docs` job, which also
-runs the cases of `scripts/ci/check-coverage.sh` and `scripts/ci/check-docs.sh` (`scripts/ci/test-scripts.sh`).
+runs the cases of `scripts/ci/check-coverage.sh` and `scripts/ci/check-docs.sh` (`scripts/ci/test-scripts.sh`). The
+`tests` job builds and tests in Release, the configuration of the image and the package.
 
 ## More Information
 
@@ -74,6 +75,9 @@ and 2026-12-25 before acceptance:
   be fetched, so a change to an approved record would have gone unnoticed; the step now fails (shown with a failing `git
   fetch`). `scripts/ci/check-docs.sh` checked no name once the heading "Where to change what" of `docs/architecture.md`
   was reworded; it now fails when it finds no table.
+* The `tests` job failed on seven unit tests that passed on the developer's machine: they read the sample keystores from
+  the output of the server project, which has them in Debug builds only. The unit test project now copies the stores
+  itself, and `docs/development.md` and `CONTRIBUTING.md` test with `-c Release`, as CI does.
 
 ## Sources
 
@@ -89,4 +93,6 @@ and 2026-12-25 before acceptance:
 - `scripts/ci/check-docs.sh`
 - `scripts/ci/test-scripts.sh`
 - `scripts/govern_check.py`
-- `.github/workflows/tests.yml` (docs job)
+- `.github/workflows/tests.yml` (docs and tests jobs)
+- `tests/AspNetCore.Ignite.UnitTests/AspNetCore.Ignite.UnitTests.csproj`
+- `docs/development.md` (Tests)
