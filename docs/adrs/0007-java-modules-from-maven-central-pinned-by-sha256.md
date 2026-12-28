@@ -62,9 +62,9 @@ jars of `libs/ignite-calcite` in Ignite's binary release, and no node could star
 `scripts/update-java-libs.py` counts as packaged only the jars that the `.nupkg` ships (`package_jars`) and what
 `ignite-core` declares (`split_packaged`), and adds the dependencies of the package's modules that it lacks to
 `JavaLibs.props`. It adds 15 jars on 2.19.0-rc0, with which the image passed the integration tests (2026-12-17), and
-none on 2.18.0 and on 2.19.0-rc1, which ships all 21 (2026-12-22); the final package may differ. A bug fix (Tier 3),
-implemented in 2.19.0 on 2026-12-17, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward).
+none on 2.18.0 and on 2.19.0-rc1 and -rc2, which ship all 21 (2026-12-28); the final package may differ. A bug fix
+(Tier 3), implemented in 2.19.0 on 2026-12-17, authorized by the maintainer before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward).
 
 Open: when `scripts/update-java-libs.py` adds or changes an entry, verify the `.asc` signature that Maven Central
 requires for every artifact against the publisher's pinned key (Apache's `KEYS` for the Ignite modules; the Jackson and

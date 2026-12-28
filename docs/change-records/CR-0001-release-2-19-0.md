@@ -49,13 +49,14 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 
 ## Preconditions
 
-- [ ] Ignite 2.19.0 is on Maven Central and NuGet (on 2026-12-25 both still ended at 2.18.0 for Ignite 2;
-      2.19.0-rc1 was withdrawn that day, and a new candidate announced for the following week).
+- [ ] Ignite 2.19.0 is on Maven Central and NuGet (2.19.0-rc1 was withdrawn on 2026-12-25; the vote on
+      2.19.0-rc2 is open until 2026-12-31 08:00 UTC. On 2026-12-28, the image built on rc2 passed the integration tests;
+      the chart and the upgrade from 2.18 were not tried on it).
 - [ ] The maintainer has decided which records in `depends-on` (all `Proposed`) must be `Accepted` on `main` first.
 - [ ] After the bump, `JavaLibs.props` lists the four Ignite modules (2.19.0), `jetty-http`, `-io`, `-server`, `-util`,
       `-xml`, `-session`, `-security` and `jetty-ee11-servlet` (12.1.15) and `jakarta.servlet-api` (6.1.0), as derived
-      from 2.19.0-rc1 on 2026-12-22 (13 entries), plus any jar of `libs/ignite-calcite` that the package lacks (none in
-      2.19.0-rc1, 15 in 2.19.0-rc0). A hash change without a version change is investigated.
+      from 2.19.0-rc2 on 2026-12-28 (13 entries), plus any jar of `libs/ignite-calcite` that the package lacks (none in
+      2.19.0-rc2, 15 in 2.19.0-rc0). A hash change without a version change is investigated.
 - [ ] The published `libs/` holds every jar of `libs/ignite-calcite` in Ignite's binary release (from the package, or
       added by `scripts/update-java-libs.py`) and one version of each jar; the solution builds without new warnings.
       If the package lacks some of them, as 2.19.0-rc0 did (it shipped 6 of 21, and no node could start), the Java 17
@@ -68,7 +69,8 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 - [ ] On the final Ignite 2.19.0, `INSERT` of `3.5` into a `DECIMAL` column without a scale and a `SELECT` over REST
       (`cmd=qryfldexe`) have been tried again, and so have a `SELECT COUNT(*)` of a table without backups while a node
       is down and the statements of "SQL that Calcite refuses" in `docs/upgrading.md`: where Calcite now answers
-      correctly, the warnings there and in the `ignite` chart's README (from 2.19.0-rc1, 2026-12-25) are removed.
+      correctly, the warnings there and in the `ignite` chart's README (all seen again on 2.19.0-rc2,
+      2026-12-28) are removed.
 - [ ] The rollback of part B has been rehearsed on a test cluster: migrated to 2.19, then restored to 2.18.
 
 ## Implementation plan
@@ -135,5 +137,5 @@ backup are lost.
 - `docs/upgrading.md`, `docs/development.md` (Release), `.github/workflows/release.yml`, `.github/workflows/tests.yml`,
   `scripts/update-java-libs.py`.
 - Apache Ignite's [2.19.0 release notes](https://github.com/apache/ignite/blob/ignite-2.19/RELEASE_NOTES.txt), its
-  [2.19.0-rc1](https://github.com/apache/ignite/releases/tag/2.19.0-rc1), and the vote on it on
-  [dev@ignite.apache.org](https://lists.apache.org/list.html?dev@ignite.apache.org) (2026-12-22 to 2026-12-25).
+  [2.19.0-rc2](https://github.com/apache/ignite/releases/tag/2.19.0-rc2), and the votes on rc1 and rc2 on
+  [dev@ignite.apache.org](https://lists.apache.org/list.html?dev@ignite.apache.org) (since 2026-12-22).

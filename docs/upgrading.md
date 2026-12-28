@@ -143,7 +143,7 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
 
 ## Moving to Apache Ignite 2.19.0
 
-**Plan for these** (from Ignite's `ignite-2.19` branch, and tests on 2.19.0-rc1):
+**Plan for these** (from Ignite's `ignite-2.19` branch, and tests on 2.19.0-rc1 and 2.19.0-rc2):
 
 * **A full cluster restart.** Ignite 2.19 nodes cannot join a cluster of 2.18 nodes (IGNITE-28601; on Kubernetes, they
   start a second cluster beside it): deactivate the cluster (`control.sh --set-state INACTIVE --yes`), stop every node,
@@ -164,7 +164,7 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
       is 0), or keep H2.
     * **SQL through the REST API** (`cmd=qryfldexe`, with `REST_ENABLED`) fails with a `ClassCastException`, **also for
       statements that were applied**, such as an `INSERT`: do not repeat them because of this error.
-    * Fractional `FETCH`, `OFFSET` and `LIMIT` values are rounded down.
+    * Fractional `FETCH`, `OFFSET` and `LIMIT` values are rounded half up: `LIMIT 1.5` returns two rows.
 * **Java 17 and Calcite's jars for nodes that applications start** (thick clients, or server nodes, e.g., for
   `CacheFactory.GetOrCreateCache`): they need `ignite-calcite` and its dependencies in their `libs/` folder, as in
   `libs/ignite-calcite` of Ignite's binary release. Without them, such a node stops at once with a
@@ -191,7 +191,7 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
 
 ### SQL that Calcite refuses
 
-These worked on Ignite 2.18 and fail on Calcite (tried on 2.19.0-rc1; not a complete list):
+These worked on Ignite 2.18 and fail on Calcite (tried on 2.19.0-rc2; not a complete list):
 
 | Worked on 2.18, fails on Calcite                            | Works on Calcite                                             |
 |-------------------------------------------------------------|--------------------------------------------------------------|

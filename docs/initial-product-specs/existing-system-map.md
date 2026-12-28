@@ -403,12 +403,12 @@ The numbers are stable, as the ADRs cite them; a missing one is resolved and has
 - **Risk 3: Moving to Ignite 2.19 is a full-cluster stop**: 2.19 nodes cannot join 2.18 ones
   (`docs/upgrading.md:148-152`); the chart refuses a rolling upgrade across minors
   (`templates/stateful-set.yaml:13-32`).
-- **Risk 4: Calcite becomes the default SQL engine in Ignite 2.19** (`docs/upgrading.md:153-167`): on 2.19.0-rc1, it
+- **Risk 4: Calcite becomes the default SQL engine in Ignite 2.19** (`docs/upgrading.md:153-167`): on 2.19.0-rc2, it
   refuses SQL that only H2 knows, rounds fractions written to `DECIMAL` columns declared without a scale, leaves out
   rows of tables without backups while a node is down, and fails SQL over REST; a `sqlConfiguration` in
   `SPRING_EXTRA_PROPERTIES_FILE` keeps H2. `scripts/update-java-libs.py` adds the jars of `ignite-calcite` that the
   package lacks (ADR-0007). The password change runs `ALTER USER` through SQL; the integration tests passed with it on
-  Calcite (2.19.0-rc0, 2026-12-17).
+  Calcite (2.19.0-rc2, 2026-12-28).
 - **Risk 5: Ignite.NET workaround**: `GetBaselineTopology` throws a Java NPE on a never-activated persistent node; the
   code catches it by message text (`ClusterActivator.cs:175-198`) and says to recheck on an Ignite upgrade.
 - **Risk 6: Jetty 11 out of community support** up to Ignite 2.18; REST is off for that reason too. Ignite 2.19 moves to
