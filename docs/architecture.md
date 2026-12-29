@@ -233,8 +233,8 @@ the server, and that stop is then not graceful either.
 * **Lost partitions** (`LostPartitionsListener`): every node logs the losses that Ignite reports to it. The oldest
   server node asks Ignite which partitions are lost (after its start, each batch of reported losses and each topology
   change), as Ignite reports none to a node that was not listening yet, and resets them: in a persistent cluster once a
-  node that owns them returns, in an in-memory one after dropping the departed nodes from the baseline, so that data is
-  gone.
+  node that owns them returns (cache by cache, when Ignite refuses them together), in an in-memory one after dropping
+  the departed nodes from the baseline, so that data is gone.
 
 ## Client library
 

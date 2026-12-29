@@ -164,6 +164,40 @@ public sealed class LostPartitionsListenerTests
         Assert.Equal(["ResetLostPartitions c (failed)", "ResetLostPartitions c",], cluster.Calls);
     }
 
+    /// <summary>Ignite refuses the reset of all caches while a partition of one of them has no owner online.</summary>
+    [Fact]
+    public void ACacheThatWaitsForItsNode_DoesNotHoldUpTheOthers()
+    {
+        FakeCluster cluster = new()
+        {
+            WithoutOwner = ["c",],
+        };
+        FakeTimeProvider time = new();
+        CollectingSink sink = new();
+        using var logger = new LoggerConfiguration().WriteTo.Sink(sink).CreateLogger();
+        using LostPartitionsListener listener = new(cluster.Ignite, logger, true, true, time);
+
+        Lose(cluster, listener, "c");
+        Lose(cluster, listener, "d");
+        time.Advance(Debounce);
+
+        Assert.Equal(
+            ["ResetLostPartitions c,d (failed)", "ResetLostPartitions c (failed)", "ResetLostPartitions d",],
+            cluster.Calls
+        );
+        // d was reset, and only c still waits
+        Assert.Collection(
+            sink.Events.Where(evt => evt.Level == LogEventLevel.Warning).Select(evt => evt.RenderMessage()),
+            message => Assert.StartsWith("The 1 lost partitions of cache \"d\" were reset", message),
+            message => Assert.StartsWith("The lost partitions of caches \"c\" are reset once", message)
+        );
+
+        cluster.WithoutOwner.Clear();
+        listener.OnTopologyChanged();
+        time.Advance(Debounce);
+        Assert.Equal("ResetLostPartitions c", cluster.Calls[^1]);
+    }
+
     [Fact]
     public void AnInactiveCluster_IsNotReset()
     {
@@ -327,6 +361,7 @@ public sealed class LostPartitionsListenerTests
         public string[] Baseline { get; init; } = ["n1",];
         public string[] Online { get; init; } = ["n1",];
         public int ResetFailures { get; set; }
+        public HashSet<string> WithoutOwner { get; init; } = [];
         public int CountFailures { get; set; }
         public Action BeforeReset { get; init; } = () => { };
         public HashSet<string> CacheNames { get; } = ["c", "d",];
@@ -368,7 +403,7 @@ public sealed class LostPartitionsListenerTests
 
         private object? Reset(string caches)
         {
-            if (ResetFailures-- <= 0)
+            if (ResetFailures-- <= 0 && !WithoutOwner.Overlaps(caches.Split(',')))
             {
                 Lost.ExceptWith(caches.Split(','));
                 BeforeReset();

@@ -54,6 +54,9 @@ with one default, as the chart already did, leaving the history one setting away
 * Bad, because by default nodes join and clients connect unencrypted, and any host reaching 47500/47100 can join
   (Network security in `docs/configuration.md`): the Helm chart restricts those ports with a NetworkPolicy by default;
   other deployments must enable TLS or restrict them
+* Bad, because with `USE_SSL` and `USE_CLIENT_SSL` both on, a thin client's certificate also admits a node, which needs
+  no password: both kinds of connection trust the one trust store (`SSL_TRUST_STORE_FILE_PATH`), which has to trust the
+  clients' certificates (More Information)
 * Bad, because the default configuration logs warnings at every start (no TLS for nodes, nor for the passwords of thin
   clients), which operators may learn to ignore
 * Bad, because outside the chart, secure deployment depends on operators heeding warnings
@@ -99,6 +102,17 @@ The store passwords in `SYS.CONFIGURATION`: on Ignite 2.18.0 (2026-12-24), an or
 (`KeyStorePassword`, `TrustStorePassword`). No setting turns the view off, and the stores need their passwords, so there
 is nothing to change in the server: a password alone opens no connection without its store file. Ignite's 2.19 branch
 leaves such properties out of the view; the release checks it on the published image.
+
+**A client certificate opens the cluster ports** (found on 2026-12-29 with Ignite 2.18.0). With certificates made as
+`scripts/ssl/ssl.ps1` makes them, a server node and a client node each joined a cluster with both kinds of TLS, using
+the thin client's certificate as their own. Limiting that certificate to `extendedKeyUsage = clientAuth` kept the server
+node out, but not the client node, which only opens connections, so it is no fix. The options:
+
+* Document it: restrict 47500 and 47100 as well as enabling `USE_SSL`, or set `SSL_CLIENT_AUTH=false` and issue no
+  client certificates, so that clients log in with their password over TLS (chosen by the maintainer on 2026-12-29;
+  Tier 4; Network security in `docs/configuration.md`)
+* A trust store of its own for thin clients, so that two CAs can be used: a new setting, which changes the
+  configuration contract (Tier 1). Open, for a deployment whose clients share the network of the cluster ports
 
 ## Sources
 

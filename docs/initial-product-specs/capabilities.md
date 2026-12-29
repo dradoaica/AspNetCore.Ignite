@@ -22,7 +22,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   build output with Java 17 (`CONTRIBUTING.md:45-50`). Ports: `public-contracts.md` § 4.
 - **Defaults and limits:** linux/amd64 and linux/arm64 images; .NET 10, Java 17; one node per process.
 - **Decisions:** ADR-0001, ADR-0002, ADR-0004, ADR-0026.
-- **Verified by:** every integration test (the image); the arm64 smoke test (`.github/workflows/tests.yml:147-184`).
+- **Verified by:** every integration test (the image); the arm64 smoke test (`.github/workflows/tests.yml:125-162`).
 
 ### C2. Configure the node and fail fast on invalid settings
 
@@ -42,8 +42,8 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **What:** static discovery (`CLUSTER_ENDPOINTS`, or the node itself), or the Kubernetes IP finder
   (`USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`, `K8S_NAMESPACE`, `K8S_SERVICE_NAME`) (`docs/kubernetes.md:9-11`).
 - **Defaults and limits:** static, self-endpoint, which replaces the `ipFinder` of a `-ConfigFile` with a warning;
-  multicast refused; IPv4 (`-Djava.net.preferIPv4Stack=true`, `IgniteConfigurationFactory.cs:136`), unless
-  `EXTRA_JVM_OPTS` turns it off (`docs/configuration.md:188-190`).
+  multicast refused; IPv4 (`-Djava.net.preferIPv4Stack=true`, `IgniteConfigurationFactory.cs:142`), unless
+  `EXTRA_JVM_OPTS` turns it off (`docs/configuration.md:190-192`).
 - **Decisions:** ADR-0008.
 - **Verified by:** unit `SpiPortAndClusterEndpoints_ConfigureDiscovery`,
   `ConfigurationFile_Discovery_WithTheDefaultStaticDiscovery`,
@@ -54,10 +54,10 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 - **What:** a default data region of `DEFAULT_OFF_HEAP_MEMORY` MB; native persistence with configurable storage, WAL
   and WAL-archive paths, WAL mode and compaction; page eviction for in-memory regions
-  (`IgniteConfigurationFactory.cs:390-418`).
+  (`IgniteConfigurationFactory.cs:396-424`).
 - **Defaults and limits:** persistent by default, because authentication is on; the cluster counts as persistent when
-  any data region is (`IgniteConfigurationFactory.cs:422-429`); data under `/app/work`, with about 4 GB for the WAL of
-  each node (`docs/configuration.md:351-354`); memory sizing rules in `docs/configuration.md:356-375`.
+  any data region is (`IgniteConfigurationFactory.cs:428-435`); data under `/app/work`, with about 4 GB for the WAL of
+  each node (`docs/configuration.md:362-365`); memory sizing rules in `docs/configuration.md:367-386`.
 - **Decisions:** ADR-0009.
 - **Verified by:** unit `Authentication_EnablesPersistence`, `Memory_ConfiguresTheDefaultRegionAndTheJvm`,
   `PageEviction_PersistentRegionsKeepTheLayoutOfStoredData`, `Persistent_WhenAnyDataRegionIsPersistent`; integration
@@ -66,7 +66,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C5. Authenticate clients and manage the ignite user's password
 
 - **What:** thin client, JDBC and REST authentication; the node sets `IGNITE_USER_PASSWORD` at every start and rotates
-  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:269-290`).
+  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:280-301`).
 - **Defaults and limits:** on; one user (`ignite`), no per-cache authorization; without a password, or with the default
   one as its value, the default one stays (warning); a password with an emoji is refused at startup, and one that cannot
   be applied stops the server, both with exit code `1`; no SQL history is kept by default (`SQL_QUERY_HISTORY_SIZE=0`),
@@ -84,7 +84,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   `SSL_CLIENT_AUTH`), JKS or PKCS12 stores.
 - **Defaults and limits:** both off; no certificates in the image; the server does not start while a store or the client
   certificate is missing; nodes are never authenticated, only encrypted and trusted by certificate
-  (`docs/configuration.md:254-267`); up to Ignite 2.18, every user who can log in reads the passwords of the stores in
+  (`docs/configuration.md:261-278`); up to Ignite 2.18, every user who can log in reads the passwords of the stores in
   `SYS.CONFIGURATION`; the Helm chart's NetworkPolicy, on by default, admits the discovery and communication ports from
   the release's pods only (`docs/kubernetes.md`).
 - **Decisions:** ADR-0019, ADR-0027.
@@ -96,7 +96,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C7. Rotate certificates without manual restarts
 
 - **What:** renewed store or client-certificate files (e.g., a mounted Secret), also the stores of a `-ConfigFile`,
-  restart the node gracefully after a 10 s debounce plus random jitter (`docs/configuration.md:292-321`).
+  restart the node gracefully after a 10 s debounce plus random jitter (`docs/configuration.md:303-332`).
 - **Defaults and limits:** on with SSL (`RESTART_ON_SSL_FILE_CHANGE`); jitter up to 60 s; a restart waits, at most 10
   minutes, while a baseline node is offline and other server nodes are online, or while the node is catching up (not
   on the cluster's last server node); a restart that cannot stop gracefully exits with `1`; overlap remains possible
@@ -112,7 +112,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C8. Activate the cluster and manage the baseline
 
 - **What:** automatic activation once `ACTIVATION_MIN_SERVER_NODES` server nodes joined; baseline auto-adjust; the
-  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:336-349`).
+  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:347-360`).
 - **Defaults and limits:** minimum 1; auto-adjust 300 s persistent, 30 s in memory; a persistent node that never
   returns must be removed from the baseline by hand (`docs/kubernetes.md`); after a manual deactivation and activation,
   the nodes must be restarted (`docs/configuration.md:53-55`).
@@ -129,7 +129,8 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **Decisions:** ADR-0014.
 - **Verified by:** unit `LostPartitionsListenerTests`; integration `LostPartitions_AreReset_AndTheCacheIsUsableAgain`,
   `LostPersistentPartitions_AreResetOnceTheirNodeReturns_WithTheirData`,
-  `PartitionsLostAtTheActivation_AreResetOnceTheirNodeReturns_WithTheirData`.
+  `PartitionsLostAtTheActivation_AreResetOnceTheirNodeReturns_WithTheirData`,
+  `NodesThatFailedOneAfterAnother_LeaveCopiesThatTheRepairMakesEqual`.
 
 ### C10. Report readiness only once a node holds its data
 
@@ -164,7 +165,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C13. Operate the cluster with the control utility
 
 - **What:** `control.sh` in the image for state, baseline, caches and snapshots, with the node's credentials
-  (`docs/configuration.md:226-245`).
+  (`docs/configuration.md:228-252`).
 - **Defaults and limits:** its own JVM (up to 256 MB); snapshots stay on the data volume until copied elsewhere;
   restore only into caches that do not exist.
 - **Decisions:** none specific (Inferred: part of ADR-0007, which brings the module).
@@ -174,7 +175,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 - **What:** extra Spring beans and `IgniteConfiguration` properties (`SPRING_EXTRA_*`), SQL schemas, Java peer class
   loading, .NET peer assembly loading, REST and the TCP binary protocol, extra JVM options and classpath, timeouts and
-  thread pools (`docs/configuration.md:113-132`, `:179-200`).
+  thread pools (`docs/configuration.md:115-134`, `:181-202`).
 - **Defaults and limits:** REST and peer loading off; the .NET configuration wins for the properties it sets; these
   inputs are trusted (they can run code).
 - **Decisions:** ADR-0005, ADR-0019.
@@ -256,7 +257,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   versions.
 - **Decisions:** ADR-0023, ADR-0024, ADR-0027.
 - **Verified by:** the `chart` job (two-node persistent cluster in kind) and the on-demand `chart-upgrade` job
-  (`.github/workflows/tests.yml:255-434`); `scripts/ci/test-scripts.sh` (which chart revision they test, and
+  (`.github/workflows/tests.yml:233-412`); `scripts/ci/test-scripts.sh` (which chart revision they test, and
   the version changes for the chart after a release).
 
 ### R3. Upgrade from 2.18.x

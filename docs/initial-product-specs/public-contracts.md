@@ -20,7 +20,7 @@ Sources and precedence: `appsettings.json` (`{}` as shipped) < `serilog.config.j
 (`Program.cs:43-49`). A list setting (`CLUSTER_ENDPOINTS`, `SQL_SCHEMAS`) is comma-separated, indexed (`KEY__0`,
 `KEY__1`, ...) or both, and comes from the single source of the highest priority (`IgniteServerSettings.cs:144-206`).
 Invalid values fail the start with every error listed and exit code `1` (`IgniteServerSettings.cs:209-221`). Each key is
-documented in `docs/configuration.md:69-204`, which `DocumentationTests` enforces; with `OTEL_EXPORTER_OTLP_ENDPOINT`
+documented in `docs/configuration.md:69-206`, which `DocumentationTests` enforces; with `OTEL_EXPORTER_OTLP_ENDPOINT`
 (below), the documentation lists 71 settings.
 
 "Unset" means the setting applies only when set; the default configuration (or `-ConfigFile`) decides otherwise.
@@ -106,8 +106,8 @@ Other keys the server reads:
 |-----|--------|----------|
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | With management on, also push the metrics over OTLP | `Program.cs:139-149` |
 | `OTEL_SERVICE_NAME` | Service name of the OTLP resource (default, also when empty, `aspnetcore-ignite-server`) | `Program.cs:144-146` |
-| other `OTEL_*` | Read by the OpenTelemetry exporter (e.g., `OTEL_EXPORTER_OTLP_PROTOCOL`) | `docs/configuration.md:174-177` |
-| `Serilog__*` | Serilog settings (sinks, levels); the image sets the console formatter | `Dockerfile:41-42`, `docs/configuration.md:247-252` |
+| other `OTEL_*` | Read by the OpenTelemetry exporter (e.g., `OTEL_EXPORTER_OTLP_PROTOCOL`) | `docs/configuration.md:176-179` |
+| `Serilog__*` | Serilog settings (sinks, levels); the image sets the console formatter | `Dockerfile:41-42`, `docs/configuration.md:254-259` |
 
 ## 2. Command line
 
@@ -124,7 +124,7 @@ of the environment), and `-?`/`-h`/`--help`/`-Help`; names are case-sensitive (`
 | `0` | Stopped gracefully (SIGTERM/CTRL+C) | `docs/configuration.md:59-65` |
 | `1` | Invalid arguments or settings, failed start (a password that cannot be applied included), node stopped on its own, SSL restart timed out | `ServerExit.cs:11-15`, `SslFileRestarter.cs:212-221` |
 | `2` | Stopped, but the node did not stop gracefully within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, or its stop failed | `ServerExit.cs:17-21` |
-| `3` | The JVM ran out of memory (`ExitOnOutOfMemoryError`), usually of heap | `IgniteConfigurationFactory.cs:143`, `docs/configuration.md:59-67` |
+| `3` | The JVM ran out of memory (`ExitOnOutOfMemoryError`), usually of heap | `IgniteConfigurationFactory.cs:149`, `docs/configuration.md:59-67` |
 | `130` | Ignite's failure handler halted the JVM, and so the process, after a critical failure (e.g., a full data region or disk) | `docs/configuration.md:59-67` |
 
 The first cause wins (`ServerExit.cs:5-8`); `3` and `130` bypass the server, which cannot set its code then.
@@ -148,7 +148,7 @@ The first cause wins (`ServerExit.cs:5-8`); `3` and `130` bypass the server, whi
 | `/health/readiness` | the node runs, the cluster was activated, and (with `READY_WHEN_REBALANCED`) it has caught up; check `ignite-node` | `Program.cs:152`, `:172-178` |
 | `/metrics` | Prometheus exposition | `Program.cs:179` |
 
-Unhealthy answers are 503 (`docs/configuration.md:212-214`). The two health checks are also exported to Prometheus
+Unhealthy answers are 503 (`docs/configuration.md:214-216`). The two health checks are also exported to Prometheus
 (`Program.cs:154`). Inferred: their series name comes from prometheus-net.AspNetCore.HealthChecks (not checked).
 
 ## 6. Metrics
@@ -167,9 +167,9 @@ Meter `Ignite`; prometheus-net prefixes the names with `ignite_` (`Management/Ig
 | `cache_local_entries`, `cache_lost_partitions`, `cache_rebalancing` | gauge, by `cache` | `METRICS_PER_CACHE`, cluster active | `IgniteNodeMetrics.cs:146-174` |
 
 Inferred: the exposed names of the two counters may carry a `_total` suffix added by the exporter (not checked). The
-.NET runtime metrics of prometheus-net are exposed too (`docs/configuration.md:215-218`). OTLP pushes the same meter.
+.NET runtime metrics of prometheus-net are exposed too (`docs/configuration.md:217-220`). OTLP pushes the same meter.
 `/metrics` repeats the last value of a series that is no longer measured (e.g., of a destroyed cache, or of an inactive
-cluster) for 5 minutes (`docs/configuration.md:219-220`).
+cluster) for 5 minutes (`docs/configuration.md:221-222`).
 The alert rules in `docs/kubernetes.md:94-134` depend on `ignite_cluster_lost_partitions`,
 `ignite_cluster_baseline_nodes`, `ignite_cluster_server_nodes`, `ignite_cluster_active`, `ignite_node_ready` and
 `ignite_data_region_eviction_rate`.
@@ -195,12 +195,12 @@ The alert rules in `docs/kubernetes.md:94-134` depend on `ignite_cluster_lost_pa
 | Platforms | linux/amd64, linux/arm64; SBOM and provenance attached | `.github/workflows/release.yml:144-207` |
 | Entry point | `dotnet AspNetCore.IgniteServer.dll` in `/app` | `Dockerfile:44`, `:59` |
 | User | 1001 (group 0 may write `/app/work`) | `Dockerfile:47-52` |
-| Data | `/app/work` (persistence, WAL; `snapshots/` for snapshots) | `Dockerfile:47-49`, `docs/configuration.md:243-245` |
+| Data | `/app/work` (persistence, WAL; `snapshots/` for snapshots) | `Dockerfile:47-49`, `docs/configuration.md:250-252` |
 | Java | `/usr/lib/jvm/java-17` (`JAVA_HOME`); Ignite jars in `/app/libs` | `Dockerfile:33-34`, `docs/upgrading.md:60-62` |
 | Locale | `LANG=C.UTF-8`, so that Java can name files after caches with names outside ASCII | `Dockerfile:35-37` |
 | Shipped `-ConfigFile`s | `config/default-config.xml`, `config/persistent-config.xml` | `ManagementAndLifecycleTests.cs:68-71` (integration tests) |
 | Control utility | `control.sh` on `PATH` | `Dockerfile:49-50` |
-| Temporary files | `/tmp/aspnetcore-ignite-server-<pid>/` (rendered Spring file); `/tmp/heapdump.hprof` on out-of-memory | `Utils/SpringConfigRenderer.cs:13-15`, `IgniteConfigurationFactory.cs:141-144` |
+| Temporary files | `/tmp/aspnetcore-ignite-server-<pid>/` (rendered Spring file); `/tmp/heapdump.hprof` on out-of-memory | `Utils/SpringConfigRenderer.cs:13-15`, `IgniteConfigurationFactory.cs:147-150` |
 | Docker health check | `/health/liveness` every 30 s, unless `MANAGEMENT_ENABLED=false` | `Dockerfile:54-57` |
 
 ## 9. Spring XML extension points
@@ -208,7 +208,7 @@ The alert rules in `docs/kubernetes.md:94-134` depend on `ignite_cluster_lost_pa
 - `SPRING_EXTRA_BEANS_FILE`: `<bean>` elements inserted next to the `IgniteConfiguration` bean.
 - `SPRING_EXTRA_PROPERTIES_FILE`: `<property>` elements inserted into the `IgniteConfiguration` bean; the .NET
   configuration wins for encryption, discovery, communication, data storage and the client connector
-  (`docs/configuration.md:115-123`).
+  (`docs/configuration.md:117-125`).
 - Both are inserted verbatim and must make well-formed XML (`IgniteServerHostedService.cs:152-164`). Values the server
   inserts are XML-escaped, and `#{` is refused in them (`IgniteServerSettings.cs:285-300`).
 - `-ConfigFile` (Ignite.NET XML): the root properties it names override the defaults; the server keeps its JVM options
@@ -218,7 +218,7 @@ The alert rules in `docs/kubernetes.md:94-134` depend on `ignite_cluster_lost_pa
 
 Ignite's `CommandHandler` in its own JVM (heap up to 256 MB), connecting to the node of its container with the node's
 user and password and, with `USE_CLIENT_SSL`, its stores, unless `--user` or `--keystore` are given; without
-`IGNITE_USER_PASSWORD`, it uses the default password (`control.sh:1-63`, `docs/configuration.md:226-245`).
+`IGNITE_USER_PASSWORD`, it uses the default password (`control.sh:1-63`, `docs/configuration.md:228-252`).
 
 ## 11. Client library (`AspNetCore.Ignite`)
 

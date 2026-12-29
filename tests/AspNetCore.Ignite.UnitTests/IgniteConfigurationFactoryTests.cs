@@ -39,6 +39,8 @@ public sealed class IgniteConfigurationFactoryTests
         );
         Assert.Contains("-XX:MaxMetaspaceSize=256m", configuration.JvmOptions);
         Assert.Contains(EventType.CacheRebalancePartDataLost, configuration.IncludedEventTypes);
+        // control.sh --consistency repair is refused without it
+        Assert.Contains(IgniteConfigurationFactory.ConsistencyViolation, configuration.IncludedEventTypes);
         Assert.Equal(TimeSpan.FromSeconds(30), configuration.FailureDetectionTimeout);
         // Ignite refuses to start otherwise (the bug of -ConfigFile)
         Assert.True(configuration.ClientFailureDetectionTimeout >= configuration.MetricsUpdateFrequency);

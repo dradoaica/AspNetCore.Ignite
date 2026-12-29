@@ -308,6 +308,116 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         Assert.Equal(entries.Count, client.GetCache<int, int>("durable").GetAll(entries.Select(e => e.Key)).Count);
     }
 
+    /// <summary>
+    ///     Two nodes fail one after the other, with writes in between: the first one back has older values. Its return
+    ///     makes the cache with a backup usable although another cache still waits for the other node. Once every node
+    ///     is back, Ignite's repair brings the newest values back (docs/kubernetes.md, Old values after several nodes
+    ///     failed).
+    /// </summary>
+    [SkippableFact]
+    public async Task NodesThatFailedOneAfterAnother_LeaveCopiesThatTheRepairMakesEqual()
+    {
+        Skip.IfNot(fixture.IsDockerAvailable, "Docker is not available.");
+        await using var network = new NetworkBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await network.CreateAsync();
+        await using var volumeU = new VolumeBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await volumeU.CreateAsync();
+        await using var volumeV = new VolumeBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await volumeV.CreateAsync();
+        const string clusterEndpoints = "ignite-t:47500,ignite-u:47500,ignite-v:47500";
+        // the oldest node, which stays
+        await using var nodeT = PersistentNode(network, "ignite-t", clusterEndpoints, null)
+            .WithEnvironment("ACTIVATION_MIN_SERVER_NODES", "3")
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(ServerLog.WaitingForServerNodes))
+            .Build();
+        await nodeT.StartAsync();
+        await using (var nodeV = PersistentNode(network, "ignite-v", clusterEndpoints, volumeV)
+                         .WithEnvironment("ACTIVATION_MIN_SERVER_NODES", "3")
+                         .WithWaitStrategy(
+                             Wait.ForUnixContainer().UntilMessageIsLogged(ServerLog.WaitingForServerNodes)
+                         )
+                         .Build())
+        {
+            await nodeV.StartAsync();
+            await using (var nodeU = PersistentNode(network, "ignite-u", clusterEndpoints, volumeU)
+                             .WithEnvironment("ACTIVATION_MIN_SERVER_NODES", "3")
+                             .Build())
+            {
+                await nodeU.StartAsync();
+                await TestContainerLogs.WaitForMessageAsync(nodeT, ServerLog.Running, 1, TimeSpan.FromSeconds(60));
+                await TestContainerLogs.WaitForMessageAsync(nodeV, ServerLog.Running, 1, TimeSpan.FromSeconds(60));
+                using var before = Connect();
+                Cache(before, "single", 0).PutAll(Entries(1));
+                Cache(before, "backed", 1).PutAll(Entries(1));
+            }
+
+            using var between = Connect();
+            await WaitForServerNodesAsync(between, 2);
+            Cache(between, "backed", 1).PutAll(Entries(2));
+        }
+
+        using var client = Connect();
+        await WaitForServerNodesAsync(client, 1);
+        await using var returnedU = PersistentNode(network, "ignite-u", clusterEndpoints, volumeU).Build();
+        await returnedU.StartAsync();
+        await WaitForResetsAsync(1);
+        // all of them are readable, but some are old
+        var values = Cache(client, "backed", 1).GetAll(Entries(2).Select(e => e.Key));
+        Assert.Equal(1000, values.Count);
+        Assert.Contains(values, entry => entry.Value == 1);
+
+        await using var returnedV = PersistentNode(network, "ignite-v", clusterEndpoints, volumeV).Build();
+        await returnedV.StartAsync();
+        await WaitForResetsAsync(2);
+        var verified = await nodeT.ExecAsync(["control.sh", "--cache", "idle_verify",]);
+        Assert.Contains("conflict partitions has been found", verified.Stdout, StringComparison.Ordinal);
+
+        // the command of docs/kubernetes.md
+        var repaired = await nodeT.ExecAsync(
+            [
+                "sh", "-c",
+                "control.sh --consistency repair --cache backed --partitions $(seq -s, 0 1023) --strategy LWW --yes " +
+                "--enable-experimental",
+            ]
+        );
+        Assert.True(repaired.ExitCode == 0, repaired.Stdout + repaired.Stderr);
+        Assert.All(
+            Cache(client, "backed", 1).GetAll(Entries(2).Select(e => e.Key)),
+            entry => Assert.Equal(2, entry.Value)
+        );
+        verified = await nodeT.ExecAsync(["control.sh", "--cache", "idle_verify",]);
+        Assert.Contains("no conflicts have been found", verified.Stdout, StringComparison.Ordinal);
+        return;
+
+        IIgniteClient Connect() => IgniteClientFactory.ConnectAsClient(
+            IgniteServerFixture.ClientConfiguration(IgniteServerFixture.GetEndpoint(nodeT))
+        );
+
+        Task WaitForResetsAsync(int count) => TestContainerLogs.WaitForMessageAsync(
+            nodeT,
+            ServerLog.LostPartitionsResetWithReturnedData,
+            count,
+            TimeSpan.FromSeconds(60)
+        );
+
+        static ICacheClient<int, int> Cache(IIgniteClient client, string name, int backups) =>
+            client.GetOrCreateCache<int, int>(
+                new CacheClientConfiguration(name)
+                {
+                    Backups = backups,
+                    PartitionLossPolicy = PartitionLossPolicy.ReadWriteSafe,
+                }
+            );
+
+        static List<KeyValuePair<int, int>> Entries(int value) =>
+            [.. Enumerable.Range(0, 1000).Select(i => new KeyValuePair<int, int>(i, value)),];
+
+        static Task WaitForServerNodesAsync(IIgniteClient client, int count) => WaitUntilAsync(
+            () => client.GetCluster().ForServers().GetNodes().Count == count,
+            TimeSpan.FromSeconds(60)
+        );
+    }
+
     /// <summary>The thin clients connected to the node of <paramref name="client" />, itself included.</summary>
     private static int CountClients(IIgniteClient client) => client.GetOrCreateCache<int, int>("clients")
         .Query(

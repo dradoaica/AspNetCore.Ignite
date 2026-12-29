@@ -30,16 +30,22 @@ internal static class IgniteConfigurationFactory
     private const int WalSegmentSize = 256 * 1024 * 1024;
 
     /// <summary>
+    ///     Ignite's EVT_CONSISTENCY_VIOLATION, which Ignite.NET has no constant for.
+    /// </summary>
+    internal const int ConsistencyViolation = 135;
+
+    /// <summary>
     ///     The events the server listens to: discovery (<c>DiscoveryEventListener</c>, <c>LostPartitionsListener</c>),
     ///     rebalancing (<c>RebalanceTracker</c>, <c>LostPartitionsListener</c>) and destroyed caches
-    ///     (<c>RebalanceTracker</c>). Ignite raises only the event types it includes, so these stay included when a
+    ///     (<c>RebalanceTracker</c>); and the one without which Ignite refuses <c>control.sh --consistency repair</c>
+    ///     (docs/kubernetes.md). Ignite raises only the event types it includes, so these stay included when a
     ///     -ConfigFile sets includedEventTypes.
     /// </summary>
     internal static readonly IReadOnlyList<int> RequiredEventTypes =
     [
         EventType.NodeJoined, EventType.NodeLeft, EventType.NodeFailed, EventType.NodeSegmented,
         EventType.CacheRebalancePartDataLost, EventType.CacheRebalanceStarted, EventType.CacheRebalanceStopped,
-        EventType.CacheStopped,
+        EventType.CacheStopped, ConsistencyViolation,
     ];
 
     /// <param name="settings">The server settings.</param>

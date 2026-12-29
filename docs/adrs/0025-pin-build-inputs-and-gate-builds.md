@@ -53,9 +53,10 @@ run other code with the release secrets, and updates arrive as reviewable pull r
 
 ### Confirmation
 
-The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`; the governance check of the `docs` job, which also
-runs the cases of `scripts/ci/check-coverage.sh` and `scripts/ci/check-docs.sh` (`scripts/ci/test-scripts.sh`). The
-`tests` job builds and tests in Release, the configuration of the image and the package.
+The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`; the governance check of
+`.github/workflows/govern-check.yml`; the `docs` job, which runs the cases of `scripts/ci/check-coverage.sh` and
+`scripts/ci/check-docs.sh` (`scripts/ci/test-scripts.sh`). The `tests` job builds and tests in Release, the
+configuration of the image and the package.
 
 ## More Information
 
@@ -71,6 +72,11 @@ maintainer's (the decision-record gate binds from `main` onward):
   fail (2026-12-25).
 * The unit test project copies the sample keystores itself: seven tests failed in CI, as the server project has them in
   Debug builds only. The documentation tests with `-c Release`, as CI does (2026-12-25).
+* The governance check and its tests ran twice for every pull request and every push to `main`, from two copies. The
+  `docs` job of `.github/workflows/tests.yml` no longer runs them; the framework's workflow does
+  (`.github/workflows/govern-check.yml`). Pushes to `release/**` are checked once they have a pull request (2026-12-29).
+* `scripts/ci/check-docs.sh --diagrams` read `docs/*.md` only, so a broken diagram in a subdirectory (e.g.,
+  `docs/threat-models/`) passed. It now reads every file in `docs/` (2026-12-29).
 
 ## Sources
 
@@ -87,5 +93,6 @@ maintainer's (the decision-record gate binds from `main` onward):
 - `scripts/ci/test-scripts.sh`
 - `scripts/govern_check.py`
 - `.github/workflows/tests.yml` (docs and tests jobs)
+- `.github/workflows/govern-check.yml`
 - `tests/AspNetCore.Ignite.UnitTests/AspNetCore.Ignite.UnitTests.csproj`
 - `docs/development.md` (Tests)

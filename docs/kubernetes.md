@@ -142,13 +142,35 @@ with these commands, in one of the remaining pods:
 ```
 control.sh --baseline auto_adjust disable --yes
 control.sh --baseline remove <consistent id> --yes
-control.sh --cache reset_lost_partitions <cache>,<cache>
+control.sh --cache reset_lost_partitions <cache group>,<cache group>
 control.sh --baseline auto_adjust enable timeout 300000 --yes
 ```
 
 The first is needed because Ignite refuses to change the baseline by hand while the auto-adjust is on; the last turns it
 on again, with its timeout in milliseconds. `control.sh --baseline` lists the consistent ids (the pod names, with the
-Helm chart), and `ignite_cache_lost_partitions` the caches.
+Helm chart), `ignite_cache_lost_partitions` the caches, and `control.sh --cache list '.*'` the group of each cache
+(`grpName`): with the name of a cache in a group, the third resets nothing, and exits with `0` all the same.
+
+## Old values after several nodes failed
+
+When the nodes that hold the copies of a partition fail one after another, the one that failed first misses the writes
+that came after it. If it is the first to return, its older values are served, and the copies stay different once the
+other node is back too: a read returns either value. Ignite reports none of this, whether the server resets the lost
+partitions or you do. After such a failure, once every node is back, compare the copies while nothing writes:
+
+```
+control.sh --cache idle_verify
+```
+
+If it finds conflicts, bring back the newest value of each entry, for each cache of the groups that it names
+(`grpName`):
+
+```
+control.sh --consistency repair --cache <cache> --partitions $(seq -s, 0 1023) --strategy LWW --yes --enable-experimental
+```
+
+`LWW` means that the last write wins; Ignite marks the command as experimental, so take a snapshot first. A cache has
+1024 partitions unless it was configured otherwise. Changes made to the old values meanwhile count as the newest.
 
 ## Endpoints API
 

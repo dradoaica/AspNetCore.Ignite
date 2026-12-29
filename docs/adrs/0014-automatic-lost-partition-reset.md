@@ -48,8 +48,15 @@ an operator, and data loss is logged and reported as a metric for alerting.
   losses that Ignite reports: alerting on it needs the metric
 * Bad, because a node counts as returned by its consistent id, not by its data: with an empty disk (e.g., a pod whose
   volume was replaced), it has the partitions reset at once, without their data
+* Bad, because the node that returns first may hold an older copy: with one backup, when one owner fails, the other
+  takes more writes and then fails too, the return of the first resets the partitions with its older values. Once the
+  second is back, the two copies stay different, and a read returns either; Ignite does not report it. A reset by hand
+  after both are back does the same, so the cause is Ignite's reset, not its automation (More Information)
+* Neutral, because Ignite refuses the reset of all lost caches while one partition has no owner online, so the server
+  then asks for them one by one: a cache does not wait for the nodes of another one
 * Bad, because the partitions of a persistent node that never returns stay lost, even once it is removed from the
-  baseline, until another node joins or leaves, or an operator resets them (`control.sh --cache reset_lost_partitions`)
+  baseline, until another node joins or leaves, or an operator resets them (`control.sh --cache reset_lost_partitions`,
+  with the names of the cache groups)
 * Bad, because in-memory clusters drop the lost data for good
 * Bad, because a reset hides the loss from applications that only read; alerting must watch the metric
   (`docs/kubernetes.md`, Alerts)
@@ -62,7 +69,9 @@ an operator, and data loss is logged and reported as a metric for alerting.
 `IgniteConfigurationFactoryTests.Persistent_WhenAnyDataRegionIsPersistent`; integration tests
 `LostPartitions_AreReset_AndTheCacheIsUsableAgain`,
 `LostPersistentPartitions_AreResetOnceTheirNodeReturns_WithTheirData` and
-`PartitionsLostAtTheActivation_AreResetOnceTheirNodeReturns_WithTheirData`.
+`PartitionsLostAtTheActivation_AreResetOnceTheirNodeReturns_WithTheirData` and
+`NodesThatFailedOneAfterAnother_LeaveCopiesThatTheRepairMakesEqual` (older values, a cache that waits, and the repair);
+`LostPartitionsListenerTests.ACacheThatWaitsForItsNode_DoesNotHoldUpTheOthers`.
 
 ## More Information
 
@@ -79,10 +88,34 @@ first two:
 * The log now says that what the disks of returned nodes no longer have is gone, and names `control.sh` when Ignite
   refuses a reset (2026-12-24).
 
+Fixed within this decision (Tier 3; the documentation Tier 4), in 2.19.0 on 2026-12-29, authorized by the maintainer
+before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward), after tests on
+persistent three-node clusters of Ignite 2.18.0 whose nodes were killed:
+
+* **Older values came back, and the copies stayed different.** One cache with one backup, 1,000 entries: a node was
+  killed, all entries were written again, a second node was killed, and the first one returned. 330 reads gave the old
+  value. With all three nodes back, 180 to 200 still did, and `control.sh --cache idle_verify` reported 330 conflicting
+  partitions. `AUTO_RESET_LOST_PARTITIONS=false` with a reset by hand ended the same way, and deactivating and
+  activating the cluster did not help. Ignite's own repair (`control.sh --consistency repair`, strategy `LWW`) brings
+  the newest values back, but nodes refused it ("Consistency violation events recording is disabled on cluster"): the
+  server now includes that event type (`IgniteConfigurationFactory.ConsistencyViolation`). The log line of a reset with
+  returned data points to the check and the repair (Old values after several nodes failed in `docs/kubernetes.md`). The
+  repair is experimental in Ignite and needs an operator who knows that every node is back, so the server does not run
+  it by itself
+* **One cache held up the others.** With two of three nodes killed and one of them back, 330 of 1,000 entries of a cache
+  with a backup stayed unreadable, because another cache had no backups. `LostPartitionsListener.ResetWhatHasAnOwner`
+  now resets what it can, and the log names only the caches that still wait
+* **The documented reset did nothing for the client library's caches.** `control.sh --cache reset_lost_partitions` takes
+  the name of the cache *group*, although its help says cache names, and exits with `0` when it finds none. The library
+  puts its caches in a group named after their value type by default. `docs/configuration.md` (Control utility),
+  `docs/kubernetes.md` (A persistent node that never returns) and the log line now say so
+
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D14)
 - `src/AspNetCore.IgniteServer/Listeners/LostPartitionsListener.cs`
 - `src/AspNetCore.IgniteServer/IgniteServerRunner.cs`
-- `docs/configuration.md` (Persistence, activation and partitions)
+- `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs`
+- `docs/configuration.md` (Persistence, activation and partitions; Control utility)
+- `docs/kubernetes.md` (A persistent node that never returns; Old values after several nodes failed)
 - ADR-0013

@@ -108,7 +108,9 @@ says otherwise. Invalid settings are all reported at startup (exit code `1`).
   `SPRING_EXTRA_PROPERTIES_FILE` or a Java node can create), as Ignite reports no rebalance of them.
 - `AUTO_RESET_LOST_PARTITIONS` (default `true`): Reset lost partitions automatically so caches stay usable: an in-memory
   cluster first drops the departed nodes from the baseline (**the lost data is not recovered**); a persistent one waits
-  for a node that owns them to return, with the data its disk still has. A loss is logged as an error in any case.
+  for a node that owns them to return, with the data its disk still has, which may be older than what was written last
+  ([Old values after several nodes failed](kubernetes.md#old-values-after-several-nodes-failed)). A loss is logged as an
+  error in any case.
 
 ### Spring configuration, SQL, REST and code loading
 
@@ -230,7 +232,7 @@ The image contains Ignite's control utility, `control.sh`:
 ```
 control.sh --state
 control.sh --baseline
-control.sh --cache reset_lost_partitions <cache>
+control.sh --cache reset_lost_partitions <cache group>
 control.sh --snapshot create <snapshot> --sync
 ```
 
@@ -239,6 +241,11 @@ give `--user` and `--password`, or `--keystore` and `--truststore` (with their `
 keeps the node's passwords off the command line, which every process can read; the ones that you give there are visible.
 It runs in a JVM of its own (heap up to 256 MB): where the node's container is short of memory, run it in another
 container of the image (`--host` and `--port` select the node).
+
+`reset_lost_partitions` needs the cache *group*, whatever its help says: with the name of a cache in a group, it resets
+nothing ("Cache group … not found") and still exits with `0`. `control.sh --cache list '.*'` shows the group of each
+cache (`grpName`; the cache's own name without one). The [client library](client.md) puts its caches in a group named
+after their value type.
 
 A snapshot is a consistent copy of the persistent caches, written by every node to `/app/work/snapshots` (the data
 volume): copy it elsewhere for backups (e.g., `kubectl cp`), and restore it with `control.sh --snapshot restore
@@ -259,6 +266,10 @@ trusts) and/or restrict these ports to the cluster's nodes, as the Helm chart's 
 server warns when `USE_SSL` is off, when thin clients send their passwords unencrypted (no `USE_CLIENT_SSL`), and when
 `PEER_ASSEMBLY_LOADING` or `PEER_CLASS_LOADING_ENABLED` lets any node run code on the others.
 
+- **Client certificates:** with both `USE_SSL` and `USE_CLIENT_SSL`, nodes and thin clients share one trust store, so
+  whoever has a client certificate and reaches 47500 and 47100 can join as a node, which needs no password. Restrict
+  those ports as well, or set `SSL_CLIENT_AUTH=false` and issue no client certificates: clients then log in with their
+  password over TLS. Limiting a certificate to client use (`extendedKeyUsage`) does not help.
 - **Secrets:** node attributes, which every node and client sees, contain no environment variables or Java system
   properties; put attributes of your own in `userAttributes` (`SPRING_EXTRA_PROPERTIES_FILE`). Up to Ignite 2.18,
   though, every user who can log in reads the passwords of the key and trust stores with SQL (`SYS.CONFIGURATION`): use

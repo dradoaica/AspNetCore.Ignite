@@ -91,7 +91,7 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 | Startup | A node is ready within N seconds (without data to rebalance) | Startup probe allows 305 s |
 | Rebalance | A restarted node catches up within N minutes for D GB | Capped at 600 s for readiness |
 | Scale | Up to N nodes and M caches per cluster | Not stated; a `/metrics` scrape took 18 ms with 100 caches (ADR-0016) |
-| Resource use | Memory per node within the sizing formula | `docs/configuration.md:356-375` |
+| Resource use | Memory per node within the sizing formula | `docs/configuration.md:367-386` |
 
 **Intent:**
 
@@ -118,13 +118,13 @@ are documented today (Inferred – confirm which need a runbook):
 | Procedure | Documented in |
 |-----------|---------------|
 | Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md:44-57` |
-| Rotate the ignite user's password | `docs/configuration.md:269-290` |
-| Rotate certificates | `docs/configuration.md:292-321` |
+| Rotate the ignite user's password | `docs/configuration.md:280-301` |
+| Rotate certificates | `docs/configuration.md:303-332` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
-| Take, copy and restore snapshots | `docs/configuration.md:243-245` |
+| Take, copy and restore snapshots | `docs/configuration.md:250-252` |
 | Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:94-142` |
 | Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:148-152` |
-| Size memory and volumes | `docs/configuration.md:356-375` (memory), `:348-354` (volumes), chart `values.yaml` |
+| Size memory and volumes | `docs/configuration.md:367-386` (memory), `:359-365` (volumes), chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
 
@@ -145,9 +145,9 @@ test be required for every pull request?
 Found in the code and docs (Inferred – confirm each is accepted):
 
 - H2 1.4.197 CVEs, accepted until 2027-05-01 (`.trivyignore:3-7`).
-- REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:131-132`).
+- REST on Jetty 11 without the request-smuggling fix; REST off by default (`docs/configuration.md:133-134`).
   Resolved by Ignite 2.19, which moves REST to Jetty 12.1 (`docs/upgrading.md`, Moving to Apache Ignite 2.19.0).
-- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:153-157`).
+- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:175-179`).
 - The obsolete blocking client members block for up to about 90 s while the cluster is unreachable, until their
   removal in the next major version (`docs/client.md:65-67`).
 - In-memory clusters lose the data of departed nodes when lost partitions are reset (ADR-0014).

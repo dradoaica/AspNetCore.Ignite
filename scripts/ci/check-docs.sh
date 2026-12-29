@@ -44,9 +44,9 @@ if [[ "${1:-}" == --diagrams ]]; then
   # the runner's Chrome, rather than one that puppeteer would download
   export PUPPETEER_SKIP_DOWNLOAD=true
   export PUPPETEER_EXECUTABLE_PATH="${PUPPETEER_EXECUTABLE_PATH:-$(command -v google-chrome)}"
-  for file in $(grep -l '^```mermaid' docs/*.md); do
+  for file in $(git grep --untracked -l '^```mermaid' -- docs); do
     if ! npx --yes @mermaid-js/mermaid-cli@11.4.2 --quiet --puppeteerConfigFile "$out/puppeteer.json" \
-      --input "$file" --output "$out/$(basename "$file")"; then
+      --input "$file" --output "$out/${file//\//-}"; then
       echo "::error file=${file}::A Mermaid diagram does not parse."
       failed=1
     fi

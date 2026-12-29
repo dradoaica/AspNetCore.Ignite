@@ -42,7 +42,7 @@ The server stops with exit code `1` on:
   (`BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS`).
 * Lost partitions (`AUTO_RESET_LOST_PARTITIONS`) are reset once a node that owns them is back (persistence), or after
   the departed nodes are dropped from the baseline (in-memory), also those already lost when the cluster was activated;
-  the reset used to fail while their nodes were away.
+  the reset used to fail while their nodes were away. A cache no longer waits for the nodes of another one.
 * SSL restarts are graceful and jittered. They wait, up to 10 minutes, while another baseline node is offline or the
   node is still catching up, and a renewed file that does not open with its password no longer stops the node; the
   stores that a `-ConfigFile` names are watched too ([Certificate rotation](configuration.md#certificate-rotation)).

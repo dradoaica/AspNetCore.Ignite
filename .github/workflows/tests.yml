@@ -43,9 +43,9 @@ permissions:
   contents: read
 
 jobs:
-  # the names of docs/architecture.md's "Where to change what" exist, the Mermaid diagrams of docs/ parse, the
-  # scripts of the workflows give the expected results (some run only at a release otherwise), and the governance
-  # checker (.agents/rules/02-governance-checks.md) and its tests pass
+  # the names of docs/architecture.md's "Where to change what" exist, the Mermaid diagrams of docs/ parse, and the
+  # scripts of the workflows give the expected results (some run only at a release otherwise); govern-check.yml runs the
+  # governance checker
   docs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -56,28 +56,6 @@ jobs:
         run: scripts/ci/check-docs.sh --diagrams
       - name: Test Scripts
         run: scripts/ci/test-release-tags.sh && scripts/ci/test-scripts.sh
-      # the checker needs Python 3.13 or later; the runner has 3.12
-      - name: Setup Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: "3.13"
-      # Approved records may change only their status fields (GOV-10): compared with the pull request's base, or with
-      # the commit before a push (none for a new branch). A base that cannot be fetched fails the step.
-      - name: Governance Check
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          base=""
-          if [[ -n "$BASE_REF" ]]; then
-            git fetch --no-tags --depth=1 origin "$BASE_REF"
-            base=FETCH_HEAD
-          elif [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]]; then
-            git fetch --no-tags --depth=1 origin "$BEFORE"
-            base=FETCH_HEAD
-          fi
-          python3 -I scripts/govern_check.py ${base:+--base "$base"}
-          python3 -I -m unittest discover -s scripts/tests
 
   # the TLA+ spec of the node lifecycle holds (docs/tlaplus): every TLC config, on the runner's Java
   tla:

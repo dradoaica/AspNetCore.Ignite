@@ -25,8 +25,9 @@ namespace AspNetCore.IgniteServer.Listeners;
 ///     </para>
 ///     <para>
 ///         Ignite resets partitions only while a baseline node that owns them is online. A persistent cluster therefore
-///         waits for its nodes to return with their data. The departed nodes of an in-memory cluster took their data with
-///         them, so they are dropped from the baseline first; that data is NOT recovered.
+///         waits for its nodes to return with their data, but no cache waits for the nodes of another one. The departed
+///         nodes of an in-memory cluster took their data with them, so they are dropped from the baseline first; that
+///         data is NOT recovered.
 ///     </para>
 /// </summary>
 internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEvent>, IEventListener<DiscoveryEvent>,
@@ -34,7 +35,8 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
 {
     private const string ResetWithReturnedData =
         "The {Partitions} lost partitions of cache {CacheName} were reset, with the data of the nodes that returned: " +
-        "what their disks no longer have is gone.";
+        "what their disks no longer have is gone. If the nodes failed one after another, their copies may differ: " +
+        "once all are back, check them (Old values after several nodes failed, in docs/kubernetes.md).";
 
     private const string ResetWithoutData =
         "The {Partitions} lost partitions of cache {CacheName} were reset; their data is gone.";
@@ -203,19 +205,7 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
                 DropDepartedBaselineNodes(cluster);
             }
 
-            ignite.ResetLostPartitions(partitions.Keys.ToArray());
-            foreach (var (cacheName, count) in partitions)
-            {
-                // Two calls rather than one with ?:, so that each message template is a constant (CA2254).
-                if (persistent)
-                {
-                    logger.Warning(ResetWithReturnedData, count, cacheName);
-                }
-                else
-                {
-                    logger.Warning(ResetWithoutData, count, cacheName);
-                }
-            }
+            ResetWhatHasAnOwner(partitions);
         }
         catch (Exception ex) when (partitions.Count == 0)
         {
@@ -226,7 +216,7 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
         {
             logger.Warning(
                 "The lost partitions of caches {CacheNames} are reset once a node that owns them returns (if none " +
-                "does, remove them from the baseline and reset the caches with control.sh): {Reason}",
+                "does, remove them from the baseline and reset the cache groups with control.sh): {Reason}",
                 string.Join(", ", partitions.Keys),
                 ex.Message
             );
@@ -238,6 +228,57 @@ internal sealed class LostPartitionsListener : IEventListener<CacheRebalancingEv
                 "Failed to reset the lost partitions of caches {CacheNames}.",
                 string.Join(", ", partitions.Keys)
             );
+        }
+    }
+
+    /// <summary>
+    ///     Resets the caches and removes them from <paramref name="partitions" />. Those that wait for a node stay
+    ///     in it, and make this throw.
+    /// </summary>
+    private void ResetWhatHasAnOwner(Dictionary<string, int> partitions)
+    {
+        try
+        {
+            ResetAndLog(partitions, [.. partitions.Keys,]);
+        }
+        catch (ClusterTopologyException) when (partitions.Count > 1)
+        {
+            // Ignite resets none of them while one partition has no owner online: the others are reset one by one.
+            ClusterTopologyException? refused = null;
+            foreach (var cacheName in partitions.Keys.ToArray())
+            {
+                try
+                {
+                    ResetAndLog(partitions, cacheName);
+                }
+                catch (ClusterTopologyException ex)
+                {
+                    refused = ex;
+                }
+            }
+
+            if (refused is not null)
+            {
+                throw refused;
+            }
+        }
+    }
+
+    private void ResetAndLog(Dictionary<string, int> partitions, params string[] cacheNames)
+    {
+        ignite.ResetLostPartitions(cacheNames);
+        foreach (var cacheName in cacheNames)
+        {
+            partitions.Remove(cacheName, out var count);
+            // Two calls rather than one with ?:, so that each message template is a constant (CA2254).
+            if (persistent)
+            {
+                logger.Warning(ResetWithReturnedData, count, cacheName);
+            }
+            else
+            {
+                logger.Warning(ResetWithoutData, count, cacheName);
+            }
         }
     }
 
