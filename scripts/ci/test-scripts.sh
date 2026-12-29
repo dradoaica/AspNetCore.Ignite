@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The cases of scripts/ci/resolve-chart-ref.sh and bump-chart.sh, whose wrong answer would test or release the wrong
-# chart, of check-paired-versions.sh, check-coverage.sh and check-docs.sh, and of scripts/ssl/ssl.ps1 (without
-# PowerShell, the latter only in CI). It also checks that every workflow fails when a part of a pipe fails.
+# chart, of check-paired-versions.sh, check-coverage.sh and check-docs.sh, and of scripts/ssl/ssl.sh (without
+# keytool, the latter only in CI). It also checks that every workflow fails when a part of a pipe fails.
 #   scripts/ci/test-scripts.sh
 set -euo pipefail
 
@@ -111,9 +111,9 @@ check "a report without coverage says so" "::error::No line-rate in $work/empty.
   "$coverage" "$work/empty.xml" 78
 
 # Twice, as the files of the first run are still there for the second.
-if [[ -n "${CI:-}" ]] || command -v pwsh > /dev/null; then
+if [[ -n "${CI:-}" ]] || command -v keytool > /dev/null; then
   cp -r "$scripts/../ssl" "$work" && cd "$work/ssl"
-  for _ in 1 2; do pwsh -NoProfile ssl.ps1 < /dev/null &> "$work/ssl.log"; done
+  for _ in 1 2; do ./ssl.sh < /dev/null &> "$work/ssl.log" || { cat "$work/ssl.log"; exit 1; }; done
   extension() { openssl x509 -noout -in "$1" -ext "$2" | tail -n 1 | tr -d ' '; }
   fingerprint() { openssl x509 -noout -fingerprint; }
   stored() { keytool -exportcert -rfc -keystore "$1" -storepass 123456 -alias "$2" | fingerprint; }
@@ -124,7 +124,7 @@ if [[ -n "${CI:-}" ]] || command -v pwsh > /dev/null; then
   check "the trust store has the last CA" "$(fingerprint < ca.crt)" 0 stored trust.jks certificateauthority
   check "the key store has the last certificate" "$(fingerprint < server.crt)" 0 stored server.jks server
 else
-  echo "skip scripts/ssl/ssl.ps1 (no pwsh)"
+  echo "skip scripts/ssl/ssl.sh (no keytool)"
 fi
 
 exit "$failed"

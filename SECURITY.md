@@ -67,7 +67,7 @@ AspNetCore.IgniteServer in any shared or production environment
   each other.
 - **Encrypt client traffic** (`USE_CLIENT_SSL`): thin clients send their passwords in plaintext otherwise.
 - **Use certificates of your own.** Those in `src/AspNetCore.IgniteServer/config` (password `123456`) are public
-  samples, never part of Release builds or the Docker image. `scripts/ssl/ssl.ps1` generates a set; never commit private
+  samples, never part of Release builds or the Docker image. `scripts/ssl/ssl.sh` generates a set; never commit private
   keys.
 - **Restrict the other ports.** Publish only what your clients need: the thin client port (10800) and the management
   port (9464), which needs no credentials and whose `/metrics` shows the topology and cache names. Keep REST off

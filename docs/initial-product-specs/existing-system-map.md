@@ -209,7 +209,7 @@ policy (`docs/client.md:95-129`). The obsolete members are to be removed in the 
 - **Build**: `dotnet build` of `AspNetCore.Ignite.slnx` (2 src, 2 test projects, `AspNetCore.Ignite.slnx:18-25`). The
   `RestoreJavaLibs` MSBuild target downloads the Java modules (`JavaLibs.props:34-68`). Sample keystores are copied only
   in Debug (`AspNetCore.IgniteServer.csproj:42-51`). Local run: `CONTRIBUTING.md:33-57`,
-  `scripts/ignite-run-inmem.cmd:1-4`.
+  `scripts/ignite-run-inmem.sh:1-7`.
 - **Image**: multi-stage `Dockerfile` (build on the build platform, runtime for linux/amd64 and linux/arm64,
   `Dockerfile:1-4`); non-root user 1001 (`:52`); Docker `HEALTHCHECK` on `/health/liveness` (`:56-57`).
 - **Unit tests** (`tests/AspNetCore.Ignite.UnitTests`, no Docker, no JVM): 222 test methods in 25 files. Lifecycle
@@ -373,12 +373,12 @@ policy (`docs/client.md:95-129`). The obsolete members are to be removed in the 
 
 - Sample key stores and a client certificate (`src/AspNetCore.IgniteServer/config/server.jks`, `trust.jks`,
   `thin-client-cert.pfx`); their password in `src/AspNetCore.IgniteServer/Properties/launchSettings.json:13-18`,
-  `scripts/ssl/ssl.ps1:1-2`, `docs/configuration.md:203-206` and
+  `scripts/ssl/ssl.sh:2-3`, `docs/configuration.md:203-206` and
   `tests/AspNetCore.Ignite.IntegrationTests/IgniteServerFixture.cs:103`. Documented as public samples, excluded from
   Release builds and the image (`AspNetCore.IgniteServer.csproj:42-51`, `SECURITY.md:69-71`). The password value is
   not copied here. The Debug launch profile also sets `IGNITE_USER_PASSWORD` to the default password
   (`Properties/launchSettings.json:8-20`).
-- `scripts/ssl/ssl.ps1` writes CA, server and client private keys into `scripts/ssl/` (`scripts/ssl/ssl.ps1:8-23`),
+- `scripts/ssl/ssl.sh` writes CA, server and client private keys into `scripts/ssl/` (`scripts/ssl/ssl.sh:13-28`),
   which `.gitignore` ignores (`.gitignore:405-412`); `thin-client-cert.pfx` is tracked despite the `*.pfx` rule
   (`.gitignore:239`, added by force).
 

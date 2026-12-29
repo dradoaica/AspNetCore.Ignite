@@ -202,7 +202,7 @@ These settings apply only when set (otherwise the default configuration, or `-Co
 
 The keystores in `config/` (`server.jks`, `trust.jks`, `thin-client-cert.pfx`, password `123456`) are **samples for
 local development and tests only**, in Debug builds but not in Release builds or the Docker image. Mount your own
-certificates; `scripts/ssl/ssl.ps1` generates a set (CA, key store, trust store, client certificate) for your host
+certificates; `scripts/ssl/ssl.sh` generates a set (CA, key store, trust store, client certificate) for your host
 names.
 
 ### Management (health and metrics)
@@ -341,9 +341,9 @@ Runs a node with 1 GB of heap and 2 GB of off-heap memory (data and indexes) on 
 dotnet AspNetCore.IgniteServer.dll -OnHeap 1024 -OffHeap 2048 -Cluster "127.0.0.1:47500"
 ```
 
-`scripts/ignite-run-inmem.cmd` runs this from the build output directory on Windows. Despite its name, the node keeps
-its data on disk (`work`, next to the server), as authentication needs persistence: `ENABLE_AUTHENTICATION=false` keeps
-the data in memory only.
+`scripts/ignite-run-inmem.sh` runs this from the build output directory. Despite its name, the node keeps its data on
+disk (`work`, next to the server), as authentication needs persistence: `ENABLE_AUTHENTICATION=false` keeps the data in
+memory only.
 
 ## Persistent Mode
 

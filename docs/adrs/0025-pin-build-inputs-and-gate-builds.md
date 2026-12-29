@@ -65,7 +65,7 @@ maintainer's (the decision-record gate binds from `main` onward):
 
 * The governance check runs in CI (2026-11-30).
 * `scripts/check-vulnerable-packages.sh` and `scripts/ci/check-coverage.sh` say why they fail (2026-12-24).
-* `.dockerignore` keeps the data of local nodes (`work/`) and the private keys that `scripts/ssl/ssl.ps1` generates out
+* `.dockerignore` keeps the data of local nodes (`work/`) and the private keys that `scripts/ssl/ssl.sh` generates out
   of the build cache; the image never had them (2026-12-24).
 * Two gates passed without checking: the governance check when the base could not be fetched, and
   `scripts/ci/check-docs.sh` when the heading "Where to change what" of `docs/architecture.md` was reworded. Both now

@@ -57,7 +57,7 @@ The logic of the workflows lives in scripts that also run locally:
 | `scripts/ci/check-tla.sh`                                    | Model-checks the [TLA+ spec](tlaplus/README.md) of the node lifecycle                    |
 | `scripts/ci/check-coverage.sh`                               | The coverage gate                                                                        |
 | `scripts/ci/{resolve-chart-ref,check-paired-versions,bump-chart,release-tags}.sh` | Which chart revision is tested, whether the versions match, the chart update of a release, and the floating tags it moves |
-| `scripts/ci/test-release-tags.sh`, `scripts/ci/test-scripts.sh` | Tests of these scripts, and of the certificates that `scripts/ssl/ssl.ps1` generates  |
+| `scripts/ci/test-release-tags.sh`, `scripts/ci/test-scripts.sh` | Tests of these scripts, and of the certificates that `scripts/ssl/ssl.sh` generates  |
 | `scripts/govern_check.py`                                    | The governance checker: e.g., approved records change only their status                  |
 
 Run by hand (Run workflow), the Release workflow is a dry run: it builds the package and the image for every platform,

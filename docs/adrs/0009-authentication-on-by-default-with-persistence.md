@@ -98,4 +98,4 @@ review.
 - `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs`
 - `docs/configuration.md` (Authentication and SSL; Persistent Mode; Examples)
 - `.github/workflows/tests.yml` (`chart-upgrade`)
-- `scripts/ignite-run-inmem.cmd`
+- `scripts/ignite-run-inmem.sh`

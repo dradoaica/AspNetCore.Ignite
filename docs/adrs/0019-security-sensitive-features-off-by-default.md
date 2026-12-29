@@ -81,7 +81,7 @@ with one default, as the chart already did, leaving the history one setting away
 `IgniteServerHostedServiceTests.SecurityWarnings_FollowTheConfigurationFileToo`; the integration tests
 `Rest_IsOffByDefault_AndServesRequestsWhenEnabled`, `PeerClassLoading_IsOffByDefault` and
 `SqlQueryHistorySize_Zero_KeepsNoHistory`; `scripts/ci/test-scripts.sh`, which generates certificates with
-`scripts/ssl/ssl.ps1` twice and checks both the certificates and the stores.
+`scripts/ssl/ssl.sh` twice and checks both the certificates and the stores.
 
 ## More Information
 
@@ -90,7 +90,7 @@ Fixed within this decision (Tier 3):
 * The server also warns about Java peer class loading, which runs other nodes' code as peer assembly loading does, and
   about passwords that thin clients send in plaintext; and the warning about nodes without SSL follows an
   `sslContextFactory` of a `-ConfigFile`.
-* `scripts/ssl/ssl.ps1` made certificates that validating clients refuse: with OpenSSL 3.5, the CA was not marked as
+* `scripts/ssl/ssl.sh` made certificates that validating clients refuse: with OpenSSL 3.5, the CA was not marked as
   one; the host names in `server_key.cnf` never reached the server certificate; and a second run left a new `ca.crt`
   beside the stores of the old CA. All three are fixed.
 
@@ -104,7 +104,7 @@ is nothing to change in the server: a password alone opens no connection without
 leaves such properties out of the view; the release checks it on the published image.
 
 **A client certificate opens the cluster ports** (found on 2026-12-29 with Ignite 2.18.0). With certificates made as
-`scripts/ssl/ssl.ps1` makes them, a server node and a client node each joined a cluster with both kinds of TLS, using
+`scripts/ssl/ssl.sh` makes them, a server node and a client node each joined a cluster with both kinds of TLS, using
 the thin client's certificate as their own. Limiting that certificate to `extendedKeyUsage = clientAuth` kept the server
 node out, but not the client node, which only opens connections, so it is no fix. The options:
 
@@ -124,7 +124,7 @@ node out, but not the client node, which only opens connections, so it is no fix
 - `src/AspNetCore.IgniteServer/IgniteServerSettings.cs`
 - `src/AspNetCore.IgniteServer/IgniteServerHostedService.cs`
 - `src/AspNetCore.IgniteServer/IgniteConfigurationFactory.cs`
-- `scripts/ssl/ssl.ps1`
+- `scripts/ssl/ssl.sh`
 - `scripts/ci/test-scripts.sh`
 - `SECURITY.md` (Securing Your Deployment)
 - ADR-0006

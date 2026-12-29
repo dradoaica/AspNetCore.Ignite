@@ -91,7 +91,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **Verified by:** unit `ClientSsl_WithoutClientAuth_NeedsNoClientCertificate`, `SslFiles_MustExist`,
   `SpringExpressions_AreRejectedInTheSpringConfiguration`;
   integration `ClientCertificate_IsRequired_ServerCertificateIsValidated_AndRotationRestartsTheNode`;
-  `scripts/ci/test-scripts.sh` (the certificates that `scripts/ssl/ssl.ps1` generates).
+  `scripts/ci/test-scripts.sh` (the certificates that `scripts/ssl/ssl.sh` generates).
 
 ### C7. Rotate certificates without manual restarts
 

@@ -50,8 +50,7 @@ Candidates found in the code and docs (Inferred – confirm or strike each):
 - Node authentication (Ignite 2 has none; TLS and network policy are the only controls).
 - Automatic scale-down (the chart's autoscaler only scales up, ADR-0024).
 - Recovering in-memory data lost with departed nodes (ADR-0014).
-- Running the server on Windows (a Windows example script exists, `scripts/ignite-run-inmem.cmd`, but no Windows
-  image or test).
+- Running the server on Windows (no Windows image, script or test).
 
 **Intent:**
 
