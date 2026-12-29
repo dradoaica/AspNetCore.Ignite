@@ -65,6 +65,11 @@ maintainer's (the decision-record gate binds from `main` onward):
   could not be opened): it replaces the branch, and opens the pull request unless it is open already. Shown with local
   repositories and a fake `gh`; the job runs only at a release, so it is not tested on GitHub (2026-12-25).
 
+Fixed within this decision (Tier 3) on 2026-12-29, authorized by the maintainer before acceptance, which remains the
+maintainer's (the decision-record gate binds from `main` onward): the jobs `chart` and `chart-upgrade` of
+`.github/workflows/tests.yml` each had a copy of the rule that a release tests the chart branch of its version, which no
+test covered. The rule is now in `scripts/ci/resolve-chart-ref.sh`, and `scripts/ci/test-scripts.sh` tests it.
+
 ## Sources
 
 - `docs/initial-product-specs/existing-system-map.md` (D23)

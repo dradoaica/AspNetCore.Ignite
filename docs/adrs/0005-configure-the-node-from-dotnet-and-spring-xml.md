@@ -57,6 +57,9 @@ set, while keeping the settings an environment-variable contract.
 * Bad, because a `-ConfigFile` cannot set a `clientConnectorConfiguration` together with `USE_CLIENT_SSL`: it replaces
   the template's connector, and Ignite.NET's `ClientConnectorConfiguration` has no TLS property to put back, so
   `IgniteConfigurationFactory.Create` refuses the combination
+* Bad, because Ignite.NET always sends every property of a `TcpCommunicationSpi`, so setting one also fixes the
+  others at Ignite's defaults, which `IgniteConfigurationFactory.CreateDefault` must then set where they do not fit (the
+  connection limits, More Information)
 
 ### Confirmation
 
@@ -67,7 +70,9 @@ configures a node through the Spring sections
 (`ManagementAndLifecycleTests.SpringConfigurationSections_ConfigureTheNode`, the query engines of a
 `sqlConfiguration` included);
 `IgniteConfigurationFactoryTests.ConfigurationFile_SpringConfigUrl_IsReplacedWithAWarning` and
-`ConfigurationFile_WithAClientConnector_IsRefusedWithClientSsl`.
+`ConfigurationFile_WithAClientConnector_IsRefusedWithClientSsl`;
+`IgniteConfigurationFactoryTests.DefaultConfiguration_GivesUpSoonOnANodeThatVanished` and the integration test
+`ClusterActivationTests.ANodeThatVanishesAfterAWrite_DoesNotStallTheOthers`.
 
 ## More Information
 
@@ -87,6 +92,16 @@ Changed within this decision, in 2.19.0, authorized by the maintainer before acc
   server setting, or for H2 as the default, is that Calcite rounds fractions in `DECIMAL` columns silently; but it would
   move every new cluster off Ignite's default engine, so `docs/upgrading.md` (Moving to Apache Ignite 2.19.0) warns and
   shows the bean instead.
+* **The cluster stalled after a node vanished** (Tier 3, 2026-12-29, found with Ignite 2.18.0). When a node's address
+  disappeared just after writes (its pod deleted, or its machine lost), one of the remaining nodes kept trying to
+  connect to it, also once it had left the topology, and its reads and writes waited meanwhile. On three in-memory nodes
+  with one backup, whose third container was removed right after a write, an operation took 40 to 71 s in 7 of 11 runs
+  (the thin client gives up after 30 s by default). `ConnectTimeout` was 10 s, with Ignite's defaults for the rest: 10
+  attempts, each waiting longer, up to 10 minutes. It is now 5 s, with `MaxConnectTimeout` 5 s and `ReconnectCount` 2,
+  and the longest operation took 6.8 s in 6 of 6 runs; with 2 s, 3 s and 2, it took 6.7 s, so shorter limits gain
+  nothing. The strongest argument against is that a slow node could be taken for a lost one. A node paused for 8, 15 and
+  22 s under load stayed in the cluster with both the old and the new limits. A slow network was not tried; a
+  `communicationSpi` of a `-ConfigFile` sets other limits
 
 ## Sources
 

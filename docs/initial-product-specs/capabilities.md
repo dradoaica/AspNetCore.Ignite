@@ -54,10 +54,10 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 - **What:** a default data region of `DEFAULT_OFF_HEAP_MEMORY` MB; native persistence with configurable storage, WAL
   and WAL-archive paths, WAL mode and compaction; page eviction for in-memory regions
-  (`IgniteConfigurationFactory.cs:396-424`).
+  (`IgniteConfigurationFactory.cs:400-428`).
 - **Defaults and limits:** persistent by default, because authentication is on; the cluster counts as persistent when
-  any data region is (`IgniteConfigurationFactory.cs:428-435`); data under `/app/work`, with about 4 GB for the WAL of
-  each node (`docs/configuration.md:362-365`); memory sizing rules in `docs/configuration.md:367-386`.
+  any data region is (`IgniteConfigurationFactory.cs:432-439`); data under `/app/work`, with about 4 GB for the WAL of
+  each node (`docs/configuration.md:363-366`); memory sizing rules in `docs/configuration.md:368-387`.
 - **Decisions:** ADR-0009.
 - **Verified by:** unit `Authentication_EnablesPersistence`, `Memory_ConfiguresTheDefaultRegionAndTheJvm`,
   `PageEviction_PersistentRegionsKeepTheLayoutOfStoredData`, `Persistent_WhenAnyDataRegionIsPersistent`; integration
@@ -66,7 +66,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C5. Authenticate clients and manage the ignite user's password
 
 - **What:** thin client, JDBC and REST authentication; the node sets `IGNITE_USER_PASSWORD` at every start and rotates
-  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:280-301`).
+  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:281-302`).
 - **Defaults and limits:** on; one user (`ignite`), no per-cache authorization; without a password, or with the default
   one as its value, the default one stays (warning); a password with an emoji is refused at startup, and one that cannot
   be applied stops the server, both with exit code `1`; no SQL history is kept by default (`SQL_QUERY_HISTORY_SIZE=0`),
@@ -84,7 +84,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   `SSL_CLIENT_AUTH`), JKS or PKCS12 stores.
 - **Defaults and limits:** both off; no certificates in the image; the server does not start while a store or the client
   certificate is missing; nodes are never authenticated, only encrypted and trusted by certificate
-  (`docs/configuration.md:261-278`); up to Ignite 2.18, every user who can log in reads the passwords of the stores in
+  (`docs/configuration.md:262-279`); up to Ignite 2.18, every user who can log in reads the passwords of the stores in
   `SYS.CONFIGURATION`; the Helm chart's NetworkPolicy, on by default, admits the discovery and communication ports from
   the release's pods only (`docs/kubernetes.md`).
 - **Decisions:** ADR-0019, ADR-0027.
@@ -96,7 +96,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C7. Rotate certificates without manual restarts
 
 - **What:** renewed store or client-certificate files (e.g., a mounted Secret), also the stores of a `-ConfigFile`,
-  restart the node gracefully after a 10 s debounce plus random jitter (`docs/configuration.md:303-332`).
+  restart the node gracefully after a 10 s debounce plus random jitter (`docs/configuration.md:304-333`).
 - **Defaults and limits:** on with SSL (`RESTART_ON_SSL_FILE_CHANGE`); jitter up to 60 s; a restart waits, at most 10
   minutes, while a baseline node is offline and other server nodes are online, or while the node is catching up (not
   on the cluster's last server node); a restart that cannot stop gracefully exits with `1`; overlap remains possible
@@ -112,7 +112,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C8. Activate the cluster and manage the baseline
 
 - **What:** automatic activation once `ACTIVATION_MIN_SERVER_NODES` server nodes joined; baseline auto-adjust; the
-  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:347-360`).
+  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:348-361`).
 - **Defaults and limits:** minimum 1; auto-adjust 300 s persistent, 30 s in memory; a persistent node that never
   returns must be removed from the baseline by hand (`docs/kubernetes.md`); after a manual deactivation and activation,
   the nodes must be restarted (`docs/configuration.md:53-55`).
@@ -144,7 +144,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C11. Expose health and metrics
 
 - **What:** startup, liveness and readiness probes and Prometheus metrics on port 9464; optional OTLP push; alert rules
-  documented (`docs/kubernetes.md:94-134`).
+  documented (`docs/kubernetes.md:94-137`).
 - **Defaults and limits:** on (`MANAGEMENT_ENABLED`); plain HTTP without authentication; per-cache series can be
   turned off (`METRICS_PER_CACHE`).
 - **Decisions:** ADR-0016.
@@ -165,7 +165,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C13. Operate the cluster with the control utility
 
 - **What:** `control.sh` in the image for state, baseline, caches and snapshots, with the node's credentials
-  (`docs/configuration.md:228-252`).
+  (`docs/configuration.md:229-253`).
 - **Defaults and limits:** its own JVM (up to 256 MB); snapshots stay on the data volume until copied elsewhere;
   restore only into caches that do not exist.
 - **Decisions:** none specific (Inferred: part of ADR-0007, which brings the module).
@@ -257,7 +257,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
   versions.
 - **Decisions:** ADR-0023, ADR-0024, ADR-0027.
 - **Verified by:** the `chart` job (two-node persistent cluster in kind) and the on-demand `chart-upgrade` job
-  (`.github/workflows/tests.yml:233-412`); `scripts/ci/test-scripts.sh` (which chart revision they test, and
+  (`.github/workflows/tests.yml:233-406`); `scripts/ci/test-scripts.sh` (which chart revision they test, and
   the version changes for the chart after a release).
 
 ### R3. Upgrade from 2.18.x

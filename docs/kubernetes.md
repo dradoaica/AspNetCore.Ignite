@@ -100,9 +100,12 @@ groups:
   - name: ignite
     rules:
       - alert: IgnitePartitionsLost
-        expr: max by (namespace) (ignite_cluster_lost_partitions) > 0
+        # the second part reports a loss that was reset between two scrapes, as in an in-memory cluster
+        expr: >-
+          max by (namespace) (ignite_cluster_lost_partitions) > 0
+          or max by (namespace) (increase(ignite_node_reported_lost_partitions[15m])) > 0
         annotations:
-          summary: Partitions lost their data (reset once their nodes return, or by hand).
+          summary: Partitions were lost (persistent data is back once its nodes are; in-memory data is gone).
       # shorter than BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS (300 s with persistence): after it, the node has left the
       # baseline; in memory (30 s), IgniteServerNodesMissing reports it instead
       - alert: IgniteBaselineNodeOffline

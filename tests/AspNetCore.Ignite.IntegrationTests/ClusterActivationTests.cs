@@ -6,6 +6,7 @@ using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Networks;
 using DotNet.Testcontainers.Volumes;
+using System.Diagnostics;
 using System.Net;
 using Xunit;
 
@@ -176,6 +177,53 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         );
         await WaitUntilAsync(() => Succeeds(() => cache.PutAll(entries)), TimeSpan.FromSeconds(30));
         Assert.Equal(entries.Count, cache.GetSize());
+        // the loss stays visible to the alert of docs/kubernetes.md
+        using HttpClient http = new();
+        Assert.Matches(
+            "(?m)^ignite_node_reported_lost_partitions [1-9]",
+            await http.GetStringAsync(IgniteServerFixture.GetManagementUri(nodeX, "/metrics"))
+        );
+    }
+
+    /// <summary>
+    ///     A node whose address is gone (a deleted pod, a lost machine) does not hold up the others, which may still be
+    ///     answering its last write.
+    /// </summary>
+    [SkippableFact]
+    public async Task ANodeThatVanishesAfterAWrite_DoesNotStallTheOthers()
+    {
+        Skip.IfNot(fixture.IsDockerAvailable, "Docker is not available.");
+        await using var network = new NetworkBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await network.CreateAsync();
+        const string clusterEndpoints = "ignite-e:47500,ignite-f:47500,ignite-g:47500";
+        await using var nodeE = InMemoryNode(network, "ignite-e", clusterEndpoints, "1");
+        await nodeE.StartAsync();
+        await using var nodeF = InMemoryNode(network, "ignite-f", clusterEndpoints, "1");
+        await nodeF.StartAsync();
+        await using var nodeG = InMemoryNode(network, "ignite-g", clusterEndpoints, "1");
+        await nodeG.StartAsync();
+        Assert.Equal(HttpStatusCode.OK, await IgniteServerFixture.WaitUntilReadyAsync(nodeF, TimeSpan.FromSeconds(90)));
+        Assert.Equal(HttpStatusCode.OK, await IgniteServerFixture.WaitUntilReadyAsync(nodeG, TimeSpan.FromSeconds(90)));
+        using var igniteClient = IgniteClientFactory.ConnectAsClient(
+            IgniteServerFixture.ClientConfiguration(IgniteServerFixture.GetEndpoint(nodeE))
+        );
+        var cache = igniteClient.GetOrCreateCache<int, int>(
+            new CacheClientConfiguration("backed")
+            {
+                Backups = 1,
+            }
+        );
+        var entries = Enumerable.Range(0, 1000).Select(i => new KeyValuePair<int, int>(i, i)).ToList();
+        cache.PutAll(entries);
+
+        // removes the container by force
+        await nodeG.DisposeAsync();
+
+        // 7 seconds here; over 40 with Ignite's default limits, longer than the client waits
+        var stopwatch = Stopwatch.StartNew();
+        cache.PutAll(entries);
+        Assert.Equal(entries.Count, cache.GetAll(entries.Select(entry => entry.Key)).Count);
+        Assert.InRange(stopwatch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(20));
     }
 
     [SkippableFact]

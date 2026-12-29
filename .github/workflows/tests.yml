@@ -250,10 +250,7 @@ jobs:
           BRANCH: ${{ github.head_ref || github.ref_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          if [[ -n "$RELEASE_TAG" ]]; then
-            BRANCH="release/${RELEASE_TAG#v}"
-          fi
-          ref="$(scripts/ci/resolve-chart-ref.sh "$INPUT_REF" "$BRANCH")"
+          ref="$(scripts/ci/resolve-chart-ref.sh "$INPUT_REF" "$BRANCH" "$RELEASE_TAG")"
           echo "Testing the chart of dradoaica/helm-charts@${ref}"
           echo "ref=${ref}" >> "$GITHUB_OUTPUT"
 
@@ -325,10 +322,7 @@ jobs:
           BRANCH: ${{ github.head_ref || github.ref_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          if [[ -n "$RELEASE_TAG" ]]; then
-            BRANCH="release/${RELEASE_TAG#v}"
-          fi
-          ref="$(scripts/ci/resolve-chart-ref.sh "$INPUT_REF" "$BRANCH")"
+          ref="$(scripts/ci/resolve-chart-ref.sh "$INPUT_REF" "$BRANCH" "$RELEASE_TAG")"
           echo "Testing the chart of dradoaica/helm-charts@${ref}"
           echo "ref=${ref}" >> "$GITHUB_OUTPUT"
 

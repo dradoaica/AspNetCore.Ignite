@@ -13,8 +13,8 @@ namespace AspNetCore.IgniteServer.Management;
 /// <summary>
 ///     Publishes node, cluster, data region and cache metrics as <see cref="System.Diagnostics.Metrics" />
 ///     instruments (exported by prometheus-net on /metrics). One snapshot of the node is taken per collection (at most
-///     once per second), not one read per instrument; while the node is not running, only readiness is reported, and while
-///     its cluster is inactive, no cache metrics.
+///     once per second), not one read per instrument; while the node is not running, only its state and the
+///     losses it saw are reported, and while its cluster is inactive, no cache metrics.
 /// </summary>
 internal sealed class IgniteNodeMetrics : IDisposable
 {
@@ -57,6 +57,13 @@ internal sealed class IgniteNodeMetrics : IDisposable
             "node_rebalancing_caches",
             () => nodeState.RebalancingCaches.Count,
             description: "Caches this node is rebalancing (receiving partitions of)."
+        );
+
+        // From 0 and without a running node, so that Prometheus sees the first increase.
+        meter.CreateObservableCounter(
+            "node_reported_lost_partitions",
+            () => nodeState.ReportedLostPartitions,
+            description: "Partitions reported to this node as lost since the server started, also once they are reset."
         );
 
         Gauge("cluster_active", s => s.ClusterActive ? 1 : 0, null, "1 when the cluster is active.");

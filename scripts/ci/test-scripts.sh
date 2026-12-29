@@ -34,6 +34,9 @@ resolve="$scripts/resolve-chart-ref.sh"
 check "a requested revision wins"             my-fix         0 "$resolve" my-fix release/2.19.0
 check "the chart branch of the same name"     release/2.19.0 0 "$resolve" "" release/2.19.0
 check "main without such a branch"            main           0 "$resolve" "" release/2.20.0
+check "a release takes its version's branch"  release/2.19.0 0 "$resolve" "" v2.19.0 v2.19.0
+check "main for a release without a branch"   main           0 "$resolve" "" v2.20.0 v2.20.0
+check "no release: an empty tag"              release/2.19.0 0 "$resolve" "" release/2.19.0 ""
 check "a branch that only ends with the name" main           0 "$resolve" "" 2.19.0
 export HELM_CHARTS_REPOSITORY="$work/missing"
 check "an unreachable repository is an error" ""             128 "$resolve" "" release/2.19.0

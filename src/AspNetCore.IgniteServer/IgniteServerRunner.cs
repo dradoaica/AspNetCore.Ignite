@@ -112,12 +112,20 @@ internal sealed class IgniteServerRunner : IDisposable
                 EventTypes = [EventType.CacheStopped,],
                 Listener = RebalanceTracker,
             },
+            new LocalEventListener<CacheRebalancingEvent>
+            {
+                EventTypes = [EventType.CacheRebalancePartDataLost,],
+                Listener = LostPartitionsCounter,
+            },
         ];
         Configuration.LifecycleHandlers = [.. Configuration.LifecycleHandlers ?? [], new NodeStopHandler(this),];
     }
 
     /// <summary>The caches this node is rebalancing.</summary>
     public RebalanceTracker RebalanceTracker { get; }
+
+    /// <summary>The partitions Ignite reported to this node as lost since the server started.</summary>
+    public LostPartitionsCounter LostPartitionsCounter { get; } = new();
 
     internal IgniteConfiguration Configuration { get; }
 

@@ -51,11 +51,22 @@ utilization says nothing for a pre-touched heap.
 * Bad, because upgrading from chart 2.18.x recreates the StatefulSet (documented steps)
 * Bad, because deleting all pods needs a cluster deactivation first
 * Bad, because scale-down is manual, one node at a time, and every `helm upgrade` resets the replicas to `replicaCount`
+* Bad, because `env.ACTIVATION_MIN_SERVER_NODES` stays 1 whatever `replicaCount` is; the notes of the installation
+  warn when it is lower (More Information)
 
 ### Confirmation
 
 The chart job (two-node persistent cluster, probes, `helm test`), the on-demand `chart-upgrade` job, and the
 render-time guards of the autoscaler template.
+
+## More Information
+
+Changed within this decision (Tier 3), in chart 2.19.4 on 2026-12-29, authorized by the maintainer before acceptance,
+which remains the maintainer's (the decision-record gate binds from `main` onward): the notes of an installation
+(`templates/NOTES.txt`) warned about other risky values, but not about a persistent release whose
+`env.ACTIVATION_MIN_SERVER_NODES` is below `replicaCount`. After a full stop, such a cluster is activated by the first
+pods that are back, and data of the others may be unreadable until they return. The notes now warn. A default derived
+from `replicaCount` would also change running releases, and hold back a cluster that lost a pod for good.
 
 ## Sources
 

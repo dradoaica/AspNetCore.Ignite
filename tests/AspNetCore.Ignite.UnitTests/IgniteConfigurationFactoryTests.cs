@@ -1,4 +1,5 @@
 using Apache.Ignite.Core;
+using Apache.Ignite.Core.Communication.Tcp;
 using Apache.Ignite.Core.Configuration;
 using Apache.Ignite.Core.Deployment;
 using Apache.Ignite.Core.Discovery.Tcp;
@@ -48,6 +49,17 @@ public sealed class IgniteConfigurationFactoryTests
             persistent,
             configuration.DataStorageConfiguration?.DefaultDataRegionConfiguration?.PersistenceEnabled == true
         );
+    }
+
+    [Fact]
+    public void DefaultConfiguration_GivesUpSoonOnANodeThatVanished()
+    {
+        var communication = Assert.IsType<TcpCommunicationSpi>(
+            IgniteConfigurationFactory.CreateDefault().CommunicationSpi
+        );
+
+        Assert.True(communication.MaxConnectTimeout * communication.ReconnectCount <= TimeSpan.FromSeconds(10));
+        Assert.True(communication.ConnectTimeout <= communication.MaxConnectTimeout);
     }
 
     [Fact]

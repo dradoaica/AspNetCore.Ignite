@@ -215,7 +215,8 @@ With `MANAGEMENT_ENABLED` (the default), the server listens on `MANAGEMENT_PORT`
   (`READY_WHEN_REBALANCED`); `503` before that, and while restarting or stopping. A later rebalance or deactivation of
   the cluster does not make a ready node unready (`ignite_cluster_active` shows the latter).
 - `/metrics`: Prometheus metrics: `ignite_node_*` (heap, CPU, threads, jobs, traffic), `ignite_cluster_*` (active,
-  server and baseline nodes, lost partitions), `ignite_data_region_*` (off-heap, RAM, checkpoint buffer, dirty pages,
+  server and baseline nodes, lost partitions), `ignite_node_reported_lost_partitions` (a counter: it still shows a loss
+  after the reset), `ignite_data_region_*` (off-heap, RAM, checkpoint buffer, dirty pages,
   fill factor, evictions; by `region`), `ignite_cache_local_entries`, `ignite_cache_lost_partitions` and
   `ignite_cache_rebalancing` (by `cache`), `ignite_node_rebalancing_caches`, the health checks, and the .NET runtime.
   Metrics that end (of a destroyed cache; of all caches and `ignite_cluster_lost_partitions` while the cluster is

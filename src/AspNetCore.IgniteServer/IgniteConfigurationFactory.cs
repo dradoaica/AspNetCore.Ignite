@@ -162,7 +162,11 @@ internal static class IgniteConfigurationFactory
         {
             MessageQueueLimit = 2048,
             SocketWriteTimeout = 5000,
-            ConnectTimeout = TimeSpan.FromSeconds(10),
+            // How long a node keeps connecting to one that vanished; its reads and writes may wait meanwhile. Ignite's
+            // defaults (10 attempts, each waiting longer, up to 10 minutes) stalled them for over 40 seconds.
+            ConnectTimeout = TimeSpan.FromSeconds(5),
+            MaxConnectTimeout = TimeSpan.FromSeconds(5),
+            ReconnectCount = 2,
         },
         // These apply to the discovery of the Spring configuration (Kubernetes), which .NET does not configure.
         FailureDetectionTimeout = TimeSpan.FromSeconds(30),

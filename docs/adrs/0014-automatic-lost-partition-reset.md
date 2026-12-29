@@ -59,7 +59,8 @@ an operator, and data loss is logged and reported as a metric for alerting.
   with the names of the cache groups)
 * Bad, because in-memory clusters drop the lost data for good
 * Bad, because a reset hides the loss from applications that only read; alerting must watch the metric
-  (`docs/kubernetes.md`, Alerts)
+  (`docs/kubernetes.md`, Alerts), and the counter
+  `ignite_node_reported_lost_partitions`, as an in-memory cluster shows the lost partitions for a second or two only
 * Neutral, because the cluster counts as persistent when any data region is (`IgniteConfigurationFactory.IsPersistent`),
   so a region that only a `-ConfigFile` makes persistent has its lost partitions waited for, not dropped
 
@@ -69,9 +70,10 @@ an operator, and data loss is logged and reported as a metric for alerting.
 `IgniteConfigurationFactoryTests.Persistent_WhenAnyDataRegionIsPersistent`; integration tests
 `LostPartitions_AreReset_AndTheCacheIsUsableAgain`,
 `LostPersistentPartitions_AreResetOnceTheirNodeReturns_WithTheirData` and
-`PartitionsLostAtTheActivation_AreResetOnceTheirNodeReturns_WithTheirData` and
+`PartitionsLostAtTheActivation_AreResetOnceTheirNodeReturns_WithTheirData`,
 `NodesThatFailedOneAfterAnother_LeaveCopiesThatTheRepairMakesEqual` (older values, a cache that waits, and the repair);
-`LostPartitionsListenerTests.ACacheThatWaitsForItsNode_DoesNotHoldUpTheOthers`.
+`LostPartitionsListenerTests.ACacheThatWaitsForItsNode_DoesNotHoldUpTheOthers`;
+`IgniteNodeMetricsTests.ReportedLosses_AreCounted_AndStayAfterTheReset`.
 
 ## More Information
 
@@ -100,8 +102,8 @@ persistent three-node clusters of Ignite 2.18.0 whose nodes were killed:
   the newest values back, but nodes refused it ("Consistency violation events recording is disabled on cluster"): the
   server now includes that event type (`IgniteConfigurationFactory.ConsistencyViolation`). The log line of a reset with
   returned data points to the check and the repair (Old values after several nodes failed in `docs/kubernetes.md`). The
-  repair is experimental in Ignite and needs an operator who knows that every node is back, so the server does not run
-  it by itself
+  repair also worked for a transactional cache and for an SQL table with an index. It is experimental in Ignite and
+  needs an operator who knows that every node is back, so the server does not run it by itself
 * **One cache held up the others.** With two of three nodes killed and one of them back, 330 of 1,000 entries of a cache
   with a backup stayed unreadable, because another cache had no backups. `LostPartitionsListener.ResetWhatHasAnOwner`
   now resets what it can, and the log names only the caches that still wait
@@ -109,6 +111,17 @@ persistent three-node clusters of Ignite 2.18.0 whose nodes were killed:
   the name of the cache *group*, although its help says cache names, and exits with `0` when it finds none. The library
   puts its caches in a group named after their value type by default. `docs/configuration.md` (Control utility),
   `docs/kubernetes.md` (A persistent node that never returns) and the log line now say so
+
+Changed within this decision on 2026-12-29 (a new metric: Tier 1, as it adds to the public contract), in 2.19.0,
+authorized by the maintainer before acceptance, which remains the maintainer's (the decision-record gate binds from
+`main` onward): **the alert missed the data loss of an in-memory cluster.** The reset follows the loss after about a
+second, and `ignite_cluster_lost_partitions` is 0 again: in three runs, it was above 0 for 0.9, 1.0 and 2.1 s, while
+Prometheus usually scrapes every 15 to 60 s. `LostPartitionsCounter` now counts the losses that Ignite reports to the
+node, and `IgnitePartitionsLost` (`docs/kubernetes.md`, Alerts) also fires on their increase. The counter is registered
+in the node's configuration, so it sees the losses found during the activation and keeps its count when the node
+restarts in the process. It is exported from 0, as Prometheus sees no increase in a series that starts with the loss.
+Every node counts every loss, so the alert takes the maximum, not the sum. The strongest argument against a second
+metric is that the log already has the loss; but an alert on the log needs a log pipeline, which not every operator has.
 
 ## Sources
 

@@ -17,6 +17,9 @@ internal sealed class IgniteNodeState
     /// <summary>The caches the node is rebalancing (receiving partitions of).</summary>
     public IReadOnlyCollection<string> RebalancingCaches => runner?.RebalanceTracker.RebalancingCaches ?? [];
 
+    /// <summary>The partitions Ignite reported to the node as lost since the server started.</summary>
+    public long ReportedLostPartitions => runner?.LostPartitionsCounter.Count ?? 0;
+
     /// <summary>
     ///     True once the node is running, its cluster was activated and it has caught up after its start. Each call
     ///     advances the catch-up (<see cref="IgniteServerRunner.CheckReady" />).

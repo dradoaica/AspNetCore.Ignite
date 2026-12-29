@@ -1,6 +1,7 @@
 using Apache.Ignite.Core;
 using Apache.Ignite.Core.Cache;
 using Apache.Ignite.Core.Cluster;
+using Apache.Ignite.Core.Events;
 using AspNetCore.IgniteServer;
 using AspNetCore.IgniteServer.Management;
 using Microsoft.Extensions.Time.Testing;
@@ -13,7 +14,7 @@ namespace AspNetCore.Ignite.UnitTests;
 public sealed class IgniteNodeMetricsTests
 {
     [Fact]
-    public void WithoutRunningNode_OnlyReadinessAndRebalancingAreReported()
+    public void WithoutRunningNode_OnlyItsStateAndLossesAreReported()
     {
         using IgniteNodeMetrics metrics = new(new IgniteNodeState());
         Dictionary<string, List<double>> measurements = [];
@@ -34,7 +35,9 @@ public sealed class IgniteNodeMetricsTests
 
         Assert.Equal([0d,], measurements["node_ready"]);
         Assert.Equal([0d,], measurements["node_rebalancing_caches"]);
-        Assert.Equal(2, measurements.Count);
+        // from 0: Prometheus sees no increase in a series that starts with the loss
+        Assert.Equal([0d,], measurements["node_reported_lost_partitions"]);
+        Assert.Equal(3, measurements.Count);
 
         void Record(Instrument instrument, double value)
         {
@@ -86,6 +89,35 @@ public sealed class IgniteNodeMetricsTests
         time.Advance(TimeSpan.FromSeconds(1));
         listener.RecordObservableInstruments();
         Assert.Equal(2, launcher.FailedClusterReads);
+    }
+
+    [Fact]
+    public void ReportedLosses_AreCounted_AndStayAfterTheReset()
+    {
+        using IgniteServerRunner runner = new(
+            new IgniteServerSettings
+            {
+                EnableAuthentication = false,
+            },
+            Logger.None,
+            () => "127.0.0.1",
+            null,
+            new FakeNodeLauncher()
+        );
+        IgniteNodeState nodeState = new();
+        nodeState.SetRunner(runner);
+
+        runner.LostPartitionsCounter.OnPartitionLost();
+        runner.LostPartitionsCounter.OnPartitionLost();
+
+        Assert.Equal(2, nodeState.ReportedLostPartitions);
+        // registered before the node starts, so that it also sees the losses found while the cluster is activated
+        Assert.Contains(
+            runner.Configuration.LocalEventListeners,
+            listener => listener is LocalEventListener<CacheRebalancingEvent> losses &&
+                        ReferenceEquals(losses.Listener, runner.LostPartitionsCounter) &&
+                        losses.EventTypes.SequenceEqual([EventType.CacheRebalancePartDataLost,])
+        );
     }
 
     [Fact]
