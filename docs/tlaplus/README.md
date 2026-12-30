@@ -50,7 +50,7 @@ Abstractions:
   (`JvmUp`). With other server nodes (`LastServer = FALSE`), the stop is never held, and the cluster stays as it is.
 - The baseline, the rebalancing and `WaitForServerNodes` are not modelled: the activation may take any time
   (stuttering). The password is modelled only by its failure (`Configure`): a password that cannot be applied fails the
-  run with its node still up (`runResult = "failed"`, `docs/adrs/0010`), unless the node is being stopped.
+  run with its node still up (`runResult = "failed"`, ADR-0010), unless the node is being stopped.
 - A stop that throws (`StopThrows = TRUE`, `TaskStopThrows`) ends the stop task as one that did not stop in time:
   `Restart` handles both alike (it throws instead of returning `TimedOut`), `StopAsync` reports both as a stop that was
   not graceful, and `Dispose` logs both. Not in the liveness configs: a stop that throws before the node stopped leaves

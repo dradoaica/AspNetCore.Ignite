@@ -100,9 +100,9 @@ metrics, `control.sh` and the library's public API. Inside the server:
   stored up to 2.18.
 - **Memory:** a region "default" of `DEFAULT_OFF_HEAP_MEMORY` and a fixed heap; sizing in `docs/configuration.md`
   (Configuring Memory).
-- **Caches of the client library:** partitioned, one backup, a `QueryEntity`, one cache group per value type
-  (`CacheFactory.GetOrCreateCache`, `CacheFactory.GetOrCreateCacheClient`). Inferred: an existing cache cannot change
-  its group or backups, so these defaults are durable.
+- **Caches of the client library:** partitioned, one backup, reads from the primary copy, a `QueryEntity`, one cache
+  group per value type (`CacheFactory.GetOrCreateCache`, `CacheFactory.GetOrCreateCacheClient`). Inferred: an existing
+  cache cannot change its group or backups, so these defaults are durable.
 - **SQL schemas** from `SQL_SCHEMAS`; no application schema or migration.
 - **Users:** the built-in `ignite` user only (`IgniteUserPasswordManager`).
 - **Kubernetes volumes** (chart): PVC `storage` 8Gi at `/app/work` and PVC `wal` 8Gi at `/wal`, kept by default; an
@@ -269,7 +269,7 @@ Information).
 | D18 (ADR-0018). Serilog, console only, JSON lines in the image; Ignite logs routed through Serilog at Info and above | `Dockerfile`, `serilog.config.json`, `SerilogIgniteLogger.IsEnabled` | Low |
 | D19 (ADR-0019). Security-sensitive features off by default: TLS (node and client), REST, peer loading | `docs/upgrading.md` (Security and defaults), `IgniteServerSettings` | Medium |
 | D20 (ADR-0020). Client library: lazy shared connection, three retry levels (connect, operation, thin-client read) | `IgniteManager.GetOrStartConnecting`, `IgniteManager.RetryAsync` | Medium (public API) |
-| D21 (ADR-0021). Client cache defaults: partitioned, 1 backup, SQL query entity, one cache group per value type | `CacheFactory.GetOrCreateCacheClient`, `CacheFactory.GetGroupName`, `IgniteCacheOptions` | Yes (data layout) |
+| D21 (ADR-0021). Client cache defaults: partitioned, 1 backup, reads from the primary copy, SQL query entity, one cache group per value type | `CacheFactory.GetOrCreateCacheClient`, `CacheFactory.GetGroupName`, `IgniteCacheOptions` | Yes (data layout) |
 | D22 (ADR-0022). One version for package and image; distribution via GHCR (multi-arch) and NuGet (GitHub Packages, nuget.org) | `src/Directory.Build.props`, `.github/workflows/release.yml` (jobs `image-manifest` and `packages`) | Medium |
 | D23 (ADR-0023). Helm chart in a separate repository, paired by branch and version, tested from this CI | `.github/workflows/tests.yml` (job `chart`), `scripts/ci/check-paired-versions.sh` | Medium |
 | D24 (ADR-0024). Kubernetes shape: StatefulSet, Parallel pods, separate storage and WAL PVCs, PDB maxUnavailable 1, 300 s grace | `values.yaml` (`podManagementPolicy`, `terminationGracePeriodSeconds`, `persistence`, `podDisruptionBudget`) | Medium |

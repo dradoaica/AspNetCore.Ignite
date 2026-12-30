@@ -17,24 +17,26 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-`GetOrCreateCacheClient` (and `GetOrCreateCache` for thick clients) creates PARTITIONED caches with one
-backup, a `QueryEntity` from the key and value types, and puts every cache of the same value type into one cache group
-named after the type without assembly versions, or after its short name and a hash where that name is too long for a
-directory (`CacheFactory.GetOrCreateCache`, `CacheFactory.GetOrCreateCacheClient`, `CacheFactory.GetGroupName`,
-`IgniteCacheOptions`). Platform caches are opt-in and refused for thin clients. Names that do not work are refused for
-both (`CacheFactory.RefuseUnusableNames`).
+`GetOrCreateCacheClient` (and `GetOrCreateCache` for thick clients) creates PARTITIONED caches with one backup, read
+from the primary copy only, with a `QueryEntity` from the key and value types, and puts every cache of the same value
+type into one cache group named after the type without assembly versions, or after its short name and a hash where that
+name is too long for a directory (`CacheFactory.GetOrCreateCache`, `CacheFactory.GetOrCreateCacheClient`,
+`CacheFactory.GetGroupName`, `IgniteCacheOptions`). Platform caches are opt-in and refused for thin clients. Names that
+do not work are refused for both (`CacheFactory.RefuseUnusableNames`).
 
 This records an existing decision (existing-system map, D21); accepting it makes it binding.
 
 ## Considered Options
 
-* Partitioned, 1 backup, query entity, a group per value type
+* Partitioned, 1 backup, query entity, a group per value type, reads from the primary copy
+* The same, with reads from backups too, Ignite's default (as up to 2.18.x)
 * Ignite's defaults (no backups, no query entity, one group per cache)
 
 ## Decision Outcome
 
-Chosen option: "Partitioned, 1 backup, query entity, a group per value type", because one node can then
-leave without data loss, caches are SQL-queryable, and caches of one type share partitions and storage.
+Chosen option: "Partitioned, 1 backup, query entity, a group per value type, reads from the primary copy", because one
+node can then leave without data loss, caches are SQL-queryable, caches of one type share partitions and storage, and a
+read returns the last write.
 
 ### Consequences
 
@@ -43,10 +45,13 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
   backup node was killed right after 1,000 writes and the primary one after it, the backup's disk lacked 507 of them in
   4 of 16 runs, and in none of 16 with `FullSync` (two persistent nodes, Ignite 2.18.0, 2026-12-30). `FullSync` as the
   default would slow down every write; callers set it per cache (`Cache.Backups` in `docs/client.md`)
-* Bad, because reads may use a backup (Ignite's `ReadFromBackup`) that does not have the last write yet: of 128,000
-  reads that directly followed a write to the same key, 98 and 64 (in two runs) returned the previous value, and none
-  with `FullSync` or with `ReadFromBackup=false` (three persistent nodes, Ignite 2.18.0, 2026-12-30). Documented in
-  `docs/client.md`; whether the library should turn `ReadFromBackup` off by default is open, for the maintainer
+* Good, because a read right after a write returns it (`ReadFromBackup=false`). With backups, which do not have the last
+  write yet, 98 and 64 (in two runs) of 128,000 such reads returned the previous value, and none without (three
+  persistent nodes, Ignite 2.18.0, 2026-12-30)
+* Bad, because a node that holds a backup copy no longer reads it locally, but asks the primary one; callers can set
+  `ReadFromBackup=true` per cache. How much this costs a thick client or server node was not measured
+* Bad, because existing caches keep reading from backups, so old and new caches of a type differ until the old ones are
+  created anew
 * Good, because fewer partitions with many caches of one type
 * Bad, because caches of one group share partition maps and partitions (Ignite documentation, Cache Groups), so they are
   distributed, exchanged and stored together; the documentation does not say whether a rebalance of one moves the others
@@ -66,7 +71,8 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
 
 ### Confirmation
 
-`CacheFactoryTests` (among them `AGroupNameTooLongForADirectory_IsShortened`, which pins the shortened name, and
+`CacheFactoryTests` (among them `Reads_AreFromThePrimaryCopy_UnlessTheCallerChangesIt`,
+`AGroupNameTooLongForADirectory_IsShortened`, which pins the shortened name, and
 `AGroupName_FitsADirectoryName_AlsoWhileASnapshotIsRestored`; `NamesThatDoNotWork_AreRefused_BeforeAnyServerSeesThem`
 and `NamesThatFitADirectoryName_AreCreated` for the names that a caller chooses), `SystemExtensionsTests`; the
 integration test `NamesThatAreNoPlainFileNames_DoNotHaltTheNode` creates a cache of a type with a long name, and one
@@ -74,8 +80,14 @@ with the longest name that is accepted without a group.
 
 ## More Information
 
-Both changes were implemented in 2.19.0 on 2026-12-24, authorized by the maintainer before acceptance, after tests on
-Ignite 2.18.0:
+**New caches read from the primary copy** (Tier 1, as it changes a public default), implemented in 2.19.0 on 2026-12-30,
+authorized by the maintainer before acceptance. The strongest argument against is that Ignite's default lets a node read
+its own copy; but thin clients, for which the library is made, hold none, and most callers expect to read what they just
+wrote. The integration test `ANewCache_ReadsFromThePrimaryCopy_InAGroupWhoseCachesReadFromBackups` shows that new caches
+still join the group of the existing ones.
+
+Both other changes were implemented in 2.19.0 on 2026-12-24, authorized by the maintainer before acceptance, after tests
+on Ignite 2.18.0:
 
 * **A value type with a long name halted persistent servers** (Tier 3): Ignite keeps a persistent group in the directory
   `cacheGroup-<name>`, a file name has at most 255 bytes, and the name of a generic type holds the full name of every

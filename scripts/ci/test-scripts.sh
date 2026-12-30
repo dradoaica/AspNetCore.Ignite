@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The cases of scripts/ci/resolve-chart-ref.sh and bump-chart.sh, whose wrong answer would test or release the wrong
-# chart, of check-paired-versions.sh, check-coverage.sh and check-docs.sh (with check-citations.py), and of scripts/ssl/ssl.sh (without
-# keytool, the latter only in CI). It also checks that every workflow fails when a part of a pipe fails.
+# chart, of check-paired-versions.sh, check-coverage.sh and check-docs.sh (with check-citations.py), and of
+# scripts/ssl/ssl.sh (without keytool, the latter only in CI). It also checks that every workflow fails when a part of a
+# pipe fails.
 #   scripts/ci/test-scripts.sh
 set -euo pipefail
 
@@ -98,27 +99,34 @@ write_docs "Where to change what" check-docs.sh kubernetes.md
 check "a relative link in the package's readme is an error" "](kubernetes.md
 ::error file=docs/client.md::A relative link (above): the file is also the readme of the NuGet package." 1 "$docs"
 
-# write_citations <file>: cites a member, a test, a heading and an anchor
+# write_citations <file>: cites a class, a member, a test, a file, and a heading in both forms
 write_docs "Where to change what" check-docs.sh https://example.org
 mkdir -p "$work/repo/tests" "$work/repo/docs/adrs"
 write_citations() {
-  echo '`Node.Start`, `Start_Works` (Where to change what in `docs/architecture.md`)' > "$work/repo/$1"
+  echo '`NodeRunner`, `Node.Start`, `Host.Run`, `Start_Works`, `tests/Node.cs` (Where to change what in `docs/architecture.md`)' \
+    '`docs/architecture.md` (Where to change what)' > "$work/repo/$1"
 }
-echo 'class Node { void Start() {} }' > "$work/repo/tests/Node.cs"
+echo 'class Node { void Start() {} } class NodeRunner {}' > "$work/repo/tests/Node.cs"
+echo 'class Host { void Run() {} }' > "$work/repo/tests/Host.cs"
 echo 'class NodeTests { void Start_Works() {} }' > "$work/repo/tests/NodeTests.cs"
 write_citations docs/page.md
 echo '[why](page.md)' > "$work/repo/docs/other.md"
 check "citations that exist pass" "" 0 "$docs"
-echo 'class Node { void Run() {} }' > "$work/repo/tests/Node.cs"
+echo 'class Node { void Run() {} } class NodeRun {}' > "$work/repo/tests/Node.cs"
+rm "$work/repo/tests/Host.cs"
 echo 'class NodeTests { void Run_Works() {} }' > "$work/repo/tests/NodeTests.cs"
 echo '[why](page.md#why) [gone](gone.md)' > "$work/repo/docs/other.md"
-sed -i 's/(Where to change what/(Where to look/' "$work/repo/docs/page.md"
+sed -i 's/(Where to change what/(Where to look/g; s/Node\.cs/Gone.cs/' "$work/repo/docs/page.md"
 write_citations docs/adrs/0001-record.md
 check "citations of what was renamed are errors, except in records" "::error file=docs/other.md::page.md#why: no such heading
 ::error file=docs/other.md::gone.md: no such file
+::error file=docs/page.md::\`NodeRunner\`: no code names NodeRunner
+::error file=docs/page.md::\`Host.Run\`: no file has the class Host
 ::error file=docs/page.md::\`Node.Start\`: Node has no such member
 ::error file=docs/page.md::\`Start_Works\`: no test has that name
-::error file=docs/page.md::(Where to look in \`docs/architecture.md\`): no such heading" 1 "$docs"
+::error file=docs/page.md::\`tests/Gone.cs\`: no such file
+::error file=docs/page.md::Where to look in \`docs/architecture.md\`: no such heading
+::error file=docs/page.md::Where to look in \`docs/architecture.md\`: no such heading" 1 "$docs"
 
 # GitHub's default shell ignores a failure on the left side of a pipe: with the list of releases missing, the Release
 # workflow would move latest to a patch of an older line.

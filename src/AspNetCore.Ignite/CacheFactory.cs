@@ -114,6 +114,8 @@ public static class CacheFactory
                 },
             ],
             Backups = cacheOptions.Backups,
+            // a write returns before the backups have it (PrimarySync): reads there could miss it
+            ReadFromBackup = false,
             PlatformCacheConfiguration = GetPlatformCacheConfiguration<TKey, TData>(cacheOptions),
         };
         extendConfigurationAction?.Invoke(cacheCfg);
@@ -165,6 +167,8 @@ public static class CacheFactory
                 },
             ],
             Backups = cacheOptions.Backups,
+            // a write returns before the backups have it (PrimarySync): reads there could miss it
+            ReadFromBackup = false,
         };
         extendConfigurationAction?.Invoke(cacheCfg);
         RefuseUnusableNames(cacheCfg.Name, cacheCfg.GroupName);

@@ -49,8 +49,8 @@ run other code with the release secrets, and updates arrive as reviewable pull r
   (`scripts/ci/resolve-chart-ref.sh`), so a re-run of the same commit can test another chart. Pinning a commit would
   need a bump here for every chart change; the paired versions are checked instead
   (`scripts/ci/check-paired-versions.sh`)
-* Good, because a rename of a symbol, test, file or heading that the guides, the specs or the threat model cite fails
-  the build (`scripts/ci/check-citations.py`)
+* Good, because a rename of a class, member, test, file or heading that the guides, the specs or the threat model cite
+  fails the build (`scripts/ci/check-citations.py`)
 * Bad, because the check leaves out the decision and change records, which cannot follow a rename once approved: their
   citations can go stale
 

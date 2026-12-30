@@ -1,4 +1,5 @@
 using Apache.Ignite.Core;
+using Apache.Ignite.Core.Cache.Configuration;
 using Apache.Ignite.Core.Client;
 using Apache.Ignite.Core.Client.Cache;
 using AspNetCore.Ignite.Options;
@@ -113,6 +114,32 @@ public sealed class CacheFactoryTests
         Assert.Throws<ArgumentException>(() =>
             CacheFactory.GetOrCreateCache<int, string>(node, cacheName, cache => cache.GroupName = groupName)
         );
+    }
+
+    /// <summary>A read after a write returns the written value, unless the caller chooses otherwise.</summary>
+    [Fact]
+    public void Reads_AreFromThePrimaryCopy_UnlessTheCallerChangesIt()
+    {
+        List<bool> readFromBackup = [];
+        var client = Fake.Of<IIgniteClient>((_, arguments) =>
+            {
+                readFromBackup.Add(((CacheClientConfiguration)arguments[0]!).ReadFromBackup);
+                return null;
+            }
+        );
+        var node = Fake.Of<IIgnite>((_, arguments) =>
+            {
+                readFromBackup.Add(((CacheConfiguration)arguments[0]!).ReadFromBackup);
+                return null;
+            }
+        );
+
+        CacheFactory.GetOrCreateCacheClient<int, string>(client, "c");
+        CacheFactory.GetOrCreateCache<int, string>(node, "c");
+        CacheFactory.GetOrCreateCacheClient<int, string>(client, "c", cache => cache.ReadFromBackup = true);
+        CacheFactory.GetOrCreateCache<int, string>(node, "c", cache => cache.ReadFromBackup = true);
+
+        Assert.Equal([false, false, true, true,], readFromBackup);
     }
 
     [Fact]

@@ -178,11 +178,11 @@ Behavior users rely on (`docs/client.md`):
   (`IgniteManager.IsTransient`), when a cache is created or destroyed too.
 - With `EnableClusterDiscovery` off, the client connects to its endpoints only and sends no heartbeats
   (`IgniteClientFactory.GetIgniteClientConfiguration`).
-- Created caches: partitioned, `Cache.Backups` backups, a query entity of the key and value types, a cache group per
-  value type (`CacheFactory.GetOrCreateCacheClient`), named after the type, or after its short name and a hash when that
-  name is longer than 227 bytes (`CacheFactory.GetGroupName`); `EnablePlatformCache` with a thin client throws
-  `NotSupportedException` (`CacheFactory.GetOrCreateCacheClient`), and a name with an emoji, or too long for a directory
-  of the servers, `ArgumentException` (`CacheFactory.RefuseUnusableNames`).
+- Created caches: partitioned, `Cache.Backups` backups, reads from the primary copy, a query entity of the key and value
+  types, a cache group per value type (`CacheFactory.GetOrCreateCacheClient`), named after the type, or after its short
+  name and a hash when that name is longer than 227 bytes (`CacheFactory.GetGroupName`); `EnablePlatformCache` with a
+  thin client throws `NotSupportedException` (`CacheFactory.GetOrCreateCacheClient`), and a name with an emoji, or too
+  long for a directory of the servers, `ArgumentException` (`CacheFactory.RefuseUnusableNames`).
 - The health check is healthy when the cluster is reachable and active, within its timeout
   (`IgniteHealthCheck.CheckHealthAsync`).
 

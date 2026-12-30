@@ -85,6 +85,10 @@ The server stops with exit code `1` on:
   to opt out).
 * `Cache.EnablePlatformCache` is off by default, and `IIgniteManager` refuses to create a cache with it: a thin client
   cannot configure a platform cache, and used to drop the option.
+* New caches read from the primary copy only (`ReadFromBackup = false`): a read right after a write could return the
+  previous value from a backup. A thick client or server node no longer reads a backup copy that it holds itself; set
+  `ReadFromBackup = true` in the `extendConfigurationAction` where that matters more. Existing caches keep reading from
+  backups until they are created anew; new ones still join their group.
 * The client retries only transient failures: other errors of the server (e.g., an invalid cache configuration) surface
   at once. Destroying a cache is retried too. The wait between retries grows to 30 seconds at most, so a client gives up
   connecting after about 90 seconds by default instead of about two minutes.

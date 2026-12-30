@@ -119,6 +119,33 @@ public sealed class IgniteServerTests(IgniteServerFixture fixture)
         Assert.Equal(["a",], nested.Get(1).Keys);
     }
 
+    /// <summary>
+    ///     Caches that earlier versions of the library created read from backups. They keep doing so, and new caches of
+    ///     the same value type still join their group.
+    /// </summary>
+    [SkippableFact]
+    public async Task ANewCache_ReadsFromThePrimaryCopy_InAGroupWhoseCachesReadFromBackups()
+    {
+        Skip.IfNot(fixture.IsDockerAvailable, DockerUnavailable);
+        using IgniteManager igniteManager = new(
+            new IgniteClientOptions
+            {
+                Endpoints = [fixture.Endpoint,],
+                UserName = IgniteServerFixture.UserName,
+                Password = IgniteServerFixture.Password,
+                EnableClusterDiscovery = false,
+            }
+        );
+        await igniteManager.GetOrCreateCacheClientAsync<int, Version>("old", cache => cache.ReadFromBackup = true);
+
+        var added = await igniteManager.GetOrCreateCacheClientAsync<int, Version>("added");
+        var old = await igniteManager.GetOrCreateCacheClientAsync<int, Version>("old");
+
+        Assert.False(added.GetConfiguration().ReadFromBackup);
+        Assert.True(old.GetConfiguration().ReadFromBackup);
+        Assert.Equal(old.GetConfiguration().GroupName, added.GetConfiguration().GroupName);
+    }
+
     [SkippableFact]
     public async Task HealthCheck_ReportsHealthyCluster()
     {

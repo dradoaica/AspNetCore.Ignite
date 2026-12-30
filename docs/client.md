@@ -126,9 +126,8 @@ first read:
   is not retried, and may have been stored: retry it in your code.
 - `Cache.Backups` (default `1`): Backups of created caches. A write returns once the primary copy has it, and nodes that
   fail in the next moment may lose it. For caches that must not, set `WriteSynchronizationMode` to `FullSync` in the
-  `extendConfigurationAction` that creates them: writes then wait for the backups. Until the backups have a write, a
-  read can also return the previous value (about 1 in 1,500 reads that directly followed a write to the same key): where
-  that matters, use `FullSync`, or `ReadFromBackup = false`, which does not slow down writes.
+  `extendConfigurationAction` that creates them: writes then wait for the backups. Reads use the primary copy, so that
+  they return the last write. `ReadFromBackup = true` there also allows backups, which can still have the previous value.
 - `Cache.EnablePlatformCache` (default `false`): Keeps a deserialized copy of every entry in the .NET memory of the
   (.NET) server nodes: faster reads there, but roughly double the memory per entry. Only for caches created through a
   thick client or a server node (`CacheFactory.GetOrCreateCache`): `IIgniteManager`, a thin client, refuses to create a
