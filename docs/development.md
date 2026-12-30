@@ -32,9 +32,9 @@ build has no sample keystores.
 * **Integration tests** build the image from the `Dockerfile` (or take the one that `IGNITE_SERVER_IMAGE` names) and run
   it with Docker (Testcontainers), as one shared node and as clusters of their own, in parallel. Without Docker, they
   are skipped locally, but fail in CI (`CI=true`) or with `IGNITE_SERVER_IMAGE`.
-* **Tests that tie texts together:** `ServerLogTests` fails when a log text that the integration tests wait for (listed
-  in `tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs`) is no longer in the server's code, and
-  `DocumentationTests` when a setting is not in [Configuration](configuration.md).
+* **Tests that tie texts together:** `ServerLogTests` fails when a log text that the integration tests wait for
+  (`ServerLog.cs`) is no longer in the server's code, and `DocumentationTests` when a setting is not in
+  [Configuration](configuration.md).
 
 CI also tests the image with its
 [Helm chart](https://github.com/dradoaica/helm-charts/tree/main/charts/aspnetcore-ignite-server) (a two-node persistent

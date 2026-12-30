@@ -78,11 +78,10 @@ Changed within this decision, in 2.19.0, authorized by the maintainer before acc
 
 * The server warns when it replaces a `springConfigUrl` of a `-ConfigFile` (Tier 3, 2026-12-05).
 * It refuses `USE_CLIENT_SSL=true` with a `clientConnectorConfiguration` in the `-ConfigFile`, which made the thin
-  client port serve plaintext: a warning alone would leave the port open. It refuses a configuration that started
-  before, so `docs/upgrading.md` (Settings that are now refused) lists it (Tier 1, 2026-12-21).
-* The connector of `USE_CLIENT_SSL` is inserted into the one template
-  (`IgniteServerSettings.ToSpringConfigXmlPlaceholders`) instead of a copy of its own, and a template without a place
-  for it is refused, as it would serve plaintext (Tier 3, 2026-12-24).
+  client port serve plaintext: a warning alone would leave the port open (Settings that are now refused in
+  `docs/upgrading.md`; Tier 1, 2026-12-21).
+* The connector of `USE_CLIENT_SSL` is inserted into the one template instead of a copy of its own, and a template
+  without a place for it is refused, as it would serve plaintext (Tier 3, 2026-12-24).
 * The Helm chart has a `sqlConfiguration` value, empty by default, with which H2 can stay the default engine on Ignite
   2.19 (Tier 1, 2026-12-25). The strongest argument for a server setting, or for H2 as the default, is that Calcite
   rounds fractions in `DECIMAL` columns silently; but it would move every new cluster off Ignite's default engine, so

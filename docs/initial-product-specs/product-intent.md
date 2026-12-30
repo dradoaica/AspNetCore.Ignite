@@ -96,10 +96,8 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 
 ## 8. Security baseline
 
-As built: authentication on by default, and a password that cannot be applied stops the server; no SQL history by
-default; TLS, REST and peer loading off by default, with warnings; the charts restrict the cluster ports with a
-NetworkPolicy by default; the management port open and read-only (ADR-0009, ADR-0010, ADR-0016, ADR-0019, ADR-0027,
-all `Proposed`).
+As built: authentication on; TLS, REST and peer loading off, with warnings; the cluster ports restricted by the charts;
+the management port open and read-only (ADR-0009, ADR-0010, ADR-0016, ADR-0019, ADR-0027, all `Proposed`).
 
 Questions:
 
@@ -111,19 +109,15 @@ Questions:
 
 ## 9. Operations
 
-`.agents/protocols/maintainability.md` asks for a runbook per operational procedure. Procedures found, with where they
-are documented today (Inferred – confirm which need a runbook):
+`.agents/protocols/maintainability.md` asks for a runbook per operational procedure. Procedures documented today
+(Inferred – confirm which need a runbook):
 
-| Procedure | Documented in |
-|-----------|---------------|
-| Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md` (Stopping) |
-| Rotate the ignite user's password | `docs/configuration.md` (Authentication) |
-| Rotate certificates | `docs/configuration.md` (Certificate rotation) |
-| Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
-| Take, copy and restore snapshots | `docs/configuration.md` (Backup and restore) |
-| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md` (Helm chart) |
-| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md` (Moving to Apache Ignite 2.19.0) |
-| Size memory and volumes | `docs/configuration.md` (Configuring Memory) (memory), `docs/configuration.md` (Persistent Mode) (volumes), chart `values.yaml` |
+- `docs/configuration.md`: stop a whole cluster (Stopping), rotate the password (Authentication) and certificates
+  (Certificate rotation), take and restore snapshots (Backup and restore), size memory and volumes (Configuring Memory;
+  Persistent Mode).
+- `docs/kubernetes.md`: uninstall, remove a node that never returns, repair old values after several nodes failed.
+- `docs/upgrading.md`: upgrade from 2.18.x (Helm chart), and across Ignite minor versions with a full stop (Moving to
+  Apache Ignite 2.19.0).
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
 

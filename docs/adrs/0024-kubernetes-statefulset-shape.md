@@ -76,18 +76,15 @@ Fixed within this decision (Tier 3), on 2026-12-30, authorized by the maintainer
 chart 2.19.4:
 
 * With `autoscaling.create`, an upgrade keeps the running replicas when there are more than `replicaCount`. Before,
-  Helm 3 cut a cluster that had grown from 1 to 5 nodes to 1 at once, and Helm 4 refused the upgrade (a conflict on
-  `.spec.replicas`). Checked on MicroK8s (Kubernetes 1.35): 5 replicas stay 5, with Helm 4.3 and with its client-side
-  apply, as Helm 3 does it; an upgrade of a two-node cluster that the autoscaler had grown keeps both nodes.
-* `autoscaling.create` also creates the PodDisruptionBudget. With `replicaCount` 1, there was none, however many nodes
-  ran.
+  Helm 3 cut a cluster that had grown from 1 to 5 nodes to 1 at once, and Helm 4 refused the upgrade. Checked on
+  MicroK8s (Kubernetes 1.35), with Helm 4.3 and with its client-side apply, as Helm 3 does it.
+* `autoscaling.create` also creates the PodDisruptionBudget, which was missing with `replicaCount` 1.
 * The pods name `ignite-node` as their default container, so that the documented `kubectl exec <pod> -- control.sh` does
   not run in a sidecar of `extraContainers`.
 * `values.yaml` says what `container.ports` means. Removing the ports that the server does not get was rejected: a node
   with its own configuration file may listen on other ones.
-* `scripts/test-chart.sh` selects the pods and volume claims of its own release only. Run by hand without `KEEP=1`, it
-  deleted the volume claims of every release of the chart in the namespace, and could deactivate another one's cluster.
-  Checked on MicroK8s beside another release, whose cluster stayed active and kept its volume claims.
+* `scripts/test-chart.sh` selects the pods and volume claims of its own release only; it used to delete those of every
+  release of the chart in the namespace. Checked on MicroK8s beside another release.
 
 ## Sources
 

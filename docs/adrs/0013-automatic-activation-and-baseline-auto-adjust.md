@@ -43,13 +43,10 @@ deployment then needs no operator step to start, scale out or replace nodes.
   (`docs/kubernetes.md`)
 * Bad, because a persistent node that never returns while it held the only copy of some partitions has to be removed
   from the baseline by hand: auto-adjust does not change the baseline while partitions are lost, and Ignite refuses a
-  change by hand while auto-adjust is on, so it has to be turned off first (A persistent node that never returns in
-  `docs/kubernetes.md`)
+  change by hand while auto-adjust is on (A persistent node that never returns in `docs/kubernetes.md`)
 * Bad, because a node away longer than the timeout leaves the baseline, so `ignite_cluster_baseline_nodes` equals
-  `ignite_cluster_server_nodes` again: an alert on their difference must fire before the timeout, and a node gone for
-  good needs a rule on the cluster's size (`IgniteBaselineNodeOffline` and `IgniteServerNodesMissing` in
-  `docs/kubernetes.md`, Alerts). With the 30 s in-memory default, the first cannot fire, and only the rule on the
-  cluster's size reports a missing node
+  `ignite_cluster_server_nodes` again: an alert on their difference must fire before the timeout (in memory, 30 s, it
+  cannot), and a node gone for good needs a rule on the cluster's size (Alerts in `docs/kubernetes.md`)
 * Bad, because `ACTIVATION_MIN_SERVER_NODES` binds only the server: while a new cluster waits, a client that logs in can
   activate it with the nodes that are there, and those become its baseline (seen on Ignite 2.18.0, 2026-12-30). With
   authentication, it needs the default password, which is still valid then (Authentication in `docs/configuration.md`)
@@ -71,8 +68,7 @@ Fixed within this decision, in 2.19.0, authorized by the maintainer before accep
   waiting for `ACTIVATION_MIN_SERVER_NODES`, with a baseline timeout of 30 s (Tier 3, 2026-12-05; Settings and behavior
   in `docs/upgrading.md`).
 * `docs/kubernetes.md` (Tier 4): the `IgniteBaselineNodeOffline` example fires before the baseline changes, and the
-  commands for a node that never returns turn auto-adjust off first; they were checked on a two-node cluster that had
-  lost one node.
+  commands for a node that never returns were corrected and checked on a two-node cluster.
 
 Why a cluster activated again by hand needs its nodes restarted: Ignite's `CheckpointTimeoutLock` keeps the
 `Checkpointer` of the first activation, so the limit on dirty pages no longer triggers a checkpoint. On Ignite 2.18.0
