@@ -58,19 +58,13 @@ uses the same runtime (`src/AspNetCore.IgniteServer/control.sh`).
 
 ## More Information
 
-Fixed within this decision (Tier 3):
+Fixed within this decision (Tier 3), in 2.19.0 on 2026-12-24, authorized by the maintainer before acceptance:
 
-* The image set no locale, so Java named files in ASCII only, and Ignite names the files of a persistent cache after the
-  cache and its group. Caches with names such as `bücher` were gone after a restart, without a word in the log, or,
-  without a group, halted the node with exit code `130`; a node upgraded from the 2.18.0 image, whose base sets
-  `en_US.UTF-8`, lost sight of its caches too. With `LANG=C.UTF-8` in the final stage of the `Dockerfile`, all of them
-  were back with their entries (Ignite 2.18.0, 2026-12-24).
-* The module `jdk.internal.jvmstat` is no longer in the runtime, nor in the `--add-opens` list: no class in the image's
-  jars uses it, and every `control.sh` call warned about it. A node's start still does, as Ignite.NET adds the option
-  itself.
-
-Implemented in 2.19.0 on 2026-12-24, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward).
+* The image sets a UTF-8 locale. Without one, persistent caches with names such as `bücher` were gone after a restart
+  without a word in the log, or halted the node with exit code `130`; with it, they were back with their entries (Ignite
+  2.18.0).
+* The module `jdk.internal.jvmstat` is neither in the runtime nor in the `--add-opens` list, as no class in the image's
+  jars uses it. A node's start still warns about it, because Ignite.NET adds the option itself.
 
 ## Sources
 

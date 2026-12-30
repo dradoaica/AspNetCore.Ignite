@@ -63,15 +63,14 @@ tests `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` and the las
 
 ## More Information
 
-Fixed within this decision:
+Fixed within this decision, in 2.19.0, authorized by the maintainer before acceptance:
 
-* "Persistent" meant the default data region only: a cluster whose `-ConfigFile` made another region persistent was
-  activated without waiting for `ACTIVATION_MIN_SERVER_NODES`, and its baseline waited 30 s instead of 300 s (Tier 3;
-  Settings and behavior in `docs/upgrading.md`). Implemented in 2.19.0 on 2026-12-05, authorized by the maintainer
-  before acceptance, which remains the maintainer's (the decision-record gate binds from `main` onward).
-* `docs/kubernetes.md` (Tier 4): the `IgniteBaselineNodeOffline` example waited longer than the baseline does, so it
-  could not fire; and for a node that never returns, the page named only `--baseline remove`, which Ignite refuses while
-  auto-adjust is on. The commands there now were checked on a two-node cluster that had lost one node.
+* A cluster also counts as persistent when only a `-ConfigFile` makes a region persistent: it was activated without
+  waiting for `ACTIVATION_MIN_SERVER_NODES`, with a baseline timeout of 30 s (Tier 3, 2026-12-05; Settings and behavior
+  in `docs/upgrading.md`).
+* `docs/kubernetes.md` (Tier 4): the `IgniteBaselineNodeOffline` example fires before the baseline changes, and the
+  commands for a node that never returns turn auto-adjust off first; they were checked on a two-node cluster that had
+  lost one node.
 
 Why a cluster activated again by hand needs its nodes restarted: Ignite's `CheckpointTimeoutLock` keeps the
 `Checkpointer` of the first activation, so the limit on dirty pages no longer triggers a checkpoint. On Ignite 2.18.0

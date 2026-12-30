@@ -232,4 +232,3 @@ Set `sqlConfiguration` in the values of the Helm chart to this bean:
 Without the chart, put the bean in a `<property name="sqlConfiguration">` element of the file that
 `SPRING_EXTRA_PROPERTIES_FILE` names. Use it from 2.19.0 only: the image of Ignite 2.18 has no Calcite engine. Single
 statements can still choose Calcite (`/*+ QUERY_ENGINE('calcite') */`), e.g., to try it.
-

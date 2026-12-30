@@ -91,11 +91,9 @@ Mutation checks: each property catches the bug it is there for (each a one-line 
 
 ### Findings
 
-1. **A restart right after the activation failed the server.** After `ActivateAsync` returned, `RunOnce` registered the
-   event listeners outside any `catch`. A restart or stop in that window made these calls fail, and `Run` threw: the
-   server stopped with exit code `1`. The exception is now caught when the node is being stopped
+1. **A restart right after the activation failed the server**, as registering the event listeners threw. `RunOnce` now
+   catches that when the node is being stopped
    (`IgniteServerLifecycleTests.RestartBetweenTheActivationAndTheListeners_RestartsTheNode`).
-2. **A restart whose stop threw started the node again.** The runner stayed in `Restarting`, so `Run` started the node
-   while the server stopped. `Restart` now moves such a run to `Stopping` before it rethrows, and returns `Restarting`
-   when `Run` has already taken the restart (`RestartThatThrows_FailsTheServer_InsteadOfTheProcess`,
-   `RestartThatThrows_OnceRunTookTheRestart_IsARestart`).
+2. **A restart whose stop threw started the node again**, while the server stopped. `Restart` now moves such a run to
+   `Stopping` before it rethrows, and returns `Restarting` when `Run` has already taken the restart
+   (`RestartThatThrows_FailsTheServer_InsteadOfTheProcess`, `RestartThatThrows_OnceRunTookTheRestart_IsARestart`).

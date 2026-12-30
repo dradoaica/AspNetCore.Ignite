@@ -56,41 +56,26 @@ into one clear exit code, and a list setting comes from one source only, so sour
 
 ### Confirmation
 
-`DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; the settings tests (among them
-`IgniteServerSettingsTests.MetricsTimes_ThatIgniteRefuses_AreInvalid`,
-`IgniteServerSettingsTests.EmptyTextSetting_IsNotSet`, `IgniteServerSettingsTests.EmptyNumberOrSwitch_IsNotSet`,
-`IgniteServerSettingsTests.ValuesOfTheWrongType_AreListedWithTheOtherErrors`,
-`IgniteServerSettingsTests.SslFiles_MustExist`, `IgniteServerSettingsTests.WalMode_AcceptsNamesOnly` and
-`IgniteServerSettingsTests.Load_ClusterEndpoints_CommaSeparated`); `IgniteConfigurationFactoryTests` (among them
-`SslSettings_EachReachTheirOwnProperty_OfTheNodeAndOfTheClientConnector` and
-`Options_SetJvmOptionsTimeoutsPoolsAndStorage`, with a value of its own for each setting); `ServerCommandLineTests`
-(among them `PersistenceEnabled_OverridesItsSetting_AlsoWithFalse`); the integration test
-`Metrics_ArePushedToAnOpenTelemetryCollector` (with an empty `OTEL_SERVICE_NAME`); new settings must be
-environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).
+`DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; `IgniteServerSettingsTests`;
+`IgniteConfigurationFactoryTests` (among them `SslSettings_EachReachTheirOwnProperty_OfTheNodeAndOfTheClientConnector`
+and `Options_SetJvmOptionsTimeoutsPoolsAndStorage`, with a value of its own for each setting); `ServerCommandLineTests`;
+the integration test `Metrics_ArePushedToAnOpenTelemetryCollector` (with an empty `OTEL_SERVICE_NAME`). New settings
+must be environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).
 
 ## More Information
 
-On 2026-11-27 the maintainer decided to keep all 71 settings, including those that a `-ConfigFile` or
-`EXTRA_JVM_OPTS` could replace (thread pools, `JVM_*` sizes, metrics frequencies): the chart passes `env` through,
-so removing one would break chart users. That decision is recorded only here; accepting this record confirms it.
+On 2026-11-27 the maintainer decided to keep all 71 settings, including those that a `-ConfigFile` or `EXTRA_JVM_OPTS`
+could replace (thread pools, `JVM_*` sizes, metrics frequencies): the chart passes `env` through, so removing one would
+break chart users. That decision is recorded only here; accepting this record confirms it.
 
-Fixed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward):
+Fixed within this decision (Tier 3), in 2.19.0 between 2026-12-21 and 2026-12-25, authorized by the maintainer before
+acceptance:
 
-* `METRICS_UPDATE_FREQUENCY_IN_SECONDS` and `METRICS_EXPIRE_TIME_IN_HOURS` must be positive: Ignite refused `0` in a
-  Java stack trace that did not name the setting (2026-12-21).
-* An empty setting is not set, and values of the wrong type are listed with the other errors: they were refused as
-  invalid, reached Java as an empty name, or stopped the server at the first one (2026-12-23).
-* Every item of a list setting is split at its commas (`IgniteServerSettings.GetList`): `-Cluster "a:47500,b:47500"`
-  named one host that no node could resolve (2026-12-24).
-* An empty `OTEL_SERVICE_NAME` means the default name; it ended the start (`BuildWithManagement` in
-  `src/AspNetCore.IgniteServer/Program.cs`, 2026-12-24).
-* `-PersistenceEnabled false` overrides `PERSISTENCE_ENABLED=true`; it was ignored (`ServerCommandLine.GetOverrides`,
-  2026-12-25).
-* Missing SSL files are listed; the client certificate was missed only once the node had activated its cluster
-  (2026-12-25).
-* `WAL_MODE` and `PAGE_EVICTION_MODE` take names only (`IgniteServerSettings.ParseEnum`): `WAL_MODE=3` passed as `None`,
-  which turns the write-ahead log off (2026-12-25).
+* Listed as errors before the start: metrics times of `0`, values of the wrong type, missing SSL files, and numbers for
+  `WAL_MODE` and `PAGE_EVICTION_MODE` (`WAL_MODE=3` passed as `None`, which turns the write-ahead log off).
+* An empty setting is not set, an empty `OTEL_SERVICE_NAME` included.
+* Every item of a list setting is split at its commas (`-Cluster "a:47500,b:47500"`), and `-PersistenceEnabled false`
+  overrides `PERSISTENCE_ENABLED=true`.
 
 ## Sources
 

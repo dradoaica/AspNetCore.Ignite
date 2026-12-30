@@ -17,12 +17,12 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-Base images are pinned by digest (`Dockerfile`), GitHub Actions by commit SHA
-(`.github/dependabot.yml`), NuGet versions centrally (`Directory.Packages.props`), Java jars and the TLC jar by
-SHA-256. CI treats warnings as errors, fails on high or critical NuGet advisories and on critical image
-vulnerabilities with a fix (Trivy), fails when the unit tests cover less than 78% of the lines of `src/`
-(`scripts/ci/check-coverage.sh`), fails on a finding of the governance checker or of its tests
-(`scripts/govern_check.py`, `.agents/rules/02-governance-checks.md`), and releases attach SBOM and provenance.
+Base images are pinned by digest (`Dockerfile`), GitHub Actions by commit SHA (`.github/dependabot.yml`), NuGet versions
+centrally (`Directory.Packages.props`), Java jars and the TLC jar by SHA-256. CI treats warnings as errors, fails on
+high or critical NuGet advisories and on critical image vulnerabilities with a fix (Trivy), fails when the unit tests
+cover less than 78% of the lines of `src/` (`scripts/ci/check-coverage.sh`), fails on a finding of the governance
+checker or of its tests (`scripts/govern_check.py`, `.agents/rules/02-governance-checks.md`), and releases attach SBOM
+and provenance.
 
 This record documents a decision the code already embodies (existing-system map, D26); accepting it
 makes it binding.
@@ -60,23 +60,17 @@ configuration of the image and the package.
 
 ## More Information
 
-Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward):
+Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance:
 
-* The governance check runs in CI (2026-11-30).
-* `scripts/check-vulnerable-packages.sh` and `scripts/ci/check-coverage.sh` say why they fail (2026-12-24).
+* The governance check runs in CI (2026-11-30), once per pull request and push to `main`, from the framework's workflow
+  (`.github/workflows/govern-check.yml`). Pushes to `release/**` are checked once they have a pull request (2026-12-29).
 * `.dockerignore` keeps the data of local nodes (`work/`) and the private keys that `scripts/ssl/ssl.sh` generates out
   of the build cache; the image never had them (2026-12-24).
-* Two gates passed without checking: the governance check when the base could not be fetched, and
-  `scripts/ci/check-docs.sh` when the heading "Where to change what" of `docs/architecture.md` was reworded. Both now
-  fail (2026-12-25).
-* The unit test project copies the sample keystores itself: seven tests failed in CI, as the server project has them in
-  Debug builds only. The documentation tests with `-c Release`, as CI does (2026-12-25).
-* The governance check and its tests ran twice for every pull request and every push to `main`, from two copies. The
-  `docs` job of `.github/workflows/tests.yml` no longer runs them; the framework's workflow does
-  (`.github/workflows/govern-check.yml`). Pushes to `release/**` are checked once they have a pull request (2026-12-29).
-* `scripts/ci/check-docs.sh --diagrams` read `docs/*.md` only, so a broken diagram in a subdirectory (e.g.,
-  `docs/threat-models/`) passed. It now reads every file in `docs/` (2026-12-29).
+* Gates that passed without checking now fail: the governance check when the base cannot be fetched, and
+  `scripts/ci/check-docs.sh` when the heading "Where to change what" is missing (2026-12-25) or a diagram in a
+  subdirectory of `docs/` is broken (2026-12-29).
+* The documentation tests with `-c Release`, as CI does; the unit test project copies the sample keystores itself, which
+  the server project has in Debug builds only (2026-12-25).
 
 ## Sources
 

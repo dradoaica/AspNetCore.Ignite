@@ -53,22 +53,14 @@ alone, and which versions `scripts/ci/check-paired-versions.sh` refuses.
 
 ## More Information
 
-Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward):
+Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance:
 
-* A prerelease skips the chart: `scripts/ci/bump-chart.sh` read `2.19.1-rc.1` as minor version `2.19.1-rc` (2026-11-30).
-* `scripts/ci/resolve-chart-ref.sh` took every failed lookup for a missing branch, so with the chart repository out of
-  reach, CI would have tested the wrong chart. Only exit code 2 of `git ls-remote` now means `main`, any other failure
-  fails the job, and the branch has to match as a whole (2026-12-24).
-* `scripts/ci/bump-chart.sh` and `scripts/ci/check-paired-versions.sh` have tests; they showed no defect (2026-12-25).
-* The `chart` job of the Release workflow can run again once it has pushed its branch (e.g., after the pull request
-  could not be opened): it replaces the branch, and opens the pull request unless it is open already. Shown with local
-  repositories and a fake `gh`; the job runs only at a release, so it is not tested on GitHub (2026-12-25).
-
-Fixed within this decision (Tier 3) on 2026-12-29, authorized by the maintainer before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward): the jobs `chart` and `chart-upgrade` of
-`.github/workflows/tests.yml` each had a copy of the rule that a release tests the chart branch of its version, which no
-test covered. The rule is now in `scripts/ci/resolve-chart-ref.sh`, and `scripts/ci/test-scripts.sh` tests it.
+* A prerelease skips the chart (2026-11-30).
+* In `scripts/ci/resolve-chart-ref.sh`, only a missing branch means `main`: any other failed lookup fails the job, as CI
+  would test the wrong chart (2026-12-24). It also holds the rule that a release tests the chart branch of its version,
+  of which two jobs had untested copies (2026-12-29).
+* The `chart` job of the Release workflow can run again once it has pushed its branch. Shown with local repositories and
+  a fake `gh`; the job runs only at a release, so it is not tested on GitHub (2026-12-25).
 
 ## Sources
 

@@ -67,21 +67,19 @@ with the longest name that is accepted without a group.
 
 ## More Information
 
-Both changes were implemented in 2.19.0 on 2026-12-24, authorized by the maintainer before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward), after tests on Ignite 2.18.0:
+Both changes were implemented in 2.19.0 on 2026-12-24, authorized by the maintainer before acceptance, after tests on
+Ignite 2.18.0:
 
 * **A value type with a long name halted persistent servers** (Tier 3): Ignite keeps a persistent group in the directory
-  `cacheGroup-<name>`, a file name has at most 255 bytes, and the name of a generic type holds the full name and
-  assembly of every type argument. The server halted with exit code `130`, and the client, which took that for a lost
-  connection, asked again: with a restart policy, one start of an application halted a node four times. A group name
-  over 227 bytes is now the type's short name and a SHA-256 hash of the full name; up to 244 bytes would work, but not
-  when a snapshot is restored, as Ignite then prefixes the directory with `_tmp_snp_restore_`. Existing caches keep
-  their group.
-* **The names that callers choose went to the servers unchecked** (Tier 1, as the public methods now refuse input that
-  they accepted), and one call could halt all of them: a name of 250 bytes without a group, or a group's of 245 bytes;
-  an emoji in either, as Ignite.NET adds NUL characters, which no file name can hold. In a group, the thin client does
-  not find a cache with an emoji in its name. `GetOrCreateCache` and `GetOrCreateCacheClient` now refuse these names
-  (`ArgumentException`). In-memory servers accepted the long ones (Client library in `docs/upgrading.md`).
+  `cacheGroup-<name>`, a file name has at most 255 bytes, and the name of a generic type holds the full name of every
+  type argument. The client took the halt for a lost connection and asked again, so one start of an application halted a
+  restarting node four times. A group name over 227 bytes is now the type's short name and a hash of the full name; up
+  to 244 bytes would work, but not when a snapshot is restored, as Ignite then prefixes the directory with
+  `_tmp_snp_restore_`. Existing caches keep their group.
+* **The names that callers choose are checked** (Tier 1, as the public methods now refuse input that they accepted),
+  because one call could halt every persistent server: a name of 250 bytes without a group, a group's of 245 bytes, or
+  an emoji in either, as Ignite.NET adds NUL characters, which no file name can hold. In-memory servers accepted the
+  long ones (Client library in `docs/upgrading.md`).
 
 ## Sources
 

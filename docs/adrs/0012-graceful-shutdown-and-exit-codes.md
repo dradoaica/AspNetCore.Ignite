@@ -65,20 +65,19 @@ cluster).
 
 ## More Information
 
-Fixed within this decision (Tier 3), in 2.19.0 on 2026-12-21, authorized by the maintainer before acceptance, which
-remains the maintainer's (the decision-record gate binds from `main` onward):
+Fixed within this decision (Tier 3), in 2.19.0 on 2026-12-21, authorized by the maintainer before acceptance:
 
-* An exception while the `SslFileRestarter` is created (e.g., a key store in a missing directory) ended the server with
-  `0`, so an orchestrator that restarts only on failure left it down. It now ends with `1`.
-* A stop of the node that threw was logged as a failed start, with exit code `1`. `IgniteServerHostedService.StopAsync`
-  now logs the failed stop and sets `2`; after a failed certificate restart the exit code stays `1`.
+* An exception while the `SslFileRestarter` is created (e.g., a key store in a missing directory) ends the server with
+  `1`, no longer with `0`.
+* A stop of the node that throws ends with `2`, and is no longer logged as a failed start; after a failed certificate
+  restart the exit code stays `1`.
 
 Docker's own stop limit (Stopping in `docs/configuration.md`) is shorter than `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` by
-default: Docker 29.9 killed a node that was waiting for copies of its partitions after 3 seconds (exit code 137).
+default: Docker 29.9 killed a node that was waiting for copies of its partitions (exit code 137).
 
-A server with the default settings refuses a thick client until its `IgniteConfiguration` sets `AuthenticationEnabled =
-true`, and then for its shutdown policy, Ignite's default `IMMEDIATE` ("Remote node has shutdoun policy different from
-local"; Ignite 2.18.0, 2026-12-24).
+A server with the default settings refuses a thick client until its `IgniteConfiguration` sets
+`AuthenticationEnabled = true`, and then for its shutdown policy, Ignite's default `IMMEDIATE` (Ignite 2.18.0,
+2026-12-24).
 
 ## Sources
 

@@ -99,53 +99,40 @@ options are first read, naming the key, as an invalid server setting does.
 
 ### Confirmation
 
-`IgniteManagerTests` (transient classification, delays, shared connection, no retry of a failed connection,
-cancellation, `Dispose_EndsTheConnectionRetries`, and the helper: `Retry_RetriesTransientFailures_UpToTheRetryCount`,
-`Retry_ThrowsTheLastFailure_OnceTheRetriesAreUsedUp`, `Retry_DoesNotRetryAFailureThatIsNotTransient`,
-`RetryAsync_RetriesTransientFailures_UpToTheRetryCount`, `RetryAsync_StopsWaitingWhenCancelled`,
-`DestroyCacheAsync_RetriesATransientFailure`); `IgniteClientFactoryTests` (among them
+`IgniteManagerTests` (transient classification, delays, shared connection, cancellation,
+`Dispose_EndsTheConnectionRetries`, and the retry helper); `IgniteClientFactoryTests` (among them
 `WithoutClusterDiscovery_ThereAreNoHeartbeats` and `ObsoleteMembers_AreRemovedInTheNextMajorVersion`);
-`IgniteHealthCheckTests` (among them `ReachableCluster_IsHealthyOnlyWhileActive`); `IgniteClientOptionsTests`
-(flat keys, invalid true/false values,
-`AddIgnite_SectionEndpoints_MayBeCommaSeparated`); the integration test `IgniteManager_CreatesUsesAndDestroysCaches`
-(async members, a cache destroyed twice with `DestroyCacheAsync`); and
-`PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined`, in which a client waits for the activation. `Polly` is
-gone from `Directory.Packages.props` and the library's project.
+`IgniteHealthCheckTests`; `IgniteClientOptionsTests`; the integration tests `IgniteManager_CreatesUsesAndDestroysCaches`
+and `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined`, in which a client waits for the activation.
 
 ## More Information
 
 Fixed within this decision (Tier 3):
 
-* A connection attempt outlived `Dispose`: a thread-pool thread kept retrying for up to about 90 s (2026-12-05).
-* A single value for the `Endpoints` of a section (e.g., `Ignite__Endpoints=ignite:10800`) was ignored without a word,
-  as the configuration binder ignores a scalar for a list (2026-12-23).
-* `IgniteClientOptions.EnableClusterDiscovery=false` had no effect, because Ignite.NET starts the discovery from the
-  first heartbeat's answer, before it reads the setting: 20 of 20 clients with heartbeats connected to a node that was
-  not among their endpoints, none of 20 without (Ignite 2.18.0). Where such a node was unreachable, `Dispose` blocked
-  for 60 s. Heartbeats now follow the setting (2026-12-24). To recheck on an Ignite upgrade.
-* `DestroyCacheAsync` and `DestroyCache` were not retried, as `OperationRetryCount` promises; destroying a cache twice
-  does no harm (2026-12-24).
-* An inactive cluster was not retried, against this decision: `GetOrCreateCacheClientAsync` and `DestroyCacheAsync`
-  failed after 0.1 s on a node that waited for `ACTIVATION_MIN_SERVER_NODES`, or whose cluster was deactivated.
-  `IgniteManager.IsTransient` expected `ClientStatusCode.InvalidNodeState`, but the server answers
-  `ClientStatusCode.Fail` ("Can not perform the operation because the cluster is inactive", "Cannot perform cache
-  operation because the cluster is inactive"; Ignite 2.18.0), and the unit test made up the expected status. The
-  predicate now matches the text too: a call made meanwhile returned its cache once the second node had joined. The
-  strongest argument against is that a text can change without notice; the retry would then be lost again, which the
-  integration test notices (2026-12-30).
+* `Dispose` ends a connection attempt, which kept retrying for up to about 90 s (2026-12-05).
+* A single value for the `Endpoints` of a section is used; the configuration binder ignores a scalar for a list
+  (2026-12-23).
+* `IgniteClientOptions.EnableClusterDiscovery=false` takes effect, by turning heartbeats off: Ignite.NET starts the
+  discovery from the first heartbeat's answer, before it reads the setting. 20 of 20 clients with heartbeats connected
+  to a node that was not among their endpoints, none of 20 without (Ignite 2.18.0, 2026-12-24). To recheck on an Ignite
+  upgrade.
+* `DestroyCacheAsync` and `DestroyCache` are retried, as `OperationRetryCount` promises; destroying a cache twice does
+  no harm (2026-12-24).
+* An inactive cluster is retried: the server answers `ClientStatusCode.Fail`, not the
+  `ClientStatusCode.InvalidNodeState` that `IgniteManager.IsTransient` expected, so calls had failed after 0.1 s (Ignite
+  2.18.0). The strongest argument against matching the text is that it can change without notice; the retry would then
+  be lost again, which the integration test notices (2026-12-30).
 
-Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward): the retry helper, the deprecation and the refusal of invalid true/false
-keys on 2026-11-30, the fixes on the dates above.
+Implemented in 2.19.0, authorized by the maintainer before acceptance: the retry helper, the deprecation and the refusal
+of invalid true/false keys on 2026-11-30, the fixes on the dates above.
 
 Measured for `docs/client.md` (Ignite 2.18.0, 2026-12-25):
 
 * Getting the cache again before every read took 698 instead of 398 µs with one caller, and 94 instead of 64 µs per read
   with 16.
 * After a node's container was replaced and had another address, a client failed for the 180 s observed, although the
-  name already led to the new address. Through an address that stayed, it was back in 2 s, so the page recommends one.
-  The library does not create a new client by itself: the caches that applications keep belong to the old one, and would
-  fail all the same.
+  name already led to the new address; through an address that stayed, it was back in 2 s. The library does not create a
+  new client by itself: the caches that applications keep belong to the old one, and would fail all the same.
 * The package leaves Ignite's jars out on purpose, as thin clients do not need them; a thick client needs a reference of
   the application's own to `Apache.Ignite`.
 

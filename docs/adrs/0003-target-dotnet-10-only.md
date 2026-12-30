@@ -41,7 +41,8 @@ library are built and tested together.
 
 * Good, because one build, one set of analyzers and tests
 * Good, because the server uses the same runtime as its image
-* Bad, because applications on earlier .NET versions stay on 2.18.x of the library (Client library in `docs/upgrading.md`)
+* Bad, because applications on earlier .NET versions stay on 2.18.x of the library (Client library in
+  `docs/upgrading.md`)
 * Bad, because each .NET major upgrade is a breaking change for library users
 
 ### Confirmation

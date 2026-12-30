@@ -68,13 +68,12 @@ the port exposes and how to narrow it.
 
 ## More Information
 
-The documentation of the exposure was added in 2.19.0 on 2026-11-30, authorized by the maintainer before acceptance,
-which remains the maintainer's (the decision-record gate binds from `main` onward).
+The documentation of the exposure was added in 2.19.0 on 2026-11-30, authorized by the maintainer before acceptance.
 
 Checked with a collector and a scraper (2026-12-24 and 2026-12-25): OTLP leaves out the series of a destroyed cache, or
-of an inactive cluster, from the next export on, while `/metrics` repeats them for 5 minutes; and the `OTEL_*` settings
-for one signal (e.g., `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`) have no effect. The server pushes nothing but metrics, so
-the general ones cover every case.
+of an inactive cluster, from the next export on; the `OTEL_*` settings for one signal (e.g.,
+`OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`) have no effect. The server pushes nothing but metrics, so the general ones cover
+every case.
 
 ## Sources
 

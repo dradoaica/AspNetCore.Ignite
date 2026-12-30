@@ -70,35 +70,24 @@ with one default, as the chart already did, leaving the history one setting away
 
 ### Confirmation
 
-`IgniteServerSettingsTests.Defaults_SecureAndObservable`,
-`SqlQueryHistorySize_IsZeroByDefault_EmptyForIgnitesDefault_AndNotNegative` and
-`SqlQueryHistorySize_IsZeroByDefault_AndIgnitesDefaultWhenUnset`;
-`IgniteServerHostedServiceTests.PeerAssemblyLoading_IsWarnedAbout`,
-`IgniteServerHostedServiceTests.Rest_IsWarnedAbout_WhenEnabled`,
-`IgniteServerHostedServiceTests.JavaPeerClassLoading_IsWarnedAbout`,
-`IgniteServerHostedServiceTests.JavaPeerClassLoading_OfTheExtraProperties_IsWarnedAbout`,
-`IgniteServerHostedServiceTests.ThinClientPasswordsInPlaintext_AreWarnedAbout` and
-`IgniteServerHostedServiceTests.SecurityWarnings_FollowTheConfigurationFileToo`; the integration tests
+`IgniteServerSettingsTests` (among them `Defaults_SecureAndObservable` and
+`SqlQueryHistorySize_IsZeroByDefault_EmptyForIgnitesDefault_AndNotNegative`); the warnings in
+`IgniteServerHostedServiceTests` (among them `PeerAssemblyLoading_IsWarnedAbout`, `Rest_IsWarnedAbout_WhenEnabled` and
+`ThinClientPasswordsInPlaintext_AreWarnedAbout`); the integration tests
 `Rest_IsOffByDefault_AndServesRequestsWhenEnabled`, `PeerClassLoading_IsOffByDefault` and
 `SqlQueryHistorySize_Zero_KeepsNoHistory`; `scripts/ci/test-scripts.sh`, which generates certificates with
-`scripts/ssl/ssl.sh` twice and checks both the certificates and the stores.
+`scripts/ssl/ssl.sh` twice and checks them and the stores.
 
 ## More Information
 
-Fixed within this decision (Tier 3):
+Implemented in 2.19.0, authorized by the maintainer before acceptance: the SQL history default on 2026-11-30, and these
+fixes (Tier 3):
 
-* The server also warns about Java peer class loading, which runs other nodes' code as peer assembly loading does, and
-  about passwords that thin clients send in plaintext; and the warning about nodes without SSL follows an
-  `sslContextFactory` of a `-ConfigFile`.
-* The server also warns about `REST_ENABLED=true`: REST (8080) and the TCP binary protocol (11211) are unencrypted, so
-  their clients send passwords in plaintext, and the log named the thin client port only.
-* `scripts/ssl/ssl.sh` made certificates that validating clients refuse: with OpenSSL 3.5, the CA was not marked as
-  one; the host names in `server_key.cnf` never reached the server certificate; and a second run left a new `ca.crt`
-  beside the stores of the old CA. All three are fixed.
-
-Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward): the SQL history default on 2026-11-30, the warnings on 2026-12-23 (REST:
-2026-12-30), the certificates on 2026-12-24.
+* The server also warns about Java peer class loading and plaintext passwords of thin clients, and follows the
+  `sslContextFactory` of a `-ConfigFile` (2026-12-23). It warns about `REST_ENABLED=true` too, as REST (8080) and the
+  TCP binary protocol (11211) are unencrypted (2026-12-30).
+* `scripts/ssl/ssl.sh` makes certificates that validating clients accept: the CA is marked as one, the server
+  certificate has its host names, and a second run renews the stores with the CA (2026-12-24).
 
 The store passwords in `SYS.CONFIGURATION`: on Ignite 2.18.0 (2026-12-24), an ordinary user read them with a `SELECT`
 (`KeyStorePassword`, `TrustStorePassword`). No setting turns the view off, and the stores need their passwords, so there

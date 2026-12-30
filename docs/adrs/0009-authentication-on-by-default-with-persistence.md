@@ -69,34 +69,28 @@ the Tests workflow (`upgrade-test`), which reads data that a 2.18 node wrote to 
 
 ## More Information
 
-Fixed within this decision, in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's
-(the decision-record gate binds from `main` onward):
+Fixed within this decision, in 2.19.0, authorized by the maintainer before acceptance:
 
-* The warning about the default password follows the configuration of the node, not only `ENABLE_AUTHENTICATION`
-  (2026-12-23), and also comes with `IGNITE_USER_PASSWORD=ignite` (2026-12-25) (Tier 3).
-* A server without authentication said nothing about it, while the default password and unencrypted client passwords
-  each had a warning. It now warns, from the configuration of the node. The strongest argument against is that whoever
-  turns authentication off knows it; but that is also the documented way to keep data in memory only (Examples in
-  `docs/configuration.md`), where the open port is a side effect (Tier 3, 2026-12-30).
+* The warning about the default password follows the configuration of the node (2026-12-23), and also comes with
+  `IGNITE_USER_PASSWORD=ignite` (2026-12-25) (Tier 3).
+* A server without authentication warns too. The strongest argument against is that whoever turns authentication off
+  knows it; but that is also the documented way to keep data in memory only (Examples in `docs/configuration.md`), where
+  the open port is a side effect (Tier 3, 2026-12-30).
 * Persistent regions always have `Random2Lru`, whatever `PAGE_EVICTION_MODE` says (Tier 1, as it decides how stored data
-  is read; 2026-12-25). 2.19.0 was going to give them `Disabled`, to avoid Ignite's warning. With any other mode, Ignite
-  stores the cache id in each row (`CacheGroupContext.storeCacheIdInDataPage`), so the new server took the rows of 2.18
-  servers for corrupted: after the upgrade of a two-node cluster, one node halted at every start ("B+Tree is corrupted",
-  exit code `130`), a value was missing without an error, and a volume on which a node had halted lost a table's rows
-  for good (2.19.0-rc1). The strongest argument against is that it keeps a warning and 4 bytes per row for the sake of
-  old data; but the settings do not show the mode of existing data, so a second mode would need a choice at every
-  upgrade, and a wrong one loses data. The upgrade test missed it, as the new server read the value from the WAL; it now
-  restarts the old node first.
+  is read; 2026-12-25). With any other mode, Ignite stores the cache id in each row
+  (`CacheGroupContext.storeCacheIdInDataPage`) and takes the rows of 2.18 servers for corrupted: with `Disabled`, an
+  upgraded node halted at every start, and a table's rows were lost for good (2.19.0-rc1). The strongest argument
+  against is that it keeps a warning and 4 bytes per row for the sake of old data; but the settings do not show the mode
+  of existing data, so a second mode would need a choice at every upgrade, and a wrong one loses data.
 
 The disk space of the WAL, measured on Ignite 2.18.0 (2026-12-24): a node with 45 MB of data wrote 3 GB of WAL and
 archive (450 MB with 4 segments of 64 MB and an archive of 256 MB); on a volume of 1 GB, it halted after 146 MB of
 writes.
 
-Up to Ignite 2.18, a JDBC client of a protocol version before 2.5.0 connected to the client connector (10800) without
-credentials, even with authentication enabled; Ignite 2.19 rejects it (its 2.19.0 release notes, SSL and security). No
-setting turns JDBC off for 2.19.0: it would only close a gap that the release no longer has. Until a cluster runs
-2.19.0, port 10800 admits trusted hosts only (`docs/upgrading.md`, `SECURITY.md`). Proposed, for the maintainer's
-review.
+Up to Ignite 2.18, a JDBC client of a protocol version before 2.5.0 connected to port 10800 without credentials, even
+with authentication enabled; Ignite 2.19 rejects it (its release notes, SSL and security). No setting turns JDBC off for
+2.19.0, as it would only close a gap that the release no longer has. Until a cluster runs 2.19.0, port 10800 admits
+trusted hosts only (`docs/upgrading.md`, `SECURITY.md`). Proposed, for the maintainer's review.
 
 ## Sources
 

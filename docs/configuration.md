@@ -161,6 +161,11 @@ says otherwise. Invalid settings are all reported at startup (exit code `1`).
 - `SSL_CLIENT_AUTH` (default `true`): Thin clients must present a trusted certificate (`USE_CLIENT_SSL`); without it,
   `SSL_CLIENT_CERTIFICATE_PATH` is optional.
 
+The keystores in `config/` (`server.jks`, `trust.jks`, `thin-client-cert.pfx`, password `123456`) are **samples for
+local development and tests only**, in Debug builds but not in Release builds or the Docker image. Mount your own
+certificates; `scripts/ssl/ssl.sh` generates a set (CA, key store, trust store, client certificate) for your host
+names.
+
 ### Shutdown, health and metrics
 
 - `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` (default `20`): Time the node may take to stop gracefully; less than
@@ -199,12 +204,8 @@ These settings apply only when set (otherwise the default configuration, or `-Co
   `STRIPED_THREAD_POOL_SIZE`, `DATA_STREAMER_THREAD_POOL_SIZE`: Thread pool sizes.
 - `STORAGE_PATH` / `WAL_PATH` / `WAL_ARCHIVE_PATH`: Data and indexes, WAL and WAL archive directories (dedicated volumes
   recommended; for their size, see [Persistent Mode](#persistent-mode)); default under `/app/work`.
-- `WAL_COMPACTION_ENABLED` / `WAL_MODE`: WAL archive compaction; WAL mode (`Fsync`, `LogOnly`, `Background`, `None`).
-
-The keystores in `config/` (`server.jks`, `trust.jks`, `thin-client-cert.pfx`, password `123456`) are **samples for
-local development and tests only**, in Debug builds but not in Release builds or the Docker image. Mount your own
-certificates; `scripts/ssl/ssl.sh` generates a set (CA, key store, trust store, client certificate) for your host
-names.
+- `WAL_COMPACTION_ENABLED` / `WAL_MODE`: WAL archive compaction; WAL mode (`Fsync`, `LogOnly`, `Background`, `None`;
+  Ignite's default is `LogOnly`).
 
 ### Management (health and metrics)
 

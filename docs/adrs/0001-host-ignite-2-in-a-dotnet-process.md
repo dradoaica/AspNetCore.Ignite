@@ -28,7 +28,8 @@ makes it binding.
 ## Considered Options
 
 * Ignite.NET embedded mode: a .NET host starts one node in its own process
-* The Apache Ignite binary distribution or its Java image, configured by Spring XML only (`apacheignite/ignite`, named in Moving to Apache Ignite 2.19.0 of `docs/upgrading.md`)
+* The Apache Ignite binary distribution or its Java image, configured by Spring XML only (`apacheignite/ignite`, named
+  in Moving to Apache Ignite 2.19.0 of `docs/upgrading.md`)
 * A Java host (e.g., Spring Boot) around the Ignite Java API (unverified – please confirm)
 
 ## Decision Outcome
@@ -39,10 +40,13 @@ rotation) in the .NET stack that the client library and its users already use, w
 
 ### Consequences
 
-* Good, because the lifecycle, health, metrics and rotation logic is .NET code with unit tests that need no JVM (`INodeLauncher` and the fake launcher of the unit tests)
+* Good, because the lifecycle, health, metrics and rotation logic is .NET code with unit tests that need no JVM
+  (`INodeLauncher` and the fake launcher of the unit tests)
 * Good, because one image and one process per node, as Kubernetes expects
-* Bad, because two runtimes share one process and its memory budget (Configuring Memory in `docs/configuration.md`), and the image needs a runtime workaround (`COMPlus_EnableAlternateStackCheck`, `Dockerfile`)
-* Bad, because Ignite.NET defects reach the server directly (e.g., the baseline workaround of `ClusterActivator.GetBaselineTopology`)
+* Bad, because two runtimes share one process and its memory budget (Configuring Memory in `docs/configuration.md`), and
+  the image needs a runtime workaround (`COMPlus_EnableAlternateStackCheck`, `Dockerfile`)
+* Bad, because Ignite.NET defects reach the server directly (e.g., the baseline workaround of
+  `ClusterActivator.GetBaselineTopology`)
 * Bad, because every Ignite upgrade waits for the matching `Apache.Ignite` NuGet package
 
 ### Confirmation

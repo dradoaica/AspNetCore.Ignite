@@ -80,58 +80,48 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
 * Bad, because the lifecycle has a failure after activation, which `IgniteServerRunner`, its tests and the TLA+ spec
   (`RunThrowsOnlyOnFailure`) must cover, as `CONTRIBUTING.md` requires for lifecycle changes
 * Bad, because on a new cluster the default password is valid from the activation until the first node has run
-  `ALTER USER` (a thin client connection, a cache creation and one statement later), while the thin-client connector
-  already listens on every interface (`IgniteUserPasswordManager.GetThinClientEndpoint`): a client that reaches port
-  10800 in that window can log in as `ignite`, as the server itself does, and create a user of its own, which the
-  password change does not remove. The documentation tells operators to keep 10800 reachable only from the cluster's
-  pods for a cluster's first start (Authentication in `docs/configuration.md`, `SECURITY.md`), which nothing enforces;
-  the server detects such a user afterward, without preventing it (below)
+  `ALTER USER`: a client that reaches port 10800 in that window can log in as `ignite` and create a user of its own,
+  which the password change does not remove. The documentation tells operators to keep the port closed meanwhile
+  (Authentication in `docs/configuration.md`, `SECURITY.md`), which nothing enforces
 * Bad, because that detection is one error in the log of the node that changed the password: it reaches operators only
   if they alert on error logs, as no metric counts it, and a user that an operator created with the default password
   is reported too
 
 ### Confirmation
 
-`IgniteUserPasswordManagerTests` (among them `PasswordClient_ConnectsToTheLocalNodeOnly` and
-`OtherUsers_AreTheUsersButIgnite_FromTheirMetastorageKeys`);
+`IgniteUserPasswordManagerTests` (among them `PasswordClient_ConnectsToTheLocalNodeOnly`);
 `IgniteServerSettingsTests.PasswordWithAnEmoji_IsRefused_WithoutRepeatingIt`; the lifecycle unit test
 `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`; the integration tests
-`DefaultUserPassword_IsChangedOnStartup`, `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` (which counts
-the clients of both nodes: none from the other one), `PasswordRotation_ReplacesThePreviousPassword`,
-`PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` (a wrong `IGNITE_USER_PREVIOUS_PASSWORD`: exit code 1) and
-`UsersCreatedWithTheDefaultPassword_AreReported_WhenItIsChanged` (the last two also check that the password is not in
-the log); the TLA+ spec, whose `Configure` action fails the run (all four configurations hold).
+`DefaultUserPassword_IsChangedOnStartup`, `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` (no node's
+client logs in to the other one), `PasswordRotation_ReplacesThePreviousPassword`, and
+`PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` and
+`UsersCreatedWithTheDefaultPassword_AreReported_WhenItIsChanged`, which also check that the password is not in the log;
+the TLA+ spec, whose `Configure` action fails the run.
 
 ## More Information
 
 Options for the window between activation and the first `ALTER USER` (its length was not measured):
 
-* Keep port 10800 unreachable from outside the cluster's pods until the first password change: an install-time network
-  rule, documented in `docs/configuration.md` (Authentication) and `SECURITY.md`; no code (chosen)
+* Keep port 10800 unreachable from outside the cluster's pods until the first password change: documented, no code
+  (chosen)
 * After a change from the default password, list the users and log an error for any other than `ignite` (chosen as
   well). Not fatal, because the server cannot tell an operator's user from an intruder's, and a failure would repeat at
-  every start while the user exists. Ignite 2 has no users view, but its metastorage holds a `user.<name>` key for each
-  one, which `SYS.METASTORAGE` shows (names only; checked on Ignite 2.18.0, 2026-12-06)
+  every start. Ignite 2 has no users view, but `SYS.METASTORAGE` shows a `user.<name>` key for each one (names only;
+  Ignite 2.18.0, 2026-12-06)
 * Have Ignite create the default user with the configured password (no such Ignite 2 setting is known, unverified –
   please confirm)
 
 Fixed within this decision (Tier 3):
 
-* The client that applies the password also logged in to the other nodes, over connections whose certificates are not
-  validated, as Ignite.NET ignores the discovery setting while heartbeats are on. Where port 10800 of the others was
-  closed to the node, its start took 61 s longer per such node. A client without discovery now sends no heartbeats
-  (Ignite 2.18.0, 2026-12-24).
-* A password with an emoji was written to the log: Ignite cannot parse the `ALTER USER` statement then, and quotes it.
-  The server now refuses it, without repeating it. Passwords with quotes, backslashes, comment characters, line breaks,
-  accents or 5,000 characters were applied, and an `ALTER USER` that failed for another reason was not quoted
-  (2026-12-25).
-* The control utility could not log in with a password that ends with a line break (e.g., from a Kubernetes Secret made
-  from a file), which `src/AspNetCore.IgniteServer/control.sh` dropped. It now passes line breaks on
-  (`ControlUtility_ManagesTheNode`, 2026-12-25).
+* The client that applies the password no longer logs in to the other nodes, over connections whose certificates are not
+  validated; where their port 10800 was closed, a start took 61 s longer per node (Ignite 2.18.0, 2026-12-24).
+* A password with an emoji is refused, without repeating it. Passwords with quotes, backslashes, comment characters,
+  line breaks, accents or 5,000 characters were applied (2026-12-25).
+* `src/AspNetCore.IgniteServer/control.sh` accepts a password that ends with a line break, as in a Kubernetes Secret
+  made from a file (`ControlUtility_ManagesTheNode`, 2026-12-25).
 
-Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward): the stop on failure on 2026-11-30, the documentation and the detection
-on 2026-12-05 and 2026-12-06, the fixes on the dates above.
+Implemented in 2.19.0, authorized by the maintainer before acceptance: the stop on failure on 2026-11-30, the
+documentation and the detection on 2026-12-05 and 2026-12-06, the fixes on the dates above.
 
 ## Sources
 

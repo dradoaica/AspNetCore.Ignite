@@ -57,7 +57,7 @@ volume keeps that data across container restarts.
 * [Kubernetes](docs/kubernetes.md): deployment guidance, alerts and the
   [Helm chart](https://github.com/dradoaica/helm-charts/tree/main/charts/aspnetcore-ignite-server)
 * [Architecture](docs/architecture.md): the components of the server and the client library, the node lifecycle,
-  configuration, certificate rotation and exit codes, with diagrams
+  configuration and certificate rotation, with diagrams
 * [Development](docs/development.md): Java modules, tests, building the image
 * [Upgrading to 2.19.0](docs/upgrading.md)
 * [Decisions](docs/adrs): the architectural decision records (ADRs) behind the design

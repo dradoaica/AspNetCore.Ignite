@@ -17,12 +17,12 @@ superseded-by: ""
 
 ## Context and Problem Statement
 
-A rolling restart moves on when the restarted pod is ready. If readiness meant only "the cluster is
-active", the next node could stop while the previous one still receives its partitions. With `READY_WHEN_REBALANCED`
-(default), a node is ready once it is in the baseline and has not rebalanced for 10 seconds (a pause between the
-rebalances of two caches is still the catch-up), or `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (600) after it runs at
-most; later rebalances do not make it unready (`RebalanceTracker.CatchUpSettleTime`,
-`RebalanceTracker.ObserveCatchingUp`, `IgniteServerRunner.CheckReady`).
+A rolling restart moves on when the restarted pod is ready. If readiness meant only "the cluster is active", the next
+node could stop while the previous one still receives its partitions. With `READY_WHEN_REBALANCED` (default), a node is
+ready once it is in the baseline and has not rebalanced for 10 seconds (a pause between the rebalances of two caches is
+still the catch-up), or `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (600) after it runs at most; later rebalances do not
+make it unready (`RebalanceTracker.CatchUpSettleTime`, `RebalanceTracker.ObserveCatchingUp`,
+`IgniteServerRunner.CheckReady`).
 
 This record documents a decision the code already embodies (existing-system map, D17); accepting it
 makes it binding.
@@ -54,31 +54,21 @@ keeps every partition's copies, and the cap keeps a node from being unready fore
 
 ### Confirmation
 
-`RebalanceTrackerTests` (among them `ARebalanceRightAfterAnother_IsStillTheCatchUp`,
-`InTheBaseline_TheNodeIsReadyOnlyAfterTheSettleTime`,
-`InTheBaseline_ContinualRebalances_DelayReadinessAtMostTheMaxWait`,
-`ACacheDestroyedDuringItsRebalance_IsNotWaitedFor`,
-`ARebalanceThatItsCacheCutOff_IsNotLoggedAsFinished`,
-`ADestroyedCacheThatWasNotRebalancing_DoesNotDelayTheEndOfTheCatchUp` and
-`Reset_KeepsAProbeThatOverlapsTheRestartUnready`);
+`RebalanceTrackerTests` (among them `ARebalanceRightAfterAnother_IsStillTheCatchUp` and
+`InTheBaseline_ContinualRebalances_DelayReadinessAtMostTheMaxWait`);
 `IgniteServerLifecycleTests.Restart_StartsTheNodeAgain_AndStopEndsTheRun` (a restarted node catches up again);
 integration tests `JoiningNode_RebalancesBeforeItIsReady` and
 `ACacheDestroyedDuringItsRebalance_DoesNotHoldTheJoiningNodeBack`.
 
 ## More Information
 
-Fixed within this decision (Tier 3), in 2.19.0; acceptance remains the maintainer's (the decision-record gate binds from
-`main` onward):
+Fixed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance:
 
-* A node in the baseline was reported ready whenever no cache was rebalancing at that moment, so a probe in the pause
-  between two rebalances let a rolling restart move on.
-* A probe just after `RebalanceTracker.Reset` was told that the node held its data. Before a node runs, it now always
-  counts as catching up (authorized by the maintainer on 2026-12-23).
-* Ignite raises no `CacheRebalanceStopped` for a cache that is destroyed while a node receives its partitions, so a
-  joining node stayed unready, up to `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS`. The tracker now also listens to
-  `CacheStopped` (`RebalanceTracker.OnDestroyed`); other destroyed caches do not count, as an application that keeps
-  destroying temporary ones would hold a starting node back. The end of such a rebalance is logged as "cut off", not as
-  "finished" (authorized by the maintainer on 2026-12-24).
+* A node is not ready in the pause between the rebalances of two caches, nor for a probe just after
+  `RebalanceTracker.Reset`: before a node runs, it always counts as catching up (2026-12-23).
+* A cache that is destroyed while a node receives its partitions, for which Ignite raises no `CacheRebalanceStopped`, no
+  longer keeps that node unready (`RebalanceTracker.OnDestroyed`). Other destroyed caches do not count, as an
+  application that keeps destroying temporary ones would hold a starting node back (2026-12-24).
 
 Caches with `eventsDisabled`: a joining node was ready after 10 s with 1,024 partitions of one still to receive; the
 next node's graceful stop still waits for the copies.

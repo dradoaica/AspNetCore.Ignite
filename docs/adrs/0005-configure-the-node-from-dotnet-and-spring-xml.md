@@ -67,41 +67,34 @@ Unit tests render the template, with and without `USE_CLIENT_SSL`, and check tha
 (`tests/AspNetCore.Ignite.UnitTests/IgniteServerSettingsTests.cs`), and that a template without the place of a fragment
 is refused (`SpringConfigRendererTests.Render_RefusesATemplateWithoutAPlaceForAFragment`); an integration test
 configures a node through the Spring sections
-(`ManagementAndLifecycleTests.SpringConfigurationSections_ConfigureTheNode`, the query engines of a
-`sqlConfiguration` included);
-`IgniteConfigurationFactoryTests.ConfigurationFile_SpringConfigUrl_IsReplacedWithAWarning` and
+(`ManagementAndLifecycleTests.SpringConfigurationSections_ConfigureTheNode`, the query engines of a `sqlConfiguration`
+included); `IgniteConfigurationFactoryTests.ConfigurationFile_SpringConfigUrl_IsReplacedWithAWarning` and
 `ConfigurationFile_WithAClientConnector_IsRefusedWithClientSsl`;
 `IgniteConfigurationFactoryTests.DefaultConfiguration_GivesUpSoonOnANodeThatVanished` and the integration test
 `ClusterActivationTests.ANodeThatVanishesAfterAWrite_DoesNotStallTheOthers`.
 
 ## More Information
 
-Changed within this decision, in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's
-(the decision-record gate binds from `main` onward):
+Changed within this decision, in 2.19.0, authorized by the maintainer before acceptance:
 
-* A `springConfigUrl` of a `-ConfigFile` was replaced without a word; the server now warns (Tier 3, 2026-12-05).
-* `USE_CLIENT_SSL=true` with a `-ConfigFile` that sets a `clientConnectorConfiguration` served plaintext on the thin
-  client port. The server now refuses it, as a warning alone would leave the port open. It refuses a configuration that
-  started before (Tier 1, 2026-12-21), so `docs/upgrading.md` (Settings that are now refused) lists it.
-* `USE_CLIENT_SSL` had a copy of the template of its own; its connector is now inserted into the one template
-  (`IgniteServerSettings.ToSpringConfigXmlPlaceholders`). A mounted copy without a place for it would serve plaintext,
-  so the server refuses a template without a place for what it inserts (Tier 3, 2026-12-24).
-* Ignite takes only the schemas and the history size of a `sqlConfiguration` from .NET, and keeps the query engines of
-  the Spring bean, so H2 can stay the default engine on Ignite 2.19. The documentation now says so, and the Helm chart
-  has a `sqlConfiguration` value, empty by default (a new chart value: Tier 1, 2026-12-25). The strongest argument for a
-  server setting, or for H2 as the default, is that Calcite rounds fractions in `DECIMAL` columns silently; but it would
-  move every new cluster off Ignite's default engine, so `docs/upgrading.md` (Moving to Apache Ignite 2.19.0) warns and
-  shows the bean instead.
-* **The cluster stalled after a node vanished** (Tier 3, 2026-12-29, found with Ignite 2.18.0). When a node's address
-  disappeared just after writes (its pod deleted, or its machine lost), one of the remaining nodes kept trying to
-  connect to it, also once it had left the topology, and its reads and writes waited meanwhile. On three in-memory nodes
-  with one backup, whose third container was removed right after a write, an operation took 40 to 71 s in 7 of 11 runs
-  (the thin client gives up after 30 s by default). `ConnectTimeout` was 10 s, with Ignite's defaults for the rest: 10
-  attempts, each waiting longer, up to 10 minutes. It is now 5 s, with `MaxConnectTimeout` 5 s and `ReconnectCount` 2,
-  and the longest operation took 6.8 s in 6 of 6 runs; with 2 s, 3 s and 2, it took 6.7 s, so shorter limits gain
-  nothing. The strongest argument against is that a slow node could be taken for a lost one. A node paused for 8, 15 and
-  22 s under load stayed in the cluster with both the old and the new limits. A slow network was not tried; a
-  `communicationSpi` of a `-ConfigFile` sets other limits
+* The server warns when it replaces a `springConfigUrl` of a `-ConfigFile` (Tier 3, 2026-12-05).
+* It refuses `USE_CLIENT_SSL=true` with a `clientConnectorConfiguration` in the `-ConfigFile`, which made the thin
+  client port serve plaintext: a warning alone would leave the port open. It refuses a configuration that started
+  before, so `docs/upgrading.md` (Settings that are now refused) lists it (Tier 1, 2026-12-21).
+* The connector of `USE_CLIENT_SSL` is inserted into the one template
+  (`IgniteServerSettings.ToSpringConfigXmlPlaceholders`) instead of a copy of its own, and a template without a place
+  for it is refused, as it would serve plaintext (Tier 3, 2026-12-24).
+* The Helm chart has a `sqlConfiguration` value, empty by default, with which H2 can stay the default engine on Ignite
+  2.19 (Tier 1, 2026-12-25). The strongest argument for a server setting, or for H2 as the default, is that Calcite
+  rounds fractions in `DECIMAL` columns silently; but it would move every new cluster off Ignite's default engine, so
+  `docs/upgrading.md` (Moving to Apache Ignite 2.19.0) warns and shows the bean instead.
+* **The cluster no longer stalls after a node vanished** (Tier 3, 2026-12-29, Ignite 2.18.0). When a node's address
+  disappeared just after writes, one of the others kept trying to connect to it, with 10 attempts of growing length, and
+  its operations waited: 40 to 71 s in 7 of 11 runs on three in-memory nodes. With `ConnectTimeout` and
+  `MaxConnectTimeout` of 5 s and a `ReconnectCount` of 2, the longest took 6.8 s in 6 runs; shorter limits gained
+  nothing. The strongest argument against is that a slow node could be taken for a lost one: a node paused for up to 22
+  s under load stayed in the cluster. A slow network was not tried; a `communicationSpi` of a `-ConfigFile` sets other
+  limits.
 
 ## Sources
 

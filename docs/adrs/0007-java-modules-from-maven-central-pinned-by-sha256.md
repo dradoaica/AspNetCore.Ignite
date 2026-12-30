@@ -57,19 +57,15 @@ regenerates the list on Dependabot's pull requests (`.github/workflows/ignite-up
 ## More Information
 
 Resolved: Ignite 2.19 makes Calcite the default SQL engine (existing-system map, Risk 4). The `Apache.Ignite` 2.19
-package brings `ignite-calcite`, and is meant to bring its dependencies, but the 2.19.0-rc0 package had only 6 of the 21
-jars of `libs/ignite-calcite` in Ignite's binary release, and no node could start on it (`NoClassDefFoundError`). So
-`scripts/update-java-libs.py` counts as packaged only the jars that the `.nupkg` ships (`package_jars`) and what
-`ignite-core` declares (`split_packaged`), and adds the dependencies of the package's modules that it lacks to
-`JavaLibs.props`. It adds 15 jars on 2.19.0-rc0, with which the image passed the integration tests (2026-12-17), and
-none on 2.18.0 and on 2.19.0-rc1 and -rc2, which ship all 21 (2026-12-28); the final package may differ. A bug fix
-(Tier 3), implemented in 2.19.0 on 2026-12-17, authorized by the maintainer before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward).
+package is meant to bring the jars of `ignite-calcite`, but that of 2.19.0-rc0 had only 6 of 21, and no node could start
+on it. `scripts/update-java-libs.py` now counts as packaged only what the `.nupkg` ships (`package_jars`) and
+`ignite-core` declares (`split_packaged`), and adds what the package's modules lack to `JavaLibs.props`: 15 jars on
+2.19.0-rc0, none on 2.18.0, 2.19.0-rc1 and -rc2 (2026-12-28); the final package may differ. A bug fix (Tier 3),
+implemented in 2.19.0 on 2026-12-17, authorized by the maintainer before acceptance.
 
 Open: when `scripts/update-java-libs.py` adds or changes an entry, verify the `.asc` signature that Maven Central
-requires for every artifact against the publisher's pinned key (Apache's `KEYS` for the Ignite modules; the Jackson and
-Jetty keys pinned too), and fail on a missing or wrong signature (the effort of pinning the other publishers' keys is
-unverified – please confirm).
+requires for every artifact against the publisher's pinned key, and fail on a missing or wrong one (the effort of
+pinning the keys of Apache, Jackson and Jetty is unverified – please confirm).
 
 ## Sources
 

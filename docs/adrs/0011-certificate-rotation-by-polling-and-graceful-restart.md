@@ -48,8 +48,8 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 * Good, because the last server node deactivates and reactivates its cluster around the restart, so it does not wait
   for itself
 * Good, because a node does not restart while another one of the baseline is away (e.g., restarting for the same
-  renewal): the jitter alone made overlap the usual case, as three nodes whose files change at the same moment draw
-  their delays from 0 to 60 s and all restart at least 20 s apart with a probability of only (1 − 40/60)³ ≈ 4%
+  renewal): with the jitter alone, three nodes whose files change at the same moment restart at least 20 s apart with a
+  probability of only (1 − 40/60)³ ≈ 4%
 * Bad, because overlap stays possible: a node that has returned may still be receiving its partitions, which this node
   cannot see. Its `GRACEFUL` stop then waits, and after `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` (20 s) the server exits with
   `1` while its node holds the only copy of some partitions: a persistent cluster has them back once the pod restarts;
@@ -70,14 +70,9 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 ### Confirmation
 
 `SslFileRestarterTests` (among them `OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay`,
-`BaselineNodesOnline_DoNotDelayTheRestart`, `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`,
-`NodeCatchingUp_DelaysTheRestart`, `SslFiles_WithoutAClientCertificate_AreTheStores`,
-`SslFiles_OfAConfigurationFile_AreItsStores`, `RestartThatThrows_FailsTheServer_InsteadOfTheProcess`,
-`RestartThatThrows_OnceRunTookTheRestart_IsARestart`,
-`AStoreThatDoesNotOpen_KeepsTheNodeRunning_UntilItIsRepaired`,
-`AStoreThatOnlyJavaReads_DoesNotKeepTheNodeFromItsRestart` and `ALaterRotation_WaitsTheWholeMaxDelayAgain`),
-`SslStoreTests`, `FileChangeWatcherTests` (including Kubernetes symlink swaps); the integration tests of
-`SslScenarioTests` (a key store that is cut off, among them).
+`LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`, `NodeCatchingUp_DelaysTheRestart` and
+`AStoreThatDoesNotOpen_KeepsTheNodeRunning_UntilItIsRepaired`), `SslStoreTests`, `FileChangeWatcherTests` (including
+Kubernetes symlink swaps); the integration tests of `SslScenarioTests` (a key store that is cut off, among them).
 
 ## More Information
 
@@ -94,18 +89,15 @@ Options for the wait for a safe restart:
 
 Fixed within this decision (Tier 3):
 
-* `USE_CLIENT_SSL=true` with `SSL_CLIENT_AUTH=false` and no `SSL_CLIENT_CERTIFICATE_PATH` stopped the server, as
-  `SslFileRestarter.GetSslFiles` listed the unset path (2026-12-21).
-* A node stop that throws during the restart would have crashed the process from the watcher's timer thread.
-  `IgniteServerRunner.Restart` handles it as a stop that timed out, so the server exits with `1`; the TLA+ spec models
-  it (`FailedRestartStartsNoNode`) (2026-12-21).
-* The stores that the `sslContextFactory` of a `-ConfigFile` names were not watched (2026-12-25).
-* A renewed store that no node can open stopped the whole cluster: both nodes of a test cluster restarted, and neither
-  started again. `SslFileRestarter.OnFilesChanged` now opens the files with their passwords first (`SslStore.Opens`: JKS
-  by its digest, PKCS12 with .NET, without its limit of 200 certificates, which Java does not have) (2026-12-25).
+* `USE_CLIENT_SSL=true` with `SSL_CLIENT_AUTH=false` needs no `SSL_CLIENT_CERTIFICATE_PATH` (2026-12-21).
+* A node stop that throws during the restart is handled as one that timed out: the server exits with `1`
+  (`FailedRestartStartsNoNode` in the TLA+ spec, 2026-12-21).
+* The stores that the `sslContextFactory` of a `-ConfigFile` names are watched too (2026-12-25).
+* The renewed files are opened with their passwords first (`SslStore.Opens`: JKS by its digest, PKCS12 with .NET): a
+  store that no node could open had stopped a whole test cluster (2026-12-25).
 
-Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward): the wait on 2026-12-05, the fixes on the dates above.
+Implemented in 2.19.0, authorized by the maintainer before acceptance: the wait on 2026-12-05, the fixes on the dates
+above.
 
 Ignite 2.19 reloads SSL contexts without a restart (its 2.19.0 release notes, and SSL/TLS, Upgrading Certificates, in
 the documentation of its `ignite-2.19` branch): `control.sh --ssl reload` reloads the stores of every server and

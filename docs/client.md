@@ -75,6 +75,7 @@ first read:
   requires the same number of backups in the whole group: create a cache with other `Backups` than the existing ones of
   its value type, also those of another application, with `false` ("Backups mismatch for caches related to the same
   group" otherwise).
+
 ## Names and text
 
 Persistent servers name files after caches and their groups. With names of at most 227 bytes (in UTF-8), without `/` and

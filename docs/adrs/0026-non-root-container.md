@@ -37,7 +37,8 @@ the application or the system, and the image runs under restricted Kubernetes se
 ### Consequences
 
 * Good, because works with read-only root file systems and arbitrary user ids
-* Bad, because writable paths must be planned: the rendered Spring file and the control utility need `/tmp` (or `/dev/shm`, `src/AspNetCore.IgniteServer/control.sh`)
+* Bad, because writable paths must be planned: the rendered Spring file and the control utility need `/tmp` (or
+  `/dev/shm`, `src/AspNetCore.IgniteServer/control.sh`)
 
 ### Confirmation
 

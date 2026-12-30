@@ -39,9 +39,9 @@ binding.
 
 ## Decision Outcome
 
-Chosen option: "StatefulSet, parallel pods, separate storage and WAL volumes, PDB maxUnavailable 1, autoscaling up only",
-because persistent nodes need stable identities and volumes, a cluster waiting for `ACTIVATION_MIN_SERVER_NODES` needs
-all pods started together, drains must evict one node at a time, every added node triggers rebalancing, and memory
+Chosen option: "StatefulSet, parallel pods, separate storage and WAL volumes, PDB maxUnavailable 1, autoscaling up
+only", because persistent nodes need stable identities and volumes, a cluster waiting for `ACTIVATION_MIN_SERVER_NODES`
+needs all pods started together, drains must evict one node at a time, every added node triggers rebalancing, and memory
 utilization says nothing for a pre-touched heap.
 
 ### Consequences
@@ -61,12 +61,11 @@ render-time guards of the autoscaler template.
 
 ## More Information
 
-Changed within this decision (Tier 3), in chart 2.19.4 on 2026-12-29, authorized by the maintainer before acceptance,
-which remains the maintainer's (the decision-record gate binds from `main` onward): the notes of an installation
-(`templates/NOTES.txt`) warned about other risky values, but not about a persistent release whose
-`env.ACTIVATION_MIN_SERVER_NODES` is below `replicaCount`. After a full stop, such a cluster is activated by the first
-pods that are back, and data of the others may be unreadable until they return. The notes now warn. A default derived
-from `replicaCount` would also change running releases, and hold back a cluster that lost a pod for good.
+Changed within this decision (Tier 3), in chart 2.19.4 on 2026-12-29, authorized by the maintainer before acceptance:
+the notes of an installation (`templates/NOTES.txt`) warn about a persistent release whose
+`env.ACTIVATION_MIN_SERVER_NODES` is below `replicaCount`. After a full stop, the first pods that are back activate such
+a cluster, and data of the others may be unreadable until they return. A default derived from `replicaCount` would also
+change running releases, and hold back a cluster that lost a pod for good.
 
 ## Sources
 

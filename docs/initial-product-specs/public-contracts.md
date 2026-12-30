@@ -2,9 +2,8 @@
 
 - **Commit:** `main` at the 2.19.0 squash-merge (the code of 836cff5247710384abf2fb1c1d6dd7d0b7631878), the commit of
   [existing-system-map.md](existing-system-map.md)
-- **Date:** 2026-12-01
+- **Date:** 2026-12-01, last refreshed 2026-12-30
 - **Persona:** systems-architect (`.agents/agents/systems-architect.md`)
-
 
 Everything here is observable by users of the image, the chart or the package, and so can break them when it changes.
 This inventory records what exists, with evidence; it authorizes no work and does not say which items are promised to
@@ -19,84 +18,11 @@ unless stated. Anything inferred starts with "Inferred:".
 Sources and precedence: `appsettings.json` (`{}` as shipped) < `serilog.config.json` < environment < command line
 (`Program.cs:43-49`). A list setting (`CLUSTER_ENDPOINTS`, `SQL_SCHEMAS`) is comma-separated, indexed (`KEY__0`,
 `KEY__1`, ...) or both, and comes from the single source of the highest priority (`IgniteServerSettings.cs:144-206`).
-Invalid values fail the start with every error listed and exit code `1` (`IgniteServerSettings.cs:209-221`). Each key is
-documented in `docs/configuration.md:69-207`, which `DocumentationTests` enforces; with `OTEL_EXPORTER_OTLP_ENDPOINT`
-(below), the documentation lists 71 settings.
-
-"Unset" means the setting applies only when set; the default configuration (or `-ConfigFile`) decides otherwise.
-
-| Key | Default | CLI option | Declared at |
-|-----|---------|------------|-------------|
-| `CONFIG_FILE` | unset | `-ConfigFile` | `IgniteServerSettings.cs:58` |
-| `SPI_PORT` | unset (Ignite: 47500, the first free one) | `-SpiPort` | `IgniteServerSettings.cs:61` |
-| `CLUSTER_ENDPOINTS` | empty list | `-Cluster` (repeatable, comma-separated) | `IgniteServerSettings.cs:64` |
-| `USE_TCP_DISCOVERY_STATIC_IP_FINDER` | `true` | | `IgniteServerSettings.cs:67` |
-| `DEFAULT_CONSISTENT_ID` | unset (Ignite derives one) | `-ConsistentId` | `IgniteServerSettings.cs:70` |
-| `SPRING_EXTRA_BEANS_FILE` | unset | | `IgniteServerSettings.cs:77` |
-| `SPRING_EXTRA_PROPERTIES_FILE` | unset | | `IgniteServerSettings.cs:87` |
-| `SQL_SCHEMAS` | empty list | | `IgniteServerSettings.cs:94` |
-| `SQL_QUERY_HISTORY_SIZE` | `0` (empty: Ignite's 1000) | | `IgniteServerSettings.cs:102` |
-| `PEER_CLASS_LOADING_ENABLED` | `false` | | `IgniteServerSettings.cs:106` |
-| `PEER_ASSEMBLY_LOADING` | `false` | | `IgniteServerSettings.cs:109` |
-| `ENABLE_AUTHENTICATION` | `true` (forces persistence) | | `IgniteServerSettings.cs:112` |
-| `IGNITE_USER_PASSWORD` | unset (the user keeps `ignite`); an emoji is refused | | `IgniteServerSettings.cs:115` |
-| `IGNITE_USER_PREVIOUS_PASSWORD` | unset | | `IgniteServerSettings.cs:118` |
-| `K8S_NAMESPACE` | unset | | `IgniteServerSettings.cs:121` |
-| `K8S_SERVICE_NAME` | unset | | `IgniteServerSettings.cs:124` |
-| `ACTIVATION_MIN_SERVER_NODES` | `1` | | `IgniteServerSettings.cs:127` |
-| `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS` | unset: 300 with persistence, 30 without | | `IgniteServerSettings.cs:131` |
-| `AUTO_RESET_LOST_PARTITIONS` | `true` | | `IgniteServerSettings.cs:134` |
-| `DEFAULT_ON_HEAP_MEMORY` | `1024` (MB; initial = max heap) | `-OnHeap` | `IgniteServerSettings.Jvm.cs:10` |
-| `DEFAULT_OFF_HEAP_MEMORY` | `2048` (MB; default region) | `-OffHeap` | `IgniteServerSettings.Jvm.cs:13` |
-| `JVM_MAX_METASPACE_MB` | unset (256) | | `IgniteServerSettings.Jvm.cs:16` |
-| `JVM_RESERVED_CODE_CACHE_MB` | unset (240) | | `IgniteServerSettings.Jvm.cs:19` |
-| `JVM_MAX_DIRECT_MEMORY_MB` | unset | | `IgniteServerSettings.Jvm.cs:22` |
-| `JVM_G1_HEAP_REGION_MB` | unset (power of 2, 1–32) | | `IgniteServerSettings.Jvm.cs:25` |
-| `EXTRA_JVM_OPTS` | unset (shell-style quoting) | | `IgniteServerSettings.Jvm.cs:32` |
-| `EXTRA_CLASSPATH` | unset (`:`-separated; a directory adds its jars) | | `IgniteServerSettings.Jvm.cs:36` |
-| `FAILURE_DETECTION_TIMEOUT_MS` | unset (30000) | | `IgniteServerSettings.Jvm.cs:39` |
-| `CLIENT_FAILURE_DETECTION_TIMEOUT_MS` | unset (60000; not below the metrics update frequency) | | `IgniteServerSettings.Jvm.cs:42` |
-| `NETWORK_TIMEOUT_MS` | unset (10000) | | `IgniteServerSettings.Jvm.cs:45` |
-| `PUBLIC_THREAD_POOL_SIZE` | unset | | `IgniteServerSettings.Jvm.cs:48` |
-| `SYSTEM_THREAD_POOL_SIZE` | unset | | `IgniteServerSettings.Jvm.cs:51` |
-| `QUERY_THREAD_POOL_SIZE` | unset | | `IgniteServerSettings.Jvm.cs:54` |
-| `SERVICE_THREAD_POOL_SIZE` | unset | | `IgniteServerSettings.Jvm.cs:57` |
-| `STRIPED_THREAD_POOL_SIZE` | unset | | `IgniteServerSettings.Jvm.cs:60` |
-| `DATA_STREAMER_THREAD_POOL_SIZE` | unset | | `IgniteServerSettings.Jvm.cs:63` |
-| `REST_ENABLED` | `false` | | `IgniteServerSettings.Management.cs:9` |
-| `READY_WHEN_REBALANCED` | `true` | | `IgniteServerSettings.Management.cs:12` |
-| `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` | `600` | | `IgniteServerSettings.Management.cs:15` |
-| `METRICS_EXPIRE_TIME_IN_HOURS` | `24` | | `IgniteServerSettings.Management.cs:18` |
-| `METRICS_LOG_FREQUENCY_IN_MINUTES` | `5` | | `IgniteServerSettings.Management.cs:21` |
-| `METRICS_UPDATE_FREQUENCY_IN_SECONDS` | `60` | | `IgniteServerSettings.Management.cs:24` |
-| `METRICS_PER_CACHE` | `true` | | `IgniteServerSettings.Management.cs:28` |
-| `ENABLE_OFF_HEAP_METRICS` | `true` | | `IgniteServerSettings.Management.cs:31` |
-| `MANAGEMENT_ENABLED` | `true` | | `IgniteServerSettings.Management.cs:34` |
-| `MANAGEMENT_PORT` | `9464` | | `IgniteServerSettings.Management.cs:37` |
-| `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` | `20` (below the shutdown timeout) | | `IgniteServerSettings.Management.cs:40` |
-| `SHUTDOWN_TIMEOUT_IN_SECONDS` | `30` | | `IgniteServerSettings.Management.cs:43` |
-| `USE_SSL` | `false` | | `IgniteServerSettings.Ssl.cs:9` |
-| `SSL_PROTOCOL` | `TLS` | | `IgniteServerSettings.Ssl.cs:12` |
-| `SSL_KEY_STORE_TYPE` | `JKS` | | `IgniteServerSettings.Ssl.cs:15` |
-| `SSL_TRUST_STORE_TYPE` | `JKS` | | `IgniteServerSettings.Ssl.cs:18` |
-| `SSL_KEY_ALGORITHM` | `SunX509` | | `IgniteServerSettings.Ssl.cs:21` |
-| `SSL_CLIENT_AUTH` | `true` | | `IgniteServerSettings.Ssl.cs:25` |
-| `SSL_KEY_STORE_FILE_PATH` | unset (required with SSL; must exist) | | `IgniteServerSettings.Ssl.cs:28` |
-| `SSL_KEY_STORE_PASSWORD` | unset (empty) | | `IgniteServerSettings.Ssl.cs:31` |
-| `SSL_TRUST_STORE_FILE_PATH` | unset (required with SSL; must exist) | | `IgniteServerSettings.Ssl.cs:34` |
-| `SSL_TRUST_STORE_PASSWORD` | unset (empty) | | `IgniteServerSettings.Ssl.cs:37` |
-| `USE_CLIENT_SSL` | `false` | | `IgniteServerSettings.Ssl.cs:40` |
-| `SSL_CLIENT_CERTIFICATE_PATH` | unset (required with client SSL and client auth; must exist when set) | | `IgniteServerSettings.Ssl.cs:43` |
-| `SSL_CLIENT_CERTIFICATE_PASSWORD` | unset | | `IgniteServerSettings.Ssl.cs:46` |
-| `RESTART_ON_SSL_FILE_CHANGE` | `true` | | `IgniteServerSettings.Ssl.cs:49` |
-| `SSL_RESTART_MAX_JITTER_IN_SECONDS` | `60` | | `IgniteServerSettings.Ssl.cs:52` |
-| `PERSISTENCE_ENABLED` | `false` (but on with authentication) | `-PersistenceEnabled` (or with `false`) | `IgniteServerSettings.Storage.cs:10` |
-| `STORAGE_PATH` | unset (under `/app/work`) | | `IgniteServerSettings.Storage.cs:14` |
-| `WAL_PATH` | unset (under `/app/work`) | | `IgniteServerSettings.Storage.cs:18` |
-| `WAL_ARCHIVE_PATH` | unset (under `/app/work`) | | `IgniteServerSettings.Storage.cs:21` |
-| `PAGE_EVICTION_MODE` | unset (`Random2Lru`; in memory only) | | `IgniteServerSettings.Storage.cs:28` |
-| `WAL_COMPACTION_ENABLED` | unset (Ignite's default) | | `IgniteServerSettings.Storage.cs:31` |
-| `WAL_MODE` | unset (Ignite: `LogOnly`) | | `IgniteServerSettings.Storage.cs:35` |
+Invalid values fail the start with every error listed and exit code `1` (`IgniteServerSettings.cs:209-221`). The
+contract itself is the Settings section of `docs/configuration.md:69-208`: 71 settings, each with its default, command
+line option and effect. 70 are declared in `IgniteServerSettings*.cs`, one property each, and `DocumentationTests`
+fails on one that is not documented; the other is `OTEL_EXPORTER_OTLP_ENDPOINT` (below). The default of a setting that
+applies only when set comes from `IgniteConfigurationFactory.cs`, a `-ConfigFile` or Ignite.
 
 Enum values accept both naming styles (`LogOnly` or `LOG_ONLY`, `IgniteServerSettings.cs:345-354`).
 
@@ -106,8 +32,8 @@ Other keys the server reads:
 |-----|--------|----------|
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | With management on, also push the metrics over OTLP | `Program.cs:139-149` |
 | `OTEL_SERVICE_NAME` | Service name of the OTLP resource (default, also when empty, `aspnetcore-ignite-server`) | `Program.cs:144-146` |
-| other `OTEL_*` | Read by the OpenTelemetry exporter (e.g., `OTEL_EXPORTER_OTLP_PROTOCOL`) | `docs/configuration.md:177-180` |
-| `Serilog__*` | Serilog settings (sinks, levels); the image sets the console formatter | `Dockerfile:41-42`, `docs/configuration.md:256-261` |
+| other `OTEL_*` | Read by the OpenTelemetry exporter (e.g., `OTEL_EXPORTER_OTLP_PROTOCOL`) | `docs/configuration.md:182-185` |
+| `Serilog__*` | Serilog settings (sinks, levels); the image sets the console formatter | `Dockerfile:41-42`, `docs/configuration.md:257-262` |
 
 ## 2. Command line
 
@@ -119,15 +45,10 @@ of the environment), and `-?`/`-h`/`--help`/`-Help`; names are case-sensitive (`
 
 ## 3. Exit codes
 
-| Code | Meaning | Evidence |
-|------|---------|----------|
-| `0` | Stopped gracefully (SIGTERM/CTRL+C) | `docs/configuration.md:59-65` |
-| `1` | Invalid arguments or settings, failed start (a password that cannot be applied included), node stopped on its own, SSL restart timed out | `ServerExit.cs:11-15`, `SslFileRestarter.cs:212-221` |
-| `2` | Stopped, but the node did not stop gracefully within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, or its stop failed | `ServerExit.cs:17-21` |
-| `3` | The JVM ran out of memory (`ExitOnOutOfMemoryError`), usually of heap | `IgniteConfigurationFactory.cs:149`, `docs/configuration.md:59-67` |
-| `130` | Ignite's failure handler halted the JVM, and so the process, after a critical failure (e.g., a full data region or disk) | `docs/configuration.md:59-67` |
-
-The first cause wins (`ServerExit.cs:5-8`); `3` and `130` bypass the server, which cannot set its code then.
+`0`, `1`, `2`, `3` and `130`, as in `docs/configuration.md:59-67`. The server sets `0` to `2`, and the first cause wins
+(`ServerExit.cs:5-21`); a restart for renewed SSL files that times out also exits with `1`
+(`SslFileRestarter.cs:212-221`). The JVM ends the process with `3` (`IgniteConfigurationFactory.cs:149`) and Ignite's
+failure handler with `130`: the server cannot set its code then.
 
 ## 4. Network ports
 
@@ -148,7 +69,7 @@ The first cause wins (`ServerExit.cs:5-8`); `3` and `130` bypass the server, whi
 | `/health/readiness` | the node runs, the cluster was activated, and (with `READY_WHEN_REBALANCED`) it has caught up; check `ignite-node` | `Program.cs:152`, `:172-178` |
 | `/metrics` | Prometheus exposition | `Program.cs:179` |
 
-Unhealthy answers are 503 (`docs/configuration.md:215-217`). The two health checks are also exported to Prometheus
+Unhealthy answers are 503 (`docs/configuration.md:216-218`). The two health checks are also exported to Prometheus
 (`Program.cs:154`). Inferred: their series name comes from prometheus-net.AspNetCore.HealthChecks (not checked).
 
 ## 6. Metrics
@@ -169,13 +90,11 @@ Meter `Ignite`; prometheus-net prefixes the names with `ignite_` (`Management/Ig
 
 The exposed name of `node_reported_lost_partitions` has no `_total` suffix
 (`ClusterActivationTests.LostPartitions_AreReset_AndTheCacheIsUsableAgain`); inferred: nor have those of the other two
-counters. The .NET runtime metrics of prometheus-net are exposed too (`docs/configuration.md:218-222`). OTLP pushes the
-same meter.
-`/metrics` repeats the last value of a series that is no longer measured (e.g., of a destroyed cache, or of an inactive
-cluster) for 5 minutes (`docs/configuration.md:223-224`).
-The alert rules in `docs/kubernetes.md:94-137` depend on `ignite_cluster_lost_partitions`,
-`ignite_node_reported_lost_partitions`, `ignite_cluster_baseline_nodes`, `ignite_cluster_server_nodes`,
-`ignite_cluster_active`, `ignite_node_ready` and `ignite_data_region_eviction_rate`.
+counters. The .NET runtime metrics of prometheus-net are exposed too (`docs/configuration.md:219-223`). OTLP pushes the
+same meter. `/metrics` repeats the last value of a series that is no longer measured (e.g., of a destroyed cache, or of
+an inactive cluster) for 5 minutes (`docs/configuration.md:224-225`). The alert rules in `docs/kubernetes.md:94-137`
+depend on `ignite_cluster_lost_partitions`, `ignite_node_reported_lost_partitions`, `ignite_cluster_baseline_nodes`,
+`ignite_cluster_server_nodes`, `ignite_cluster_active`, `ignite_node_ready` and `ignite_data_region_eviction_rate`.
 
 ## 7. Logs
 
@@ -198,7 +117,7 @@ The alert rules in `docs/kubernetes.md:94-137` depend on `ignite_cluster_lost_pa
 | Platforms | linux/amd64, linux/arm64; SBOM and provenance attached | `.github/workflows/release.yml:144-207` |
 | Entry point | `dotnet AspNetCore.IgniteServer.dll` in `/app` | `Dockerfile:44`, `:59` |
 | User | 1001 (group 0 may write `/app/work`) | `Dockerfile:47-52` |
-| Data | `/app/work` (persistence, WAL; `snapshots/` for snapshots) | `Dockerfile:47-49`, `docs/configuration.md:252-254` |
+| Data | `/app/work` (persistence, WAL; `snapshots/` for snapshots) | `Dockerfile:47-49`, `docs/configuration.md:253-255` |
 | Java | `/usr/lib/jvm/java-17` (`JAVA_HOME`); Ignite jars in `/app/libs` | `Dockerfile:33-34`, `docs/upgrading.md:63-65` |
 | Locale | `LANG=C.UTF-8`, so that Java can name files after caches with names outside ASCII | `Dockerfile:35-37` |
 | Shipped `-ConfigFile`s | `config/default-config.xml`, `config/persistent-config.xml` | `ManagementAndLifecycleTests.cs:68-71` (integration tests) |
@@ -221,7 +140,7 @@ The alert rules in `docs/kubernetes.md:94-137` depend on `ignite_cluster_lost_pa
 
 Ignite's `CommandHandler` in its own JVM (heap up to 256 MB), connecting to the node of its container with the node's
 user and password and, with `USE_CLIENT_SSL`, its stores, unless `--user` or `--keystore` are given; without
-`IGNITE_USER_PASSWORD`, it uses the default password (`control.sh:1-63`, `docs/configuration.md:230-254`).
+`IGNITE_USER_PASSWORD`, it uses the default password (`control.sh:1-63`, `docs/configuration.md:231-255`).
 
 ## 11. Client library (`AspNetCore.Ignite`)
 
@@ -268,24 +187,13 @@ Behavior users rely on (`docs/client.md:22-77`):
 
 ## 12. Helm chart (other repository)
 
-The `aspnetcore-ignite-server` chart, in the maintainer's helm-charts repository, read from a local clone (its 2.19.0
-branch, to be merged into `main`; commit 68bb7d6, chart 2.19.4). Its contracts are its values and its resources:
+The `aspnetcore-ignite-server` chart, read from a local clone (its 2.19.0 branch, commit 68bb7d6, chart 2.19.4). Its
+contracts are its values (`values.yaml`) and:
 
-- Top-level values: `global`, `image`, `igniteVersion`, `serviceAccount`, `rbac`, `podManagementPolicy`,
-  `updateStrategy`, `terminationGracePeriodSeconds`, security contexts, `resources`, the three probes, `container`,
-  `service`, `persistence`, scheduling keys, `networkPolicy`, `podDisruptionBudget`, `autoscaling`, `ingress`,
-  `replicaCount`, `memory`, `extraBeans`, `authentication`, peer loading, `timeouts`, `threadPools`, the Spring sections
-  (`userAttributes`, `binaryConfiguration`, `cacheConfiguration`, `executorConfiguration`, `transactionConfiguration`,
-  four SPIs), `dataStorage`, `sqlSchemas`, `sqlQueryHistorySize`, `ssl`, `rest`, `metrics`, `env` (values.yaml).
-- Server settings it derives from values, which `env` may not override, and the ones it always sets
-  (`DEFAULT_CONSISTENT_ID` = pod name, Kubernetes discovery, passwords from Secrets) (templates/_helpers.tpl:165-256,
-  templates/stateful-set.yaml:107-139).
+- The server settings that it sets or derives, which `env` may not override (templates/_helpers.tpl:165-256,
+  templates/stateful-set.yaml:107-139). It always passes `sqlQueryHistorySize`: empty means Ignite's default.
 - Resource names: StatefulSet `<fullname>-cluster`, Services `<fullname>` and `<fullname>-svc-headless`, Secrets
-  `<fullname>-auth` and `<fullname>-ssl`, ConfigMap `<fullname>`, NetworkPolicy `<fullname>` (by default).
-- The NetworkPolicy, on by default: ingress only; the discovery and communication ports admit the release's pods only,
-  the thin client and management ports (and REST) everyone unless `networkPolicy.ingress` replaces that opening;
-  egress only with `networkPolicy.restrictEgress` (`templates/network-policy.yaml`, values.yaml).
-- `sqlQueryHistorySize` is always passed: empty as `SQL_QUERY_HISTORY_SIZE=""`, which the server reads as Ignite's
-  default.
-- Render guards: grace period above the shutdown timeout, client certificate with client auth, no rolling upgrade
-  across Ignite minor versions, no `--reuse-values` from an older chart.
+  `<fullname>-auth` and `<fullname>-ssl`, ConfigMap and NetworkPolicy `<fullname>`.
+- The NetworkPolicy, on by default: the cluster ports admit the release's pods only, the others everyone unless
+  `networkPolicy.ingress` replaces that opening; egress only with `networkPolicy.restrictEgress`.
+- What it refuses to render: see [existing-system-map.md](existing-system-map.md) (Build, test, and deploy).

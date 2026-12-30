@@ -65,23 +65,21 @@ two-node cluster with Kubernetes discovery in kind (job `chart` of `.github/work
 
 ## More Information
 
-Fixed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance, which remains the
-maintainer's (the decision-record gate binds from `main` onward):
+Fixed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance:
 
-* With `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`, a `-ConfigFile` without a discovery is refused before the JVM starts;
-  the node failed in Java or fell back to multicast (2026-12-23).
-* A warning names the settings that use the `ipFinder` of a `-ConfigFile` when the node's own address replaces it
-  (`IgniteConfigurationFactory.ApplyDiscovery`): two nodes with such a file ran as two clusters, whose data diverged.
-  Keeping the file's finder instead would change the documented precedence (Tier 1) (2026-12-24).
-* The node's own endpoint is the address and port it binds, also when a `-ConfigFile` sets them; the node looked for
-  itself elsewhere, and never started (2026-12-24).
+* With `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`, a `-ConfigFile` without a discovery is refused before the JVM starts
+  (2026-12-23).
+* A warning names the settings that use the `ipFinder` of a `-ConfigFile` when the node's own address replaces it: two
+  nodes with such a file ran as two clusters, whose data diverged. Keeping the file's finder instead would change the
+  documented precedence (Tier 1) (2026-12-24).
+* The node's own endpoint is the address and port it binds, also when a `-ConfigFile` sets them (2026-12-24).
 
 Networks with only IPv6: two nodes with `CLUSTER_ENDPOINTS` formed a cluster only with
-`EXTRA_JVM_OPTS=-Djava.net.preferIPv4Stack=false`; the thin client, communication and management ports then answered
-over IPv6 (Ignite 2.18.0, 2026-12-24). Kubernetes discovery on such a network is unverified.
+`EXTRA_JVM_OPTS=-Djava.net.preferIPv4Stack=false`; their ports then answered over IPv6 (Ignite 2.18.0, 2026-12-24).
+Kubernetes discovery on such a network is unverified.
 
-Open: the Kubernetes IP finder reads the Endpoints API, which Kubernetes deprecates; to revisit with Ignite upgrades
-(Endpoints API in `docs/kubernetes.md`; existing-system map, Risk 8).
+Open: the Kubernetes IP finder reads the deprecated Endpoints API; to revisit with Ignite upgrades (existing-system map,
+Risk 8).
 
 ## Sources
 
