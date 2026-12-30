@@ -16,7 +16,8 @@ release="${RELEASE:-ignite}"
 namespace="${NAMESPACE:-default}"
 context=(${KUBE_CONTEXT:+--context "$KUBE_CONTEXT"})
 helm_context=(${KUBE_CONTEXT:+--kube-context "$KUBE_CONTEXT"})
-selector=app.kubernetes.io/name=aspnetcore-ignite-server
+# this release only: the cleanup must not touch another one in the namespace
+selector="app.kubernetes.io/name=aspnetcore-ignite-server,app.kubernetes.io/instance=$release"
 
 diagnostics() {
   kubectl "${context[@]}" -n "$namespace" get pods,pvc,svc -o wide || true

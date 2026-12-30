@@ -126,15 +126,16 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
 
 * The values follow the ignite chart: `persistence.storageVolume` (`/app/work`) and `persistence.walVolume` (`/wal`),
   `memory.*`, `authentication.*`, `timeouts.*`, `threadPools.*`, `dataStorage.*` and `ssl.*` (Secrets
-  `<fullname>-auth` and `<fullname>-ssl`); `secrets.*` and most `env` keys are gone.
+  `<fullname>-auth` and `<fullname>-ssl`); `secrets.*` and most `env` keys are gone. With
+  `authentication.manageSecret=false`, the pods wait until a Secret `<fullname>-auth` with the password exists.
 * The probes use `/health/startup`, `/health/liveness` and `/health/readiness` on the management port (9464).
 * `container.ports`/`service.ports`: `thinClients` (10800) replaces `sql`, `management` is new, `rest` and `restTcp`
   (11211, was `jdbc`) exist only with `rest.enabled`, and `jmx` and 10900 are gone.
 * The client Service has the thin client and management ports (and REST); the discovery and communication ports are on
   the headless Service only.
-* The root file system is read-only, a PodDisruptionBudget is created for more than one replica, the termination grace
-  period is 300 seconds, a node is ready only once it holds its data after starting, and the pods spread across
-  Kubernetes nodes (`topologySpreadConstraints`).
+* The root file system is read-only, a PodDisruptionBudget is created for more than one replica or with the
+  autoscaler, the termination grace period is 300 seconds, a node is ready only once it holds its data after starting,
+  and the pods spread across Kubernetes nodes (`topologySpreadConstraints`).
 * The nodes keep no SQL query history (`sqlQueryHistorySize: 0`; empty for Ignite's default).
 * A NetworkPolicy is created by default (`networkPolicy.create`): the discovery and communication ports admit the
   release's pods only; the thin client and management ports (and REST) admit everyone unless `networkPolicy.ingress`
@@ -143,7 +144,7 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
   egress rules sets `restrictEgress: true`.
 * The default `networkPolicy.egress` allows the Kubernetes API server on port 16443 too (MicroK8s).
 * The autoscaler (`autoscaling.create`) only scales up, on CPU only (`autoscaling.targetMemoryUtilizationPercentage` is
-  refused), with `autoscaling.minReplicas` not below `replicaCount`.
+  refused), with `autoscaling.minReplicas` not below `replicaCount`. `helm upgrade` keeps the pods that it added.
 
 ## Moving to Apache Ignite 2.19.0
 

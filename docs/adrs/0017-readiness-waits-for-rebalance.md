@@ -24,8 +24,7 @@ still the catch-up), or `REBALANCE_READINESS_MAX_WAIT_IN_SECONDS` (600) after it
 make it unready (`RebalanceTracker.CatchUpSettleTime`, `RebalanceTracker.ObserveCatchingUp`,
 `IgniteServerRunner.CheckReady`).
 
-This record documents a decision the code already embodies (existing-system map, D17); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D17); accepting it makes it binding.
 
 ## Considered Options
 

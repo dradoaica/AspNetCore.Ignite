@@ -28,8 +28,7 @@ configure the discovery itself, but its `ipFinder` is used only with `USE_TCP_DI
 and a multicast IP finder is accepted. Otherwise the endpoints of the settings replace it: `CLUSTER_ENDPOINTS`, or, with
 a warning, the node's own address (Usage in `docs/configuration.md`).
 
-This record documents a decision the code already embodies (existing-system map, D8); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D8); accepting it makes it binding.
 
 ## Considered Options
 

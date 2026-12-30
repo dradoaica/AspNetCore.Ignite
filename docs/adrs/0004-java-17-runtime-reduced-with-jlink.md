@@ -22,8 +22,7 @@ Temurin 17 JDK, with only the modules Ignite needs, and copies it into the ASP.N
 of `Dockerfile`). Ignite needs 24 `--add-opens` options on Java 17
 (`src/AspNetCore.IgniteServer/config/jvm-add-opens.args`).
 
-This record documents a decision the code already embodies (existing-system map, D4); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D4); accepting it makes it binding.
 
 ## Considered Options
 

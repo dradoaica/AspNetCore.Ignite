@@ -22,8 +22,7 @@ with rendered messages in the image (`Dockerfile`, `src/AspNetCore.IgniteServer/
 messages are written verbatim, Info and above (`SerilogIgniteLogger`); a file sink is opt-in
 (Logging in `docs/configuration.md`).
 
-This record documents a decision the code already embodies (existing-system map, D18); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D18); accepting it makes it binding.
 
 ## Considered Options
 

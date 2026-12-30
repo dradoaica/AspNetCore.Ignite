@@ -108,8 +108,8 @@ metrics, `control.sh` and the library's public API. Inside the server:
 - **Users:** the built-in `ignite` user only, changed with `ALTER USER` through a temporary cache of the node
   (`IgniteUserPasswordManager.cs:22-40`, `:104-116`, `:279-290`).
 - **Kubernetes volumes** (chart): PVC `storage` 8Gi at `/app/work` and PVC `wal` 8Gi at `/wal`, kept by default
-  (`values.yaml:202-247`, `templates/stateful-set.yaml:201-214`, `:255-301`); an `emptyDir` without persistence
-  (`:227-230`), which the chart warns about with authentication (`templates/NOTES.txt:21-24`).
+  (`values.yaml:204-249`, `templates/stateful-set.yaml:208-221`, `:262-308`); an `emptyDir` without persistence
+  (`:234-237`), which the chart warns about with authentication (`templates/NOTES.txt:21-24`).
 - **Upgrade of stored data:** the on-demand `chart-upgrade` job reads data written by the 2.18.0 image
   (`.github/workflows/tests.yml:294-406`).
 
@@ -148,10 +148,10 @@ metrics, `control.sh` and the library's public API. Inside the server:
 - **Ignite Upgrade workflow:** regenerates `JavaLibs.props` on Dependabot's pull requests
   (`.github/workflows/ignite-upgrade.yml:1-40`).
 - **Chart:** a StatefulSet with parallel pods, rolling updates and 300 s of grace (`values.yaml:69-84`,
-  `templates/stateful-set.yaml:33-60`). It sets the consistent id, the Kubernetes discovery and the passwords
-  (`:107-129`), derives most settings from values (`templates/_helpers.tpl:162-256`) and refuses an `env` key that it
-  derives (`templates/stateful-set.yaml:135-139`). Its defaults differ from the image's: 240 s and 270 s for the
-  graceful stop and the shutdown, 2 CPU and 5Gi (`values.yaml:126-132`, `:534-553`). Rendering fails on settings that
+  `templates/stateful-set.yaml:38-65`). It sets the consistent id, the Kubernetes discovery and the passwords
+  (`:114-136`), derives most settings from values (`templates/_helpers.tpl:162-256`) and refuses an `env` key that it
+  derives (`templates/stateful-set.yaml:142-146`). Its defaults differ from the image's: 240 s and 270 s for the
+  graceful stop and the shutdown, 2 CPU and 5Gi (`values.yaml:126-132`, `:554-557`). Rendering fails on settings that
   contradict each other, a rolling upgrade across Ignite minors, and `--reuse-values` from an older chart
   (`templates/stateful-set.yaml:1-32`, `templates/_helpers.tpl:42-49`).
 
@@ -186,7 +186,7 @@ TM-0001 (`docs/threat-models/`) analyzes the threats, and `SECURITY.md` says wha
   as they are. Inferred: they are trusted input that can run code in the node.
 - **Network exposure:** port 9464 serves plain HTTP without credentials on all interfaces (`Program.cs:130`); REST is
   off (`IgniteServerSettings.cs:331-333`). The chart's NetworkPolicy, on by default, admits the cluster ports from the
-  release's pods only (`values.yaml:266-305`, `templates/network-policy.yaml`); its Role reads `endpoints`
+  release's pods only (`values.yaml:268-307`, `templates/network-policy.yaml`); its Role reads `endpoints`
   (`templates/role.yaml:12-21`), and its pods are hardened (`values.yaml:86-110`).
 - **Secrets in the repository:** public sample stores and a client certificate in `src/AspNetCore.IgniteServer/config`,
   not in Release builds or the image (`AspNetCore.IgniteServer.csproj:42-51`, `SECURITY.md:69-71`); the Debug profile
@@ -205,10 +205,10 @@ The numbers are stable, as the ADRs cite them; a missing one is resolved and has
   image tag defaulting to `appVersion` (`values.yaml:46-47`); until it is published, the image is built from this
   repository.
 - **Risk 3: Moving to Ignite 2.19 is a full-cluster stop**: 2.19 nodes cannot join 2.18 ones
-  (`docs/upgrading.md:152-156`); the chart refuses a rolling upgrade across minors
+  (`docs/upgrading.md:153-157`); the chart refuses a rolling upgrade across minors
   (`templates/stateful-set.yaml:13-32`).
 - **Risk 4: Calcite becomes the default SQL engine in Ignite 2.19**, with SQL that it refuses or answers differently
-  (`docs/upgrading.md:157-172`); H2 can be kept as the default. The password change passed the integration tests on
+  (`docs/upgrading.md:158-173`); H2 can be kept as the default. The password change passed the integration tests on
   Calcite (2.19.0-rc2, 2026-12-28).
 - **Risk 5: Ignite.NET workaround**: `GetBaselineTopology` throws a Java NPE on a never-activated persistent node; the
   code catches it by message text (`ClusterActivator.cs:178-201`) and says to recheck on an Ignite upgrade.
@@ -239,7 +239,8 @@ The numbers are stable, as the ADRs cite them; a missing one is resolved and has
   (`Listeners/LostPartitionsListener.cs:26-31`, `:285-310`, `docs/configuration.md:109-113`).
 - **Risk 21: Cross-repository coupling**: chart branch and version pairing (`scripts/ci/resolve-chart-ref.sh:1-29`,
   `scripts/ci/check-paired-versions.sh:1-25`), Ignite version annotation (`docs/development.md:15-17`).
-- **Risk 22: Every `helm upgrade` resets replicas to `replicaCount`**, undoing HPA scale-ups (`values.yaml:318-319`).
+- **Risk 22: Tools that only render the chart reset the replicas to `replicaCount`**, undoing HPA scale-ups (e.g.,
+  Argo CD); `helm upgrade` keeps them (`templates/stateful-set.yaml:33-37`, `values.yaml:320-321`).
 - **Risk 24: Test gaps** (Inferred, from the test names and the workflows): Kubernetes discovery is exercised only by
   the chart job in kind; nothing covers IPv6 or OOM behavior (a cluster on a network with only IPv6 and the exit codes 3
   and 130 were observed by hand), or arm64 beyond a smoke test.
@@ -282,8 +283,8 @@ Information).
 | D21 (ADR-0021). Client cache defaults: partitioned, 1 backup, SQL query entity, one cache group per value type | `CacheFactory.cs:103-118`, `:154-194`, `Options/IgniteCacheOptions.cs:6-21` | Yes (data layout) |
 | D22 (ADR-0022). One version for package and image; distribution via GHCR (multi-arch) and NuGet (GitHub Packages, nuget.org) | `src/Directory.Build.props:5-7`, `.github/workflows/release.yml:86-260` | Medium |
 | D23 (ADR-0023). Helm chart in a separate repository, paired by branch and version, tested from this CI | `README.md:57-58`, `.github/workflows/tests.yml:233-292`, `scripts/ci/check-paired-versions.sh:1-25` | Medium |
-| D24 (ADR-0024). Kubernetes shape: StatefulSet, Parallel pods, separate storage and WAL PVCs, PDB maxUnavailable 1, 300 s grace | `values.yaml:69-84`, `:202-247`, `:307-313` | Medium |
-| D25 (ADR-0024). Chart autoscaling is scale-up only, on CPU (removing nodes can lose data) | `templates/horizontal-pod-autoscaler.yaml:1-40`, `values.yaml:315-336` | Low |
+| D24 (ADR-0024). Kubernetes shape: StatefulSet, Parallel pods, separate storage and WAL PVCs, PDB maxUnavailable 1, 300 s grace | `values.yaml:69-84`, `:204-249`, `:309-315` | Medium |
+| D25 (ADR-0024). Chart autoscaling is scale-up only, on CPU (removing nodes can lose data) | `templates/horizontal-pod-autoscaler.yaml:1-40`, `values.yaml:317-338` | Low |
 | D26 (ADR-0025). Supply-chain pinning: images by digest, actions by SHA, central package versions, warnings as errors | `Dockerfile:3-4`, `.github/dependabot.yml:53-54`, `Directory.Packages.props:2-4`, `Directory.Build.props:4-9` | Low |
 | D27 (ADR-0026). Non-root container (uid 1001, group 0) with a writable `/app/work`; chart adds a read-only root file system | `Dockerfile:47-52`, `values.yaml:86-110` | Low |
 

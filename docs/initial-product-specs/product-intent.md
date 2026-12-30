@@ -121,8 +121,8 @@ are documented today (Inferred – confirm which need a runbook):
 | Rotate certificates | `docs/configuration.md:309-338` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
 | Take, copy and restore snapshots | `docs/configuration.md:253-255` |
-| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:98-146` |
-| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:152-156` |
+| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:98-147` |
+| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:153-157` |
 | Size memory and volumes | `docs/configuration.md:373-392` (memory), `:364-370` (volumes), chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?

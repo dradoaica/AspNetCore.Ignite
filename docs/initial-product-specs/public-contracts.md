@@ -191,7 +191,7 @@ The `aspnetcore-ignite-server` chart, read from a local clone (its 2.19.0 branch
 contracts are its values (`values.yaml`) and:
 
 - The server settings that it sets or derives, which `env` may not override (templates/_helpers.tpl:165-256,
-  templates/stateful-set.yaml:107-139). It always passes `sqlQueryHistorySize`: empty means Ignite's default.
+  templates/stateful-set.yaml:114-146). It always passes `sqlQueryHistorySize`: empty means Ignite's default.
 - Resource names: StatefulSet `<fullname>-cluster`, Services `<fullname>` and `<fullname>-svc-headless`, Secrets
   `<fullname>-auth` and `<fullname>-ssl`, ConfigMap and NetworkPolicy `<fullname>`.
 - The NetworkPolicy, on by default: the cluster ports admit the release's pods only, the others everyone unless

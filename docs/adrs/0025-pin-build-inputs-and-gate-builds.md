@@ -24,8 +24,7 @@ cover less than 78% of the lines of `src/` (`scripts/ci/check-coverage.sh`), fai
 checker or of its tests (`scripts/govern_check.py`, `.agents/rules/02-governance-checks.md`), and releases attach SBOM
 and provenance.
 
-This record documents a decision the code already embodies (existing-system map, D26); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D26); accepting it makes it binding.
 
 ## Considered Options
 

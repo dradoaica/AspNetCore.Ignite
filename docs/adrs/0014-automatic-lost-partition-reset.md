@@ -24,8 +24,7 @@ dropping the departed nodes from the baseline, so their data is gone (`LostParti
 `DropDepartedBaselineNodes`). That node asks Ignite which partitions are lost, after its start, after each batch of
 reported losses and whenever a node joins or leaves, so a reset that Ignite refuses is tried again.
 
-This record documents a decision the code already embodies (existing-system map, D14); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D14); accepting it makes it binding.
 
 ## Considered Options
 

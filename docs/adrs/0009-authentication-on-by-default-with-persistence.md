@@ -22,8 +22,7 @@ on disk, so authentication needs a persistent data region. `ENABLE_AUTHENTICATIO
 turns persistence on whenever authentication or `PERSISTENCE_ENABLED` is set, never off
 (`IgniteServerSettings.EnableAuthentication`, `IgniteConfigurationFactory.ApplyStorage`).
 
-This record documents a decision the code already embodies (existing-system map, D9); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D9); accepting it makes it binding.
 
 ## Considered Options
 
@@ -54,6 +53,8 @@ anonymous clients by default is unsafe, and Ignite 2 cannot authenticate without
   that it has no effect (`IgniteConfigurationFactory.ApplyStorage`)
 * Bad, because the default `ignite` user keeps its well-known password until `IGNITE_USER_PASSWORD` sets another one
   (warned, `IgniteServerHostedService.LogSecurityWarnings`)
+* Good, because the chart does not fall back to the default password when somebody else provides the Secret
+  (`authentication.existingSecret.name`, or `authentication.manageSecret=false`): the pods wait until it exists
 * Neutral, because authentication can be turned off, which opens all data to whoever reaches the thin client port: the
   server warns about it, unless clients need a certificate (`USE_CLIENT_SSL` with `SSL_CLIENT_AUTH`)
 
@@ -82,6 +83,9 @@ Fixed within this decision, in 2.19.0, authorized by the maintainer before accep
   upgraded node halted at every start, and a table's rows were lost for good (2.19.0-rc1). The strongest argument
   against is that it keeps a warning and 4 bytes per row for the sake of old data; but the settings do not show the mode
   of existing data, so a second mode would need a choice at every upgrade, and a wrong one loses data.
+* In chart 2.19.4, `authentication.manageSecret=false` requires the Secret (Tier 3, 2026-12-30). Before, the pods
+  started without it, so a password in `authentication.igniteUserPassword` was ignored and the default one stayed; only the
+  server's log warned. Checked by rendering the chart.
 
 The disk space of the WAL, measured on Ignite 2.18.0 (2026-12-24): a node with 45 MB of data wrote 3 GB of WAL and
 archive (450 MB with 4 segments of 64 MB and an archive of 256 MB); on a volume of 1 GB, it halted after 146 MB of

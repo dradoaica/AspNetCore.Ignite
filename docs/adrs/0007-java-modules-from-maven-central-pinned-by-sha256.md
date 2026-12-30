@@ -22,8 +22,7 @@ utility. `src/AspNetCore.IgniteServer/JavaLibs.props` lists those modules and th
 hashes; an MSBuild target downloads, verifies and copies them to `libs/` (`src/AspNetCore.IgniteServer/JavaLibs.props`).
 `scripts/update-java-libs.py` derives the list from the modules' POMs after an Ignite upgrade.
 
-This record documents a decision the code already embodies (existing-system map, D7); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D7); accepting it makes it binding.
 
 ## Considered Options
 
@@ -51,8 +50,8 @@ diff.
 
 The build fails on a hash mismatch (`src/AspNetCore.IgniteServer/JavaLibs.props`); the Ignite Upgrade workflow
 regenerates the list on Dependabot's pull requests (`.github/workflows/ignite-upgrade.yml`);
-`scripts/tests/test_update_java_libs.py` checks which jars the script counts as shipped by the package (job `docs` of
-`.github/workflows/tests.yml`).
+`scripts/tests/test_update_java_libs.py` checks which jars the script counts as shipped by the package, on pull requests
+and pushes to `main` (`.github/workflows/govern-check.yml`).
 
 ## More Information
 

@@ -26,8 +26,7 @@ online, or while this node is still catching up after its start (`IgniteServerRu
 `SslFileRestarter.MaxRestartDelay`); the cluster's last server node does not wait. `RESTART_ON_SSL_FILE_CHANGE` turns it
 off.
 
-This record documents a decision the code already embodies (existing-system map, D11); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D11); accepting it makes it binding.
 
 ## Considered Options
 

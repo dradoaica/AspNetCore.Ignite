@@ -23,8 +23,7 @@ the server version, and a final patch release opens a pull request that moves th
 prerelease does not move the chart (job `chart` of `.github/workflows/tests.yml`, `scripts/ci/check-paired-versions.sh`,
 job `chart` of `.github/workflows/release.yml`, `scripts/ci/bump-chart.sh`).
 
-This record documents a decision the code already embodies (existing-system map, D23); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D23); accepting it makes it binding.
 
 ## Considered Options
 

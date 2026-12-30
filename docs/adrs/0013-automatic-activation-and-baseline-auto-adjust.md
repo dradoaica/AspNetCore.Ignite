@@ -23,8 +23,7 @@ restarted), then turns on baseline auto-adjust after `BASELINE_AUTO_ADJUST_TIMEO
 (any persistent data region), 30 s without (`ClusterActivator.ActivateAsync`, `ClusterActivator.WaitForServerNodes`,
 `IgniteServerSettings.GetBaselineAutoAdjustTimeout`).
 
-This record documents a decision the code already embodies (existing-system map, D13); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D13); accepting it makes it binding.
 
 ## Considered Options
 

@@ -22,8 +22,7 @@ that version runs the tests, pushes the multi-platform image to GHCR (with SBOM 
 to GitHub Packages and, with a key, nuget.org; floating image tags move only for the highest release of their line
 (`.github/workflows/release.yml`).
 
-This record documents a decision the code already embodies (existing-system map, D22); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D22); accepting it makes it binding.
 
 ## Considered Options
 

@@ -22,8 +22,7 @@ empty `includeProperties`, the Kubernetes IP finder, thin-client SSL and user-su
 the .NET configuration (`IgniteConfigurationFactory`) and renders a Spring XML template into a private file that
 Ignite merges with it (Configuration in `docs/architecture.md`, the `IgniteServerHostedService` constructor).
 
-This record documents a decision the code already embodies (existing-system map, D5); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D5); accepting it makes it binding.
 
 ## Considered Options
 

@@ -29,8 +29,7 @@ code 130, before the server can set its code (`docs/configuration.md`, Exit code
 its heap) ends the process with `3` in the same way (`-XX:+ExitOnOutOfMemoryError` in
 `IgniteConfigurationFactory.CreateDefault`).
 
-This record documents a decision the code already embodies (existing-system map, D12); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D12); accepting it makes it binding.
 
 ## Considered Options
 

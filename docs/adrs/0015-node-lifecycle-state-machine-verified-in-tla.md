@@ -25,8 +25,7 @@ once (`IgniteServerRunner`, `IgniteServerRunner.AllowedTransitions`, `NodeRun`).
 and `ClusterActivator` makes activation and deactivation take turns with one that is held while Ignite is called and is
 never taken under either. A TLA+ spec checks every interleaving in CI (`docs/tlaplus/README.md`).
 
-This record documents a decision the code already embodies (existing-system map, D15); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D15); accepting it makes it binding.
 
 ## Considered Options
 

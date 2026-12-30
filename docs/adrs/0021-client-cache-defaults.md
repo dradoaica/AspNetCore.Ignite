@@ -24,8 +24,7 @@ directory (`CacheFactory.GetOrCreateCache`, `CacheFactory.GetOrCreateCacheClient
 `IgniteCacheOptions`). Platform caches are opt-in and refused for thin clients. Names that do not work are refused for
 both (`CacheFactory.RefuseUnusableNames`).
 
-This record documents a decision the code already embodies (existing-system map, D21); accepting it
-makes it binding.
+This records an existing decision (existing-system map, D21); accepting it makes it binding.
 
 ## Considered Options
 
