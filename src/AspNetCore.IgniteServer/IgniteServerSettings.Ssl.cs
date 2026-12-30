@@ -80,6 +80,6 @@ internal sealed partial class IgniteServerSettings
             errors.Add($"{key} must be set when SSL is enabled.");
         }
 
-        RequireExistingFile(errors, key, path);
+        RequireReadableFile(errors, key, path);
     }
 }

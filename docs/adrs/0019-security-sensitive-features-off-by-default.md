@@ -58,6 +58,10 @@ with one default, as the chart already did, leaving the history one setting away
   clients' certificates (More Information)
 * Bad, because the default configuration logs warnings at every start (no TLS for nodes, nor for the passwords of thin
   clients), which operators may learn to ignore
+* Bad, because the client certificate that `scripts/ssl/ssl.sh` generates is readable by its owner only (`openssl`
+  writes it with mode `600`), so that on Linux the container's user, 1001, cannot read it from a mounted directory
+  until its owner is changed (Examples in `docs/configuration.md`). `keytool` leaves `server.jks`, which holds a
+  private key, readable by every user of the machine
 * Bad, because outside the chart, secure deployment depends on operators heeding warnings
 * Bad, because deployments that read `SYS.SQL_QUERIES_HISTORY` must now set `SQL_QUERY_HISTORY_SIZE`: a changed default
   of the configuration contract (ADR-0006), listed in `docs/upgrading.md` and the release's change record
@@ -88,6 +92,12 @@ fixes (Tier 3):
   TCP binary protocol (11211) are unencrypted (2026-12-30).
 * `scripts/ssl/ssl.sh` makes certificates that validating clients accept: the CA is marked as one, the server
   certificate has its host names, and a second run renews the stores with the CA (2026-12-24).
+
+Turning TLS on from the documentation alone failed on 2026-12-30, because the server could not read the generated client
+certificate. Since then (Tier 4, authorized by the maintainer before acceptance), `docs/configuration.md` has an example
+that starts the image with generated certificates and says, as the header of `scripts/ssl/ssl.sh` does, that user 1001
+must be able to read them. The example was run on Ignite 2.18.0, with a client that validates the server's certificate.
+Git ignores its `scripts/ssl/certs`, which holds private keys.
 
 The store passwords in `SYS.CONFIGURATION`: on Ignite 2.18.0 (2026-12-24), an ordinary user read them with a `SELECT`
 (`KeyStorePassword`, `TrustStorePassword`). No setting turns the view off, and the stores need their passwords, so there

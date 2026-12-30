@@ -408,5 +408,6 @@ scripts/ssl/*.pem
 scripts/ssl/*.crt
 scripts/ssl/*.csr
 scripts/ssl/*.jks
+scripts/ssl/certs/
 scripts/ssl/*.old
 scripts/ssl/*.attr

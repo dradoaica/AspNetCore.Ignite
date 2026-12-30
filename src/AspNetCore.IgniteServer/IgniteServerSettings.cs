@@ -219,7 +219,7 @@ internal sealed partial class IgniteServerSettings
     public IReadOnlyList<string> Validate()
     {
         List<string> errors = [.. bindingErrors,];
-        RequireExistingFile(errors, "CONFIG_FILE", ConfigFile);
+        RequireReadableFile(errors, "CONFIG_FILE", ConfigFile);
         ValidateCluster(errors);
         ValidatePassword(errors);
         ValidateJvm(errors);
@@ -294,8 +294,8 @@ internal sealed partial class IgniteServerSettings
 
     private void ValidateSpringConfig(List<string> errors)
     {
-        RequireExistingFile(errors, "SPRING_EXTRA_BEANS_FILE", SpringExtraBeansFile);
-        RequireExistingFile(errors, "SPRING_EXTRA_PROPERTIES_FILE", SpringExtraPropertiesFile);
+        RequireReadableFile(errors, "SPRING_EXTRA_BEANS_FILE", SpringExtraBeansFile);
+        RequireReadableFile(errors, "SPRING_EXTRA_PROPERTIES_FILE", SpringExtraPropertiesFile);
 
         // Spring evaluates "#{...}" (SpEL) in the values inserted into its configuration. The SSL values are inserted
         // only with USE_CLIENT_SSL, because USE_SSL alone configures the node from .NET.
@@ -376,11 +376,33 @@ internal sealed partial class IgniteServerSettings
         }
     }
 
-    private static void RequireExistingFile(List<string> errors, string key, string? path)
+    // Opened too: Ignite and .NET fail on a file without permission with errors that name neither it nor the setting.
+    private static void RequireReadableFile(List<string> errors, string key, string? path)
     {
-        if (!string.IsNullOrWhiteSpace(path) && !File.Exists(path))
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        if (!File.Exists(path))
         {
             errors.Add($"{key} ({path}) does not exist.");
+            return;
+        }
+
+        try
+        {
+            using var file = File.OpenRead(path);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            errors.Add(
+                $"{key} ({path}) cannot be read: the user that runs the server (1001 in the image) needs permission."
+            );
+        }
+        catch (IOException ex)
+        {
+            errors.Add($"{key} ({path}) cannot be read: {ex.Message}");
         }
     }
 }

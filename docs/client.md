@@ -136,6 +136,22 @@ first read:
   its value type, also those of another application, with `false` ("Backups mismatch for caches related to the same
   group" otherwise).
 
+## TLS errors
+
+The messages of a failed TLS connection do not say what is wrong (on Linux):
+
+| Message | Cause | Solution |
+|---|---|---|
+| The remote certificate was rejected by the provided RemoteCertificateValidationCallback | The host name (or IP address) in `Endpoints` is not in the server's certificate | Connect to a name in its `subjectAltName`, or renew it with that name |
+| | The machine does not trust the CA of the certificate | Add the CA to the machine's trusted ones |
+| | The CA publishes no revocation list, or it cannot be reached | `SslCheckCertificateRevocation=false` |
+| Software caused connection abort (also after the retries) | The server uses TLS, and the client does not | `UseSsl=true` |
+| | The server wants a client certificate (`SSL_CLIENT_AUTH`, its default) | `SslCertificatePath` and `SslCertificatePassword` |
+| Received an unexpected EOF or 0 bytes from the transport stream | The client uses TLS, and the server does not | `USE_CLIENT_SSL=true` on the server |
+
+`openssl s_client -connect <host>:10800 -CAfile ca.crt -verify_hostname <host> < /dev/null` names the first two causes
+("Verify return code"). `SslSkipServerCertificateValidation` hides them, and lets anyone pose as the server.
+
 ## Names and text
 
 Persistent servers name files after caches and their groups. With names of at most 227 bytes (in UTF-8), without `/` and

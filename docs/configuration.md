@@ -27,7 +27,15 @@ variable.
 ### Configuration file
 
 `-ConfigFile` names an Ignite.NET XML file, e.g., for caches, binary, SQL or transaction configuration. The `config`
-folder has two minimal ones: `default-config.xml` (in memory) and `persistent-config.xml`.
+folder has two minimal ones: `default-config.xml` (in memory) and `persistent-config.xml`. This one creates a cache:
+
+```xml
+<igniteConfiguration xmlns="http://ignite.apache.org/schema/dotnet/IgniteConfigurationSection">
+  <cacheConfiguration>
+    <cacheConfiguration name="orders" cacheMode="Partitioned" backups="1" />
+  </cacheConfiguration>
+</igniteConfiguration>
+```
 
 * The properties that the file sets override the defaults, and the others stay. A nested element (e.g.,
   `dataStorageConfiguration`) replaces the default one as a whole.
@@ -146,7 +154,7 @@ says otherwise. Invalid settings are all reported at startup (exit code `1`).
   [Authentication](#authentication)).
 - `IGNITE_USER_PREVIOUS_PASSWORD` (default _(empty)_): The current password, when rotating it to `IGNITE_USER_PASSWORD`.
 - `USE_SSL` (default `false`): Enables SSL between nodes; requires `SSL_KEY_STORE_FILE_PATH` and
-  `SSL_TRUST_STORE_FILE_PATH`. The server refuses to start while one of the SSL files does not exist.
+  `SSL_TRUST_STORE_FILE_PATH`. The server refuses to start while one of the SSL files does not exist or cannot be read.
 - `USE_CLIENT_SSL` (default `false`): Enables SSL (with client certificates) for thin clients; requires the key and
   trust stores and, with `SSL_CLIENT_AUTH`, `SSL_CLIENT_CERTIFICATE_PATH`.
 - `SSL_KEY_STORE_FILE_PATH` / `SSL_KEY_STORE_PASSWORD` (default _(empty)_): The node's key store (its certificate and
@@ -169,7 +177,7 @@ says otherwise. Invalid settings are all reported at startup (exit code `1`).
 The keystores in `config/` (`server.jks`, `trust.jks`, `thin-client-cert.pfx`, password `123456`) are **samples for
 local development and tests only**, in Debug builds but not in Release builds or the Docker image. Mount your own
 certificates; `scripts/ssl/ssl.sh` generates a set (CA, key store, trust store, client certificate) for your host
-names.
+names ([example](#examples)). The user of the server (1001 in the image) must be able to read them.
 
 ### Shutdown, health and metrics
 
@@ -404,6 +412,25 @@ Before `docker compose down`, deactivate the cluster ([Stopping](#stopping)):
 
 To change the password, pass both: `IGNITE_USER_PASSWORD='<new>' IGNITE_USER_PREVIOUS_PASSWORD='<old>' docker compose up
 -d`. This restarts both nodes at once, so the cluster is away meanwhile.
+
+A node with TLS for thin clients, with certificates of your own. In `scripts/ssl`, first set the host name that clients
+connect to in `server_key.cnf` (e.g., `DNS.1 = localhost`), then:
+
+```
+./ssl.sh
+mkdir -p certs && cp server.jks trust.jks thin-client-cert.pfx certs/
+chmod 600 certs/* && sudo chown 1001 certs/*   # on Linux: the image runs as user 1001
+docker run -d --name ignite-tls -p 10800:10800 -p 9464:9464 -v ignite-tls-work:/app/work -v "$PWD/certs:/certs:ro" \
+  -e IGNITE_USER_PASSWORD='<password>' -e USE_CLIENT_SSL=true \
+  -e SSL_KEY_STORE_FILE_PATH=/certs/server.jks -e SSL_KEY_STORE_PASSWORD=123456 \
+  -e SSL_TRUST_STORE_FILE_PATH=/certs/trust.jks -e SSL_TRUST_STORE_PASSWORD=123456 \
+  -e SSL_CLIENT_CERTIFICATE_PATH=/certs/thin-client-cert.pfx -e SSL_CLIENT_CERTIFICATE_PASSWORD=123456 \
+  ghcr.io/dradoaica/aspnetcore.ignite-server:2.19.0
+```
+
+The machines of the clients must trust `ca.crt`; the clients need `UseSsl`, a client certificate (here,
+`thin-client-cert.pfx`) and `SslCheckCertificateRevocation=false`, as this CA publishes no revocation list
+([TLS errors](client.md#tls-errors)). Change the password `123456` in the script for anything but a test.
 
 ## Persistent Mode
 

@@ -75,8 +75,8 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 
 - **What:** TLS between nodes (`USE_SSL`) and for thin clients with client certificates (`USE_CLIENT_SSL`,
   `SSL_CLIENT_AUTH`), JKS or PKCS12 stores.
-- **Defaults and limits:** both off; no certificates in the image; a missing file fails the start; nodes are trusted by
-  their certificate only (Network security in `docs/configuration.md`).
+- **Defaults and limits:** both off; no certificates in the image; a missing or unreadable file fails the start; nodes
+  are trusted by their certificate only (Network security in `docs/configuration.md`).
 - **Decisions:** ADR-0019, ADR-0027.
 - **Verified by:** unit `ClientSsl_WithoutClientAuth_NeedsNoClientCertificate`, `SslFiles_MustExist`,
   `SpringExpressions_AreRejectedInTheSpringConfiguration`; integration

@@ -2,7 +2,9 @@
 # Generates the sample CA, server key store (server.jks), trust store (trust.jks) and thin client certificate
 # (thin-client-cert.pfx), password 123456, in this directory. Copy the results to src/AspNetCore.IgniteServer/config.
 # For a set of your own, put the host names that clients connect to in server_key.cnf (DNS.1, DNS.2, ...) first, and let
-# the clients trust ca.crt. Needs openssl and keytool (of a JDK or JRE).
+# the clients trust ca.crt. The user of the server (1001 in the image) must be able to read the three files, and only
+# you can read thin-client-cert.pfx at first (docs/configuration.md, Examples). Needs openssl and keytool (of a JDK or
+# JRE).
 #   scripts/ssl/ssl.sh
 set -euo pipefail
 

@@ -48,6 +48,30 @@ public sealed class IgniteServerSettingsTests
         Assert.Equal(TimeSpan.FromSeconds(5), settings.GetBaselineAutoAdjustTimeout(true));
     }
 
+    [Fact]
+    public void AFileWithoutReadPermission_IsAnError_ThatNamesItsSetting()
+    {
+        // Windows has no such mode, and root reads every file
+        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess)
+        {
+            return;
+        }
+
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.SetUnixFileMode(path, UnixFileMode.None);
+
+            var error = Assert.Single(Load(new Dictionary<string, string?> { ["CONFIG_FILE"] = path, }).Validate());
+
+            Assert.StartsWith($"CONFIG_FILE ({path}) cannot be read", error);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     /// <summary>The server logs these names at the start: a mistyped setting is missing, and no value shows.</summary>
     [Fact]
     public void GivenNames_AreTheKnownSettingsThatAreSet() => Assert.Equal(

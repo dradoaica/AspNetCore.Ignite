@@ -56,6 +56,10 @@ into one clear exit code, and a list setting comes from one source only, so sour
   same property (e.g., heap and off-heap sizes, metrics frequencies, SQL history): such values belong in the settings,
   while the settings that apply only when set leave the file's value (Usage in `docs/configuration.md`)
 
+* Good, because a configured file that is missing, or that the server's user may not read, is reported with its setting
+  and path (`IgniteServerSettings.RequireReadableFile`); its content is not checked, so a wrong store password still
+  fails later, with an error of Ignite or .NET
+
 ### Confirmation
 
 `DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; `IgniteServerSettingsTests` (among them
@@ -81,6 +85,12 @@ acceptance:
   overrides `PERSISTENCE_ENABLED=true`.
 * The log names the settings that were given: a server with a mistyped name had started alone and become ready without a
   hint. Guessing similar names instead could warn about the variables of other programs.
+
+Fixed on 2026-12-30 (Tier 3, authorized by the maintainer before acceptance): `IgniteServerSettings.Validate` opens each
+configured file. Until then, it only checked that the file exists, and an unreadable client certificate stopped the
+server with `BIO routines::system lib`, which names neither the file nor the setting (Ignite 2.18.0). The test is
+`AFileWithoutReadPermission_IsAnError_ThatNamesItsSetting`. The store passwords are not checked there: that would refuse
+stores in a format that only Java reads.
 
 ## Sources
 

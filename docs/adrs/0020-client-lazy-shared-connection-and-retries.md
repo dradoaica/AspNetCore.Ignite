@@ -87,6 +87,10 @@ options are first read, naming the key, as an invalid server setting does.
 * Bad, because the obsolete members still block for up to about 90 s by default until their removal
 * Good, because each wait is logged as a warning with its reason (`IgniteManager.LogRetry`), so a wrong address shows at
   once instead of looking like a hang; at most six lines per connection attempt, which all callers share
+* Bad, because a refused server certificate gives no reason: a wrong host name, an unknown CA and a revocation list that
+  cannot be read all end with "The remote certificate was rejected by the provided RemoteCertificateValidationCallback",
+  and a missing client certificate, or no TLS at all, with "Software caused connection abort" after the retries (Ignite
+  2.18.0, 2026-12-30); TLS errors in `docs/client.md` lists the causes and solutions
 * Bad, because a health check that gives up after its timeout leaves its thread-pool thread waiting for the cluster's
   answer up to the socket timeout (`IgniteHealthCheck.CheckHealthAsync`): a few threads while a cluster hangs
 * Good, because no thread waits between the connection retries (`IgniteManager.RetryAsync`), and `Dispose` ends
@@ -134,6 +138,11 @@ Fixed within this decision (Tier 3):
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance: the retry helper, the deprecation and the refusal
 of invalid true/false keys on 2026-11-30, the fixes on the dates above.
+
+For the refused certificates, the maintainer chose a table of the messages, their causes and solutions in
+`docs/client.md` on 2026-12-30 (Tier 4); each row was reproduced, except the unreachable revocation list. The
+alternative, a stream factory of the library's own that logs the reason, would make the library own security code that
+Ignite.NET owns today, and change the type of `SslStreamFactory` in the returned configuration.
 
 Measured for `docs/client.md` (Ignite 2.18.0, 2026-12-25):
 
