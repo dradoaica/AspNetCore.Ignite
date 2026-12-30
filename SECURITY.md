@@ -75,8 +75,8 @@ AspNetCore.IgniteServer in any shared or production environment
 - **Keep the SQL query history off** (`SQL_QUERY_HISTORY_SIZE=0`, the default): it would show a new password to every
   SQL user.
 - **Mind heap dumps.** A JVM that runs out of memory writes a heap dump, possibly holding passwords, to
-  `/tmp/heapdump.hprof` (in the Helm chart, an `emptyDir` of the pod). Point it elsewhere with
-  `EXTRA_JVM_OPTS=-XX:HeapDumpPath=<path>`, or turn it off with `EXTRA_JVM_OPTS=-XX:-HeapDumpOnOutOfMemoryError`.
+  `/tmp/heapdump.hprof` (in the Helm chart, an `emptyDir` of the pod). `EXTRA_JVM_OPTS` moves it or turns it off
+  ([Configuring Memory](docs/configuration.md#configuring-memory)).
 - **Keep up to date.** Up to 2.18.x, a JDBC client of a protocol version before 2.5.0 reaches the thin client port
   without credentials, even with authentication enabled, and every user who can log in reads the passwords of the key
   and trust stores with SQL (`SYS.CONFIGURATION`); 2.19.0 (Apache Ignite 2.19.0) closes both.

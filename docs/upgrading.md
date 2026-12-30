@@ -58,7 +58,8 @@ The server stops with exit code `1` on:
   `SPRING_EXTRA_BEANS_FILE` and `SPRING_EXTRA_PROPERTIES_FILE`), and an `ipFinder` that the node's own address replaces
   (set `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`).
 * Logs go to the console only (JSON in the image); the file sink is opt-in.
-* `EXTRA_JVM_OPTS` is split as a shell would: quotes keep a value with spaces in one option and are removed.
+* `EXTRA_JVM_OPTS` is split as a shell would: quotes are removed
+  ([rules](configuration.md#jvm-timeouts-thread-pools-and-storage-paths)).
 
 ### Image
 
@@ -90,9 +91,9 @@ The server stops with exit code `1` on:
 * `GroupByValueType` names the cache groups of generic value types with several type arguments without assembly
   versions, and shortens names over 227 bytes, with which persistent servers halted or could not restore a snapshot:
   new caches of such types may join another group than the existing ones, which keep theirs.
-* `IIgniteManager` and `CacheFactory` refuse (`ArgumentException`) an emoji in the name of a cache or group, and a name
-  over 249 bytes for a cache without a group or over 244 for a group: persistent servers halted on them. In-memory
-  clusters accepted the long ones: rename such a cache, or create it through Ignite's own API (`GetClientAsync`).
+* `IIgniteManager` and `CacheFactory` refuse names of caches and groups on which persistent servers halted ([Names and
+  text](client.md#names-and-text)). In-memory clusters accepted the long ones: rename such a cache, or create it through
+  Ignite's own API (`GetClientAsync`).
 
 ## Helm chart
 
@@ -155,12 +156,13 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
   again ([Names and text](client.md#names-and-text)).
 * **SQL runs on the Calcite engine by default** (IGNITE-29117), and H2 is still available. Test the SQL of your
   applications, or [keep H2 as the default engine](#keeping-h2-as-the-default-sql-engine) until you have. On Calcite:
-    * **SQL that only H2 knows fails** with a parsing or validation error, such as Ignite's usual upsert, `MERGE INTO
-      ... VALUES` ([list below](#sql-that-calcite-refuses)).
-    * **Fractions in `DECIMAL` columns declared without a scale are rounded**, without an error: `INSERT ... VALUES
-      (3.5)` stores `4` and `SET D = 2.25` stores `2`, also in tables created on 2.18, and `CAST(3.57 AS DECIMAL)` is
-      `4`. Data already stored, query parameters and columns with a scale (`DECIMAL(10, 2)`) keep their fractions.
-      Declare the scale in new tables; keep H2 where statements write fractions to such columns as literals.
+    * **SQL that only H2 knows fails** with a parsing or validation error, such as Ignite's usual upsert,
+      `MERGE INTO ... VALUES` ([list below](#sql-that-calcite-refuses)).
+    * **Fractions in `DECIMAL` columns declared without a scale are rounded**, without an error:
+      `INSERT ... VALUES (3.5)` stores `4` and `SET D = 2.25` stores `2`, also in tables created on 2.18, and
+      `CAST(3.57 AS DECIMAL)` is `4`. Data already stored, query parameters and columns with a scale (`DECIMAL(10, 2)`)
+      keep their fractions. Declare the scale in new tables; keep H2 where statements write fractions to such columns as
+      literals.
     * **Rows of tables without backups are left out while a node is down**, without an error: with one of two nodes
       stopped, `SELECT COUNT(*)` counted about half of the rows, and a row looked up by its key was missing. H2 fails
       such a query ("cache partition has been lost"). Create tables with backups (`WITH "backups=1"`; Ignite's default
@@ -180,15 +182,14 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
 * Up to Ignite 2.18, a JDBC client of a protocol version before 2.5.0 connects to the thin client port (10800) without
   credentials, even with authentication enabled. Until a cluster runs 2.19.0, admit only trusted hosts to that port
   (`networkPolicy.ingress` in the chart).
-* Up to Ignite 2.18, every user who can log in reads the passwords of the key and trust stores in the system view
-  `SYS.CONFIGURATION`. Change them after the upgrade if such a user could also reach the files.
+* Up to Ignite 2.18, every user can read the passwords of the key and trust stores (`SYS.CONFIGURATION`). Change them
+  after the upgrade if such a user could also reach the files.
 * The REST API moves to Jetty 12.1, which removes the reason for the REST caveat of the chart's Ingress.
 
 **Also new:**
 
-* With SSL, nodes reload their stores on their own, 7 days before a certificate expires, and with `control.sh --ssl
-  reload`; the server still restarts the node when its SSL files change
-  ([Certificate rotation](configuration.md#certificate-rotation)).
+* With SSL, nodes can reload their stores without a restart ([Certificate
+  rotation](configuration.md#certificate-rotation)).
 * In-memory regions start evicting pages when they are 95% full instead of 90%.
 * The control utility has new commands, among them `--snapshot list`, `--snapshot delete` and `--kill lock`.
 

@@ -42,14 +42,8 @@ dotnet test tests/AspNetCore.Ignite.IntegrationTests -c Release
 In CI, warnings fail the build, so check with `CI=true dotnet build AspNetCore.Ignite.slnx` before pushing.
 [Development](docs/development.md#tests) describes the tests.
 
-To run the server locally (with Java 17):
-
-```bash
-cd src/AspNetCore.IgniteServer/bin/Debug/net10.0
-dotnet AspNetCore.IgniteServer.dll -OnHeap 1024 -OffHeap 2048 -Cluster "127.0.0.1:47500"
-```
-
-or build and run the image:
+To run the server locally, with Java 17, start it from `src/AspNetCore.IgniteServer/bin/Debug/net10.0`
+([Examples](docs/configuration.md#examples)), or build and run the image:
 
 ```bash
 docker build -t aspnetcore.ignite-server:dev -f Dockerfile .

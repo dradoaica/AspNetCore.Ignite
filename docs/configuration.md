@@ -124,8 +124,8 @@ says otherwise. Invalid settings are all reported at startup (exit code `1`).
   `<encryptionSpi type="KeystoreEncryptionSpi" .../>`), the communication and discovery SPIs, data storage and the
   client connector.
 - `SQL_SCHEMAS` (default _(empty)_): SQL schemas created on start (comma-separated or `SQL_SCHEMAS__0`, ...).
-- `SQL_QUERY_HISTORY_SIZE` (default `0`): SQL queries each node keeps in `SYS.SQL_QUERIES_HISTORY`; none by default,
-  so that no password stays there (see [Authentication](#authentication)); empty for Ignite's default (1000).
+- `SQL_QUERY_HISTORY_SIZE` (default `0`): SQL queries each node keeps in `SYS.SQL_QUERIES_HISTORY` (why none:
+  [Authentication](#authentication)); empty for Ignite's default (1000).
 - `PEER_CLASS_LOADING_ENABLED` (default `false`): Java peer class loading (Zero Deployment); like peer assembly loading,
   it runs code of other nodes.
 - `PEER_ASSEMBLY_LOADING` (default `false`): Load .NET assemblies sent by other nodes (and so run their code); only for
@@ -136,7 +136,7 @@ says otherwise. Invalid settings are all reported at startup (exit code `1`).
 ### Authentication and SSL
 
 - `ENABLE_AUTHENTICATION` (default `true`): Enables authentication (implies persistence). With `false`, whoever reaches
-  the thin client port (10800) reads and changes all data; the server warns about it, unless clients need a certificate.
+  the thin client port (10800) reads and changes all data.
 - `IGNITE_USER_PASSWORD` (default _(empty)_): Password of the default `ignite` user (see
   [Authentication](#authentication)).
 - `IGNITE_USER_PREVIOUS_PASSWORD` (default _(empty)_): The current password, when rotating it to `IGNITE_USER_PASSWORD`.
@@ -251,8 +251,8 @@ cache (`grpName`; the cache's own name without one). The [client library](client
 after their value type.
 
 A snapshot is a consistent copy of the persistent caches, written by every node to `/app/work/snapshots` (the data
-volume): copy it elsewhere for backups (e.g., `kubectl cp`), and restore it with `control.sh --snapshot restore
-<snapshot>` (into caches that do not exist).
+volume): copy it elsewhere for backups (e.g., `kubectl cp`), and restore it with
+`control.sh --snapshot restore <snapshot>` (into caches that do not exist).
 
 ### Logging
 
@@ -277,8 +277,8 @@ others.
   password over TLS. Limiting a certificate to client use (`extendedKeyUsage`) does not help.
 - **Secrets:** node attributes, which every node and client sees, contain no environment variables or Java system
   properties; put attributes of your own in `userAttributes` (`SPRING_EXTRA_PROPERTIES_FILE`). Up to Ignite 2.18,
-  though, every user who can log in reads the passwords of the key and trust stores with SQL (`SYS.CONFIGURATION`): use
-  passwords that open nothing else, and let nobody but the node read the store files.
+  though, every user can read the passwords of the key and trust stores (`SYS.CONFIGURATION`): use passwords that open
+  nothing else, and let nobody but the node read the store files.
 - **Update check:** each node asks `https://ignite.apache.org/latest` for the newest Ignite version, at its start
   (sending only its own version) and every hour. `EXTRA_JVM_OPTS=-DIGNITE_UPDATE_NOTIFIER=false` turns this off.
 

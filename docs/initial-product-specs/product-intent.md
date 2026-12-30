@@ -66,7 +66,7 @@ Question: which of these are guaranteed, and which only happen to work?
 ## 6. Compatibility and deprecation
 
 As built (Inferred – confirm): the version follows Ignite's; breaking changes are listed in `docs/upgrading.md`;
-obsolete client members stay until the next major version (`docs/upgrading.md:75-78`); only the latest release gets
+obsolete client members stay until the next major version (`docs/upgrading.md:76-79`); only the latest release gets
 security fixes (`SECURITY.md:3-16`).
 
 Questions:
@@ -121,8 +121,8 @@ are documented today (Inferred – confirm which need a runbook):
 | Rotate certificates | `docs/configuration.md:308-337` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
 | Take, copy and restore snapshots | `docs/configuration.md:253-255` |
-| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:97-145` |
-| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:151-155` |
+| Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:98-146` |
+| Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:152-156` |
 | Size memory and volumes | `docs/configuration.md:372-391` (memory), `:363-369` (volumes), chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
@@ -159,7 +159,7 @@ Found in the code and docs (Inferred – confirm each is accepted):
 ## 12. Release and support
 
 As built (Inferred – confirm): releases follow Apache Ignite releases, plus patches; the image comes before the
-package and the chart (`docs/development.md:66-80`); the chart is released from its own repository (ADR-0023).
+package and the chart (`docs/development.md:61-75`); the chart is released from its own repository (ADR-0023).
 
 **Intent:**
 

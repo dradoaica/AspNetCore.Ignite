@@ -23,13 +23,8 @@ new one), and a push with `GITHUB_TOKEN` starts no workflows: re-run the Tests w
 
 ## Tests
 
-```
-dotnet test tests/AspNetCore.Ignite.UnitTests -c Release
-dotnet test tests/AspNetCore.Ignite.IntegrationTests -c Release
-./scripts/check-vulnerable-packages.sh
-```
-
-Test with `-c Release`, as CI does: a Release build has no sample keystores.
+[Contributing](../CONTRIBUTING.md#building-and-testing) has the commands. Test with `-c Release`, as CI does: a Release
+build has no sample keystores.
 
 * **Unit tests** need neither Docker nor a JVM. The node lifecycle runs on the fake nodes of `FakeNodeLauncher`, whose
   stops a test can hold back to reproduce orderings that the integration tests cannot time; `Fake` answers the calls of

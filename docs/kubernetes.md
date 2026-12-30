@@ -152,7 +152,7 @@ control.sh --baseline auto_adjust enable timeout 300000 --yes
 The first is needed because Ignite refuses to change the baseline by hand while the auto-adjust is on; the last turns it
 on again, with its timeout in milliseconds. `control.sh --baseline` lists the consistent ids (the pod names, with the
 Helm chart), `ignite_cache_lost_partitions` the caches, and `control.sh --cache list '.*'` the group of each cache
-(`grpName`): with the name of a cache in a group, the third resets nothing, and exits with `0` all the same.
+(`grpName`), which the third command needs ([why](configuration.md#control-utility)).
 
 ## Old values after several nodes failed
 

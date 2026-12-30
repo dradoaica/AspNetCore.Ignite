@@ -18,7 +18,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C1. Run an Ignite 2 server node
 
 - **What:** one Apache Ignite 2 server node per process, as a container (`docker run`, `README.md:42-50`) or from the
-  build output with Java 17 (`CONTRIBUTING.md:45-50`). Ports: `public-contracts.md` § 4.
+  build output with Java 17 (`CONTRIBUTING.md:45-46`). Ports: `public-contracts.md` § 4.
 - **Defaults and limits:** linux/amd64 and linux/arm64 images; .NET 10, Java 17; one node per process.
 - **Decisions:** ADR-0001, ADR-0002, ADR-0004, ADR-0026.
 - **Verified by:** every integration test (the image); the arm64 smoke test (`.github/workflows/tests.yml:125-162`).
@@ -223,7 +223,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### R1. Released artifacts
 
 - **What:** a GitHub release publishes the multi-platform image to GHCR and the NuGet package (its readme is
-  `docs/client.md`), under one version, with floating image tags moved only forward (`docs/development.md:66-80`).
+  `docs/client.md`), under one version, with floating image tags moved only forward (`docs/development.md:61-75`).
 - **Decisions:** ADR-0022, ADR-0025.
 - **Verified by:** release dry run; `scripts/ci/test-release-tags.sh` and `scripts/ci/test-scripts.sh` (a workflow fails
   when a part of a pipe fails) in every build.

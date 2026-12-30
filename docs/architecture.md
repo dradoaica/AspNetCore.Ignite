@@ -96,8 +96,8 @@ flowchart LR
     spring --> start
 ```
 
-* Each source overrides the previous one. A list setting (`CLUSTER_ENDPOINTS`, `SQL_SCHEMAS`) comes from one source, the
-  one of the highest priority: .NET would otherwise merge the lists of several sources index by index.
+* Each source overrides the previous one. A list setting comes from one source only, as .NET would merge the lists of
+  several sources index by index.
 * The node is configured twice, and Ignite merges both:
     * **.NET** (`IgniteConfigurationFactory`): the defaults, then a `-ConfigFile`, then the settings
       ([precedence](configuration.md#configuration-file)). It wins for the properties it sets.

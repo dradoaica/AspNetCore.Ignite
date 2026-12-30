@@ -28,7 +28,7 @@ This map says what exists, not what should be built. It is input data and author
 - A thin-client library, `AspNetCore.Ignite`, for ASP.NET Core applications: dependency injection, options, logging,
   health checks and resilient connections (`src/AspNetCore.Ignite/AspNetCore.Ignite.csproj:6`, `docs/client.md:1-35`).
 - Version 2.19.0 targets Apache Ignite 2.19.0 but runs Ignite 2.18.0 until 2.19.0 is released
-  (`Directory.Packages.props:4-7`). The project version follows the Ignite version (`CONTRIBUTING.md:89-95`).
+  (`Directory.Packages.props:4-7`). The project version follows the Ignite version (`CONTRIBUTING.md:83-89`).
 - Origin: extracted from the Tarzan project (`README.md:1`). License MIT (`LICENSE.md:1-3`).
 
 ## Components and boundaries
@@ -205,10 +205,10 @@ The numbers are stable, as the ADRs cite them; a missing one is resolved and has
   image tag defaulting to `appVersion` (`values.yaml:46-47`); until it is published, the image is built from this
   repository.
 - **Risk 3: Moving to Ignite 2.19 is a full-cluster stop**: 2.19 nodes cannot join 2.18 ones
-  (`docs/upgrading.md:151-155`); the chart refuses a rolling upgrade across minors
+  (`docs/upgrading.md:152-156`); the chart refuses a rolling upgrade across minors
   (`templates/stateful-set.yaml:13-32`).
 - **Risk 4: Calcite becomes the default SQL engine in Ignite 2.19**, with SQL that it refuses or answers differently
-  (`docs/upgrading.md:156-170`); H2 can be kept as the default. The password change passed the integration tests on
+  (`docs/upgrading.md:157-172`); H2 can be kept as the default. The password change passed the integration tests on
   Calcite (2.19.0-rc2, 2026-12-28).
 - **Risk 5: Ignite.NET workaround**: `GetBaselineTopology` throws a Java NPE on a never-activated persistent node; the
   code catches it by message text (`ClusterActivator.cs:175-198`) and says to recheck on an Ignite upgrade.
@@ -227,7 +227,7 @@ The numbers are stable, as the ADRs cite them; a missing one is resolved and has
   chart's client Service is IPv4 single-stack (`templates/service.yaml:14-16`). `docs/configuration.md:196-198` names
   the option for a network with only IPv6 (ADR-0008).
 - **Risk 16: Obsolete public API** still shipped until the next major (`CacheFactory.cs:24-85`,
-  `docs/upgrading.md:75-78`).
+  `docs/upgrading.md:76-79`).
 - **Risk 17: Sync-over-async** in the client: the obsolete `GetOrCreateCacheClient` and `DestroyCache` block on the
   connection task (`IgniteManager.cs:187`), up to about 90 s by default (`docs/client.md:65-67`), until their removal in
   the next major version (ADR-0020).
@@ -260,11 +260,11 @@ Information).
 | Decision | Evidence | Expensive to reverse? |
 |---|---|---|
 | D1 (ADR-0001). Run Ignite 2 in Ignite.NET embedded mode (JVM in a .NET process), one node per process | `README.md:3-4`, `docs/architecture.md:5-7`, `INodeLauncher.cs:14-20` | Yes |
-| D2 (ADR-0002). Stay on Apache Ignite 2.x (not Ignite 3); repository version tracks the Ignite version | `.github/dependabot.yml:8-11`, `SECURITY.md:5-6`, `CONTRIBUTING.md:89-95` | Yes |
-| D3 (ADR-0003). Target .NET 10 (`net10.0`) only, for both server and library | `global.json:3`, `AspNetCore.Ignite.csproj:4`, `docs/upgrading.md:71-72`, `CONTRIBUTING.md:101-102` | Medium |
+| D2 (ADR-0002). Stay on Apache Ignite 2.x (not Ignite 3); repository version tracks the Ignite version | `.github/dependabot.yml:8-11`, `SECURITY.md:5-6`, `CONTRIBUTING.md:83-89` | Yes |
+| D3 (ADR-0003). Target .NET 10 (`net10.0`) only, for both server and library | `global.json:3`, `AspNetCore.Ignite.csproj:4`, `docs/upgrading.md:72-73`, `CONTRIBUTING.md:95-96` | Medium |
 | D4 (ADR-0004). Java 17 runtime, reduced with jlink, inside the ASP.NET Core image | `Dockerfile:21-37`, `.github/dependabot.yml:45-47` | Medium |
 | D5 (ADR-0005). Configure the node twice: .NET `IgniteConfiguration` plus a rendered Spring XML template | `docs/architecture.md:101-107`, `IgniteServerHostedService.cs:53-57`, `IgniteConfigurationFactory.cs:84-87` | Yes |
-| D6 (ADR-0006). Flat environment-variable settings, precedence appsettings < env < CLI, all validated before start | `Program.cs:43-74`, `IgniteServerSettings.cs:209-221`, `CONTRIBUTING.md:108-110` | Yes (public contract) |
+| D6 (ADR-0006). Flat environment-variable settings, precedence appsettings < env < CLI, all validated before start | `Program.cs:43-74`, `IgniteServerSettings.cs:209-221`, `CONTRIBUTING.md:102-104` | Yes (public contract) |
 | D7 (ADR-0007). Java modules fetched from Maven Central at build, pinned by SHA-256, derived from POMs by a script | `JavaLibs.props:3-61`, `scripts/update-java-libs.py:2-14` | Low |
 | D8 (ADR-0008). Discovery: static by default (self-endpoint), Kubernetes API IP finder when configured | `IgniteServerSettings.cs:137-142`, `IgniteConfigurationFactory.cs:441-514`, `config/spring-config.xml:35-48` | Medium |
 | D9 (ADR-0009). Authentication on by default, which forces native persistence | `IgniteServerSettings.cs:112-113`, `IgniteConfigurationFactory.cs:406-411`, `templates/NOTES.txt:21-24` | Yes (data on disk) |
@@ -273,7 +273,7 @@ Information).
 | D12 (ADR-0012). GRACEFUL shutdown policy, last server node deactivates the cluster, exit codes 0/1/2, `-Xrs` | `config/spring-config.xml:26`, `ClusterActivator.cs:104-157`, `ServerExit.cs:11-21`, `IgniteConfigurationFactory.cs:24-28` | Medium |
 | D13 (ADR-0013). Automatic activation after `ACTIVATION_MIN_SERVER_NODES`, baseline auto-adjust (300 s / 30 s) | `ClusterActivator.cs:47-102`, `:200-223`, `IgniteServerSettings.cs:302-307` | Medium |
 | D14 (ADR-0014). Automatic lost-partition reset by the oldest server node; in-memory clusters drop departed nodes (data lost) | `Listeners/LostPartitionsListener.cs:13-32`, `:165-283`, `:285-310` | Medium |
-| D15 (ADR-0015). Explicit node lifecycle state machine, one lock, never held across Ignite calls, verified in TLA+ in CI | `IgniteServerRunner.cs:16-62`, `docs/tlaplus/ServerLifecycle/ServerLifecycle.tla:1-36`, `CONTRIBUTING.md:103-107` | Medium |
+| D15 (ADR-0015). Explicit node lifecycle state machine, one lock, never held across Ignite calls, verified in TLA+ in CI | `IgniteServerRunner.cs:16-62`, `docs/tlaplus/ServerLifecycle/ServerLifecycle.tla:1-36`, `CONTRIBUTING.md:97-101` | Medium |
 | D16 (ADR-0016). Management endpoints on Kestrel 9464: startup/readiness/liveness, Prometheus `/metrics`, optional OTLP | `Program.cs:120-181`, `Management/IgniteNodeMetrics.cs:13-22` | Medium |
 | D17 (ADR-0017). Readiness waits for catch-up: in baseline and 10 s without rebalance, capped at 600 s | `Listeners/RebalanceTracker.cs:23`, `:138-165`, `IgniteServerSettings.Management.cs:12-16` | Low |
 | D18 (ADR-0018). Serilog, console only, JSON lines in the image; Ignite logs routed through Serilog at Info and above | `Dockerfile:41-42`, `serilog.config.json:1-26`, `Utils/SerilogIgniteLogger.cs:44-46` | Low |
