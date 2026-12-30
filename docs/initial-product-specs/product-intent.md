@@ -90,7 +90,7 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 | Startup | A node is ready within N seconds (without data to rebalance) | Startup probe allows 305 s |
 | Rebalance | A restarted node catches up within N minutes for D GB | Capped at 600 s for readiness |
 | Scale | Up to N nodes and M caches per cluster | Not stated; a `/metrics` scrape took 18 ms with 100 caches (ADR-0016) |
-| Resource use | Memory per node within the sizing formula | `docs/configuration.md:368-387` |
+| Resource use | Memory per node within the sizing formula | `docs/configuration.md:371-390` |
 
 **Intent:**
 
@@ -117,13 +117,13 @@ are documented today (Inferred – confirm which need a runbook):
 | Procedure | Documented in |
 |-----------|---------------|
 | Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md:44-57` |
-| Rotate the ignite user's password | `docs/configuration.md:281-302` |
-| Rotate certificates | `docs/configuration.md:304-333` |
+| Rotate the ignite user's password | `docs/configuration.md:284-305` |
+| Rotate certificates | `docs/configuration.md:307-336` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
-| Take, copy and restore snapshots | `docs/configuration.md:251-253` |
+| Take, copy and restore snapshots | `docs/configuration.md:252-254` |
 | Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:97-145` |
 | Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:151-155` |
-| Size memory and volumes | `docs/configuration.md:368-387` (memory), `:359-365` (volumes), chart `values.yaml` |
+| Size memory and volumes | `docs/configuration.md:371-390` (memory), `:362-368` (volumes), chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
 

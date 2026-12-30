@@ -135,7 +135,8 @@ says otherwise. Invalid settings are all reported at startup (exit code `1`).
 
 ### Authentication and SSL
 
-- `ENABLE_AUTHENTICATION` (default `true`): Enables authentication (implies persistence).
+- `ENABLE_AUTHENTICATION` (default `true`): Enables authentication (implies persistence). With `false`, whoever reaches
+  the thin client port (10800) reads and changes all data; the server warns about it, unless clients need a certificate.
 - `IGNITE_USER_PASSWORD` (default _(empty)_): Password of the default `ignite` user (see
   [Authentication](#authentication)).
 - `IGNITE_USER_PREVIOUS_PASSWORD` (default _(empty)_): The current password, when rotating it to `IGNITE_USER_PASSWORD`.
@@ -264,8 +265,10 @@ probes are not logged: `ignite_node_ready` shows the state.
 Ignite 2 authenticates thin clients, JDBC and REST, **not nodes**: any host that reaches the discovery (47500) and
 communication (47100) ports can join the cluster. Enable `USE_SSL` (nodes then need a certificate that the trust store
 trusts) and/or restrict these ports to the cluster's nodes, as the Helm chart's NetworkPolicy does by default. The
-server warns when `USE_SSL` is off, when thin clients send their passwords unencrypted (no `USE_CLIENT_SSL`), and when
-`PEER_ASSEMBLY_LOADING` or `PEER_CLASS_LOADING_ENABLED` lets any node run code on the others.
+server warns when `USE_SSL` is off, when thin clients send their passwords unencrypted (no `USE_CLIENT_SSL`), when
+clients need neither a password nor a certificate (`ENABLE_AUTHENTICATION=false`), when `REST_ENABLED` opens its
+unencrypted ports, and when `PEER_ASSEMBLY_LOADING` or `PEER_CLASS_LOADING_ENABLED` lets any node run code on the
+others.
 
 - **Client certificates:** with both `USE_SSL` and `USE_CLIENT_SSL`, nodes and thin clients share one trust store, so
   whoever has a client certificate and reaches 47500 and 47100 can join as a node, which needs no password. Restrict

@@ -179,6 +179,15 @@ internal sealed class IgniteServerHostedService : BackgroundService
             );
         }
 
+        // With SSL_CLIENT_AUTH, thin clients need a certificate instead.
+        if (!runner.Configuration.AuthenticationEnabled && !(settings.UseClientSsl && settings.SslClientAuth))
+        {
+            logger.Warning(
+                "Authentication is disabled (ENABLE_AUTHENTICATION): whoever reaches the thin client port (10800) " +
+                "reads and changes all data, so restrict it to trusted hosts."
+            );
+        }
+
         if (runner.Configuration.SslContextFactory == null)
         {
             logger.Warning(
@@ -193,6 +202,14 @@ internal sealed class IgniteServerHostedService : BackgroundService
             logger.Warning(
                 "USE_CLIENT_SSL is disabled: thin clients send their passwords unencrypted, so restrict the thin " +
                 "client port (10800) to trusted networks."
+            );
+        }
+
+        if (settings.RestEnabled)
+        {
+            logger.Warning(
+                "REST_ENABLED is on: the REST API (8080) and the TCP binary protocol (11211) are unencrypted, " +
+                "passwords included, so restrict both ports to trusted networks."
             );
         }
 

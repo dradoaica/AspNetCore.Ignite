@@ -28,6 +28,23 @@ public sealed class IgniteManagerTests
         {
             new IgniteClientException("x", null, ClientStatusCode.InvalidNodeState), true
         },
+        // the two answers of an inactive cluster (Ignite 2.18.0)
+        {
+            new IgniteClientException(
+                "Can not perform the operation because the cluster is inactive. Note, that the cluster is considered ...",
+                null,
+                ClientStatusCode.Fail
+            ),
+            true
+        },
+        {
+            new IgniteClientException(
+                "Cannot perform cache operation because the cluster is inactive.",
+                null,
+                ClientStatusCode.Fail
+            ),
+            true
+        },
         {
             new IgniteClientException("invalid cache configuration", null, ClientStatusCode.Fail), false
         },

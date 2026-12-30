@@ -306,6 +306,12 @@ public class IgniteManager : IIgniteManager, IDisposable
         // Transient: a failed connection (socket, IO or timeout) and a cluster that is not active yet. Any other
         // answer of the server (e.g., an invalid cache configuration) would be the same on a retry.
         IgniteClientException { StatusCode: ClientStatusCode.InvalidNodeState, } => true,
+        // The answer of an inactive cluster has the general status: only its text tells it from other failures
+        // (docs/adrs/0020; recheck on an Ignite upgrade).
+        IgniteClientException { StatusCode: ClientStatusCode.Fail, } when ex.Message.Contains(
+            "cluster is inactive",
+            StringComparison.Ordinal
+        ) => true,
         IgniteClientException { InnerException: { } inner, } => IsTransient(inner),
         IgniteClientException => false,
         AggregateException aex => aex.InnerExceptions.Count > 0 && aex.InnerExceptions.All(IsTransient),

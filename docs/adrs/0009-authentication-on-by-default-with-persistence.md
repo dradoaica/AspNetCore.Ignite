@@ -54,6 +54,8 @@ anonymous clients by default is unsafe, and Ignite 2 cannot authenticate without
   that it has no effect (`IgniteConfigurationFactory.ApplyStorage`)
 * Bad, because the default `ignite` user keeps its well-known password until `IGNITE_USER_PASSWORD` sets another one
   (warned, `IgniteServerHostedService.LogSecurityWarnings`)
+* Neutral, because authentication can be turned off, which opens all data to whoever reaches the thin client port: the
+  server warns about it, unless clients need a certificate (`USE_CLIENT_SSL` with `SSL_CLIENT_AUTH`)
 
 ### Confirmation
 
@@ -62,7 +64,8 @@ anonymous clients by default is unsafe, and Ignite 2 cannot authenticate without
 the Tests workflow (`upgrade-test`), which reads data that a 2.18 node wrote to its data files;
 `IgniteServerSettingsTests.Defaults_SecureAndObservable`;
 `IgniteServerHostedServiceTests.SecurityWarnings_FollowTheConfigurationFileToo`;
-`IgniteServerHostedServiceTests.DefaultPassword_IsWarnedAbout_AlsoWhenItIsSet`.
+`IgniteServerHostedServiceTests.DefaultPassword_IsWarnedAbout_AlsoWhenItIsSet`;
+`IgniteServerHostedServiceTests.DisabledAuthentication_IsWarnedAbout_UnlessClientsNeedACertificate`.
 
 ## More Information
 
@@ -71,6 +74,10 @@ Fixed within this decision, in 2.19.0, authorized by the maintainer before accep
 
 * The warning about the default password follows the configuration of the node, not only `ENABLE_AUTHENTICATION`
   (2026-12-23), and also comes with `IGNITE_USER_PASSWORD=ignite` (2026-12-25) (Tier 3).
+* A server without authentication said nothing about it, while the default password and unencrypted client passwords
+  each had a warning. It now warns, from the configuration of the node. The strongest argument against is that whoever
+  turns authentication off knows it; but that is also the documented way to keep data in memory only (Examples in
+  `docs/configuration.md`), where the open port is a side effect (Tier 3, 2026-12-30).
 * Persistent regions always have `Random2Lru`, whatever `PAGE_EVICTION_MODE` says (Tier 1, as it decides how stored data
   is read; 2026-12-25). 2.19.0 was going to give them `Disabled`, to avoid Ignite's warning. With any other mode, Ignite
   stores the cache id in each row (`CacheGroupContext.storeCacheIdInDataPage`), so the new server took the rows of 2.18

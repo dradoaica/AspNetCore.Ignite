@@ -273,6 +273,43 @@ public sealed class IgniteServerHostedServiceTests
         Assert.Equal(expected, warnings.Any(text => text.Contains("USE_CLIENT_SSL", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData(false, false, true, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, true, true, false)]
+    [InlineData(true, false, true, false)]
+    public void DisabledAuthentication_IsWarnedAbout_UnlessClientsNeedACertificate(
+        bool authentication,
+        bool clientSsl,
+        bool clientAuth,
+        bool expected
+    )
+    {
+        var warnings = WarningsOf(
+            new IgniteServerSettings
+            {
+                UseClientSsl = clientSsl,
+                SslClientAuth = clientAuth,
+            },
+            authentication
+        );
+
+        Assert.Equal(
+            expected,
+            warnings.Any(text => text.Contains("Authentication is disabled", StringComparison.Ordinal))
+        );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Rest_IsWarnedAbout_WhenEnabled(bool enabled)
+    {
+        var warnings = WarningsOf(new IgniteServerSettings { RestEnabled = enabled, });
+
+        Assert.Equal(enabled, warnings.Any(text => text.Contains("REST_ENABLED", StringComparison.Ordinal)));
+    }
+
     /// <summary>The warnings that the service logs for these settings when it is created.</summary>
     private List<string> WarningsOf(IgniteServerSettings settings, bool authentication = false)
     {

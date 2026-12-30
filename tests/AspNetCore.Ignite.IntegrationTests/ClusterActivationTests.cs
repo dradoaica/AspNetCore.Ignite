@@ -2,6 +2,7 @@ using Apache.Ignite.Core.Cache.Configuration;
 using Apache.Ignite.Core.Cache.Query;
 using Apache.Ignite.Core.Client;
 using Apache.Ignite.Core.Client.Cache;
+using AspNetCore.Ignite.Options;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Networks;
@@ -41,7 +42,25 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
 
         // alone, the first node waits instead of activating a one-node baseline
         await node1.StartAsync();
-        await node2.StartAsync();
+        // a client that asks for a cache meanwhile waits for the activation (docs/adrs/0020); the default password is the
+        // valid one until then, and its connection outlives the change
+        using (IgniteManager igniteManager = new(
+                   new IgniteClientOptions
+                   {
+                       Endpoints = [IgniteServerFixture.GetEndpoint(node1),],
+                       UserName = IgniteServerFixture.UserName,
+                       Password = IgniteServerFixture.DefaultPassword,
+                       EnableClusterDiscovery = false,
+                       OperationRetryCount = 6,
+                   }
+               ))
+        {
+            Assert.False((await igniteManager.GetClientAsync()).GetCluster().IsActive());
+            var creation = igniteManager.GetOrCreateCacheClientAsync<int, string>("waits-for-activation");
+            await node2.StartAsync();
+            Assert.Equal("waits-for-activation", (await creation).Name);
+        }
+
         await TestContainerLogs.WaitForMessageAsync(node1, ServerLog.Running, 1, TimeSpan.FromSeconds(60));
 
         using var igniteClient = IgniteClientFactory.ConnectAsClient(

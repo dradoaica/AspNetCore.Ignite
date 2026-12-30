@@ -66,6 +66,11 @@ options are first read, naming the key, as an invalid server setting does.
 
 * Good, because no thread per waiting caller in async code; the health check shares the attempt
 * Good, because only transient failures are retried (`IgniteManager.IsTransient`)
+* Bad, because only the text of the server's answer tells an inactive cluster from other failures: the predicate matches
+  "cluster is inactive", which has to be rechecked on an Ignite upgrade
+* Neutral, because a new cluster that still waits for its server nodes accepts only the default password: a client with
+  the configured one is refused at once, without retries, until the cluster is activated and the password applied. A
+  refused login is not retried, as most of them would fail again, and the next call connects anew
 * Good, because one dependency less, and no exposure to Polly's API changes
 * Good, because callers of the blocking members get a compiler warning naming the async member to use
 * Good, because a mistyped true/false key fails at once, with the key named
@@ -103,8 +108,9 @@ cancellation, `Dispose_EndsTheConnectionRetries`, and the helper: `Retry_Retries
 `IgniteHealthCheckTests` (among them `ReachableCluster_IsHealthyOnlyWhileActive`); `IgniteClientOptionsTests`
 (flat keys, invalid true/false values,
 `AddIgnite_SectionEndpoints_MayBeCommaSeparated`); the integration test `IgniteManager_CreatesUsesAndDestroysCaches`
-(async members, a cache destroyed twice with `DestroyCacheAsync`). `Polly` is gone from `Directory.Packages.props` and
-the library's project.
+(async members, a cache destroyed twice with `DestroyCacheAsync`); and
+`PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined`, in which a client waits for the activation. `Polly` is
+gone from `Directory.Packages.props` and the library's project.
 
 ## More Information
 
@@ -119,6 +125,14 @@ Fixed within this decision (Tier 3):
   for 60 s. Heartbeats now follow the setting (2026-12-24). To recheck on an Ignite upgrade.
 * `DestroyCacheAsync` and `DestroyCache` were not retried, as `OperationRetryCount` promises; destroying a cache twice
   does no harm (2026-12-24).
+* An inactive cluster was not retried, against this decision: `GetOrCreateCacheClientAsync` and `DestroyCacheAsync`
+  failed after 0.1 s on a node that waited for `ACTIVATION_MIN_SERVER_NODES`, or whose cluster was deactivated.
+  `IgniteManager.IsTransient` expected `ClientStatusCode.InvalidNodeState`, but the server answers
+  `ClientStatusCode.Fail` ("Can not perform the operation because the cluster is inactive", "Cannot perform cache
+  operation because the cluster is inactive"; Ignite 2.18.0), and the unit test made up the expected status. The
+  predicate now matches the text too: a call made meanwhile returned its cache once the second node had joined. The
+  strongest argument against is that a text can change without notice; the retry would then be lost again, which the
+  integration test notices (2026-12-30).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
 decision-record gate binds from `main` onward): the retry helper, the deprecation and the refusal of invalid true/false

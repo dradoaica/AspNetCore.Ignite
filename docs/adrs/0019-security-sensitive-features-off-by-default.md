@@ -21,10 +21,9 @@ Since 2.19.0, node-to-node TLS (`USE_SSL`) and thin-client TLS (`USE_CLIENT_SSL`
 no sample keystores; REST and the TCP binary protocol (`REST_ENABLED`) and peer assembly and class loading are off
 (Security and defaults in `docs/upgrading.md`, `IgniteServerSettings.PeerClassLoadingEnabled`,
 `IgniteServerSettings.PeerAssemblyLoading`, `IgniteServerSettings.ToSpringConfigXmlPlaceholders`). The server logs a
-warning when nodes connect without SSL, when thin clients send passwords without it, or when peer assembly or class
-loading is on
-(`IgniteServerHostedService.LogSecurityWarnings`). This part documents a decision the code already embodies
-(existing-system map, D19).
+warning when nodes connect without SSL, when thin clients send passwords without it, or when REST, peer assembly or
+class loading is on (`IgniteServerHostedService.LogSecurityWarnings`). This part documents a decision the code already
+embodies (existing-system map, D19).
 
 The SQL query history's default is new in 2.19.0. The node that applies a new `IGNITE_USER_PASSWORD` runs
 `ALTER USER … WITH PASSWORD '…'` (ADR-0010), and Ignite keeps each node's recent SQL statements in
@@ -75,6 +74,7 @@ with one default, as the chart already did, leaving the history one setting away
 `SqlQueryHistorySize_IsZeroByDefault_EmptyForIgnitesDefault_AndNotNegative` and
 `SqlQueryHistorySize_IsZeroByDefault_AndIgnitesDefaultWhenUnset`;
 `IgniteServerHostedServiceTests.PeerAssemblyLoading_IsWarnedAbout`,
+`IgniteServerHostedServiceTests.Rest_IsWarnedAbout_WhenEnabled`,
 `IgniteServerHostedServiceTests.JavaPeerClassLoading_IsWarnedAbout`,
 `IgniteServerHostedServiceTests.JavaPeerClassLoading_OfTheExtraProperties_IsWarnedAbout`,
 `IgniteServerHostedServiceTests.ThinClientPasswordsInPlaintext_AreWarnedAbout` and
@@ -90,13 +90,15 @@ Fixed within this decision (Tier 3):
 * The server also warns about Java peer class loading, which runs other nodes' code as peer assembly loading does, and
   about passwords that thin clients send in plaintext; and the warning about nodes without SSL follows an
   `sslContextFactory` of a `-ConfigFile`.
+* The server also warns about `REST_ENABLED=true`: REST (8080) and the TCP binary protocol (11211) are unencrypted, so
+  their clients send passwords in plaintext, and the log named the thin client port only.
 * `scripts/ssl/ssl.sh` made certificates that validating clients refuse: with OpenSSL 3.5, the CA was not marked as
   one; the host names in `server_key.cnf` never reached the server certificate; and a second run left a new `ca.crt`
   beside the stores of the old CA. All three are fixed.
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance, which remains the maintainer's (the
-decision-record gate binds from `main` onward): the SQL history default on 2026-11-30, the warnings on 2026-12-23, the
-certificates on 2026-12-24.
+decision-record gate binds from `main` onward): the SQL history default on 2026-11-30, the warnings on 2026-12-23 (REST:
+2026-12-30), the certificates on 2026-12-24.
 
 The store passwords in `SYS.CONFIGURATION`: on Ignite 2.18.0 (2026-12-24), an ordinary user read them with a `SELECT`
 (`KeyStorePassword`, `TrustStorePassword`). No setting turns the view off, and the stores need their passwords, so there
