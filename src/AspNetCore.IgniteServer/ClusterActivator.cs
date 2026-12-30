@@ -44,6 +44,9 @@ internal sealed class ClusterActivator(
     // never take it.
     private readonly Lock stateLock = new();
 
+    // Only with authentication are there users, and so a password to set.
+    private bool SetsPassword => authenticationEnabled && !string.IsNullOrWhiteSpace(settings.IgniteUserPassword);
+
     /// <summary>
     ///     Activates the cluster (a persistent one once enough server nodes have joined), lets its baseline follow the
     ///     topology and applies IGNITE_USER_PASSWORD. Returns false when the node began to stop before its cluster was
@@ -90,12 +93,12 @@ internal sealed class ClusterActivator(
 
         cluster.SetBaselineAutoAdjustEnabledFlag(true);
         cluster.SetBaselineAutoAdjustTimeout((long)settings.GetBaselineAutoAdjustTimeout(persistent).TotalMilliseconds);
-        // Only with authentication are there users, and so a password to set. A node that is being stopped skips
-        // this; its next start sets the password. A failure is not caught: a node must not become ready with another
-        // password than the configured one, possibly the default one (docs/adrs/0010).
-        if (authenticationEnabled && !string.IsNullOrWhiteSpace(settings.IgniteUserPassword) && !stopping.IsCompleted)
+        // A node that is being stopped skips this; its next start sets the password. A failure is not caught: a node
+        // must not become ready with another password than the configured one, possibly the default one
+        // (docs/adrs/0010).
+        if (SetsPassword && !stopping.IsCompleted)
         {
-            new IgniteUserPasswordManager(settings, logger).Apply(node, settings.IgniteUserPassword, newCluster);
+            new IgniteUserPasswordManager(settings, logger).Apply(node, settings.IgniteUserPassword!, newCluster);
         }
 
         return true;
@@ -203,12 +206,23 @@ internal sealed class ClusterActivator(
     /// </summary>
     private async Task WaitForServerNodes(ICluster cluster, Task stopping)
     {
+        var warned = false;
         while (!stopping.IsCompleted && !cluster.IsActive())
         {
             var serverNodes = cluster.ForServers().GetNodes();
             if (serverNodes.Count >= settings.ActivationMinServerNodes)
             {
                 return;
+            }
+
+            // Without a baseline, the cluster was never activated, and its password never changed.
+            if (!warned && SetsPassword && GetBaselineTopology(cluster) == null)
+            {
+                warned = true;
+                logger.Warning(
+                    "The new cluster accepts the default password of the 'ignite' user while it waits for its server " +
+                    "nodes: until the password is changed, keep the thin client port (10800) closed to other hosts."
+                );
             }
 
             logger.Information(

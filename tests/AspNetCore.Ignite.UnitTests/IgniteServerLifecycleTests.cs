@@ -352,6 +352,49 @@ public sealed class IgniteServerLifecycleTests
     }
 
     /// <summary>
+    ///     A new cluster accepts the default password until its first activation, however long it waits for its nodes
+    ///     (docs/adrs/0010); one that has a baseline was activated before, and has its own password.
+    /// </summary>
+    [Theory]
+    [InlineData("new-password", false, true)]
+    [InlineData("new-password", true, false)]
+    // without a password to set, the warning at the start says that the default one stays
+    [InlineData(null, false, false)]
+    public async Task WaitingForServerNodes_WarnsAboutTheDefaultPassword_OfANewCluster(
+        string? password,
+        bool hasBaseline,
+        bool warns
+    )
+    {
+        FakeNodeLauncher launcher = new()
+        {
+            Baseline = hasBaseline ? ["node-1", "server-1", "server-2",] : null,
+        };
+        CollectingSink logs = new();
+        await using var logger = logs.CreateLogger();
+        using IgniteServerRunner runner = new(
+            new IgniteServerSettings
+            {
+                ActivationMinServerNodes = 3,
+                IgniteUserPassword = password,
+            },
+            logger,
+            () => "127.0.0.1",
+            null,
+            launcher
+        );
+        var run = Task.Run(runner.Run);
+
+        // logged after the warning
+        await FakeNodeLauncher.Eventually(() => logs.Logged("server nodes before activating the cluster"));
+
+        Assert.Equal(warns, logs.Logged("accepts the default password"));
+        Assert.True(runner.Stop(Timeout));
+        await run.WaitAsync(Timeout);
+        Assert.Empty(launcher.ActivatedNodes);
+    }
+
+    /// <summary>
     ///     A node must not become ready with another password than IGNITE_USER_PASSWORD (docs/adrs/0010): the run fails,
     ///     so the hosted service stops the server with exit code 1, and the stop that follows stops the node.
     /// </summary>

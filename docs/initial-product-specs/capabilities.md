@@ -51,7 +51,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **What:** a default data region, and native persistence with its paths, WAL mode and compaction
   (`IgniteConfigurationFactory.cs:400-439`).
 - **Defaults and limits:** persistent, because authentication is on; volumes and memory:
-  `docs/configuration.md:352-391`.
+  `docs/configuration.md:353-392`.
 - **Decisions:** ADR-0009.
 - **Verified by:** unit `Authentication_EnablesPersistence`, `Memory_ConfiguresTheDefaultRegionAndTheJvm`,
   `PageEviction_PersistentRegionsKeepTheLayoutOfStoredData`, `Persistent_WhenAnyDataRegionIsPersistent`; integration
@@ -60,7 +60,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C5. Authenticate clients and manage the ignite user's password
 
 - **What:** thin client, JDBC and REST authentication; the node sets `IGNITE_USER_PASSWORD` at every start and rotates
-  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:285-306`).
+  from `IGNITE_USER_PREVIOUS_PASSWORD` (`docs/configuration.md:285-307`).
 - **Defaults and limits:** on; one user (`ignite`), no authorization; without a password, the default one stays, with a
   warning; one that cannot be applied stops the server.
 - **Decisions:** ADR-0009, ADR-0010, ADR-0019.
@@ -85,7 +85,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C7. Rotate certificates without manual restarts
 
 - **What:** renewed store or certificate files restart the node gracefully, after a debounce and a random delay
-  (`docs/configuration.md:308-337`).
+  (`docs/configuration.md:309-338`).
 - **Defaults and limits:** on with SSL; waits, at most 10 minutes, while the restart would leave partitions without a
   copy; an in-memory cluster can still lose data when nodes overlap.
 - **Decisions:** ADR-0011.
@@ -98,7 +98,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C8. Activate the cluster and manage the baseline
 
 - **What:** automatic activation once `ACTIVATION_MIN_SERVER_NODES` server nodes joined; baseline auto-adjust; the
-  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:352-365`).
+  last server node deactivates the cluster to stop or restart and reactivates it (`docs/configuration.md:353-366`).
 - **Defaults and limits:** minimum 1; 300 s with persistence, 30 s without; a persistent node that never returns is
   removed by hand (`docs/kubernetes.md`).
 - **Decisions:** ADR-0013, ADR-0012.
@@ -201,7 +201,7 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 - **What:** `GetOrCreateCacheClientAsync` (and the obsolete `GetOrCreateCacheClient`) and, for thick clients and
   server nodes, `CacheFactory.GetOrCreateCache`.
 - **Defaults and limits:** partitioned, 1 backup, SQL query entity, one cache group per value type; names that do not
-  work are refused (`docs/client.md:79-94`); no platform cache through a thin client.
+  work are refused (`docs/client.md:81-96`); no platform cache through a thin client.
 - **Decisions:** ADR-0021, ADR-0002.
 - **Verified by:** unit `CacheFactoryTests`, `SystemExtensionsTests`; integration
   `NamesThatAreNoPlainFileNames_DoNotHaltTheNode`.

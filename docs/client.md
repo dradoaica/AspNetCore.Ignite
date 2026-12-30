@@ -65,7 +65,9 @@ first read:
 - `ConnectRetryCount`, `OperationRetryCount` (default `6`, `3`): Retries of connecting (about 90 seconds in all) and,
   once connected, of transient failures (lost connection, cluster not active), after waits of 2, 4, 8, 16, then 30
   seconds. The obsolete blocking members block their thread meanwhile.
-- `Cache.Backups` (default `1`): Backups of created caches.
+- `Cache.Backups` (default `1`): Backups of created caches. A write returns once the primary copy has it, and nodes that
+  fail in the next moment may lose it. For caches that must not, set `WriteSynchronizationMode` to `FullSync` in the
+  `extendConfigurationAction` that creates them: writes then wait for the backups.
 - `Cache.EnablePlatformCache` (default `false`): Keeps a deserialized copy of every entry in the .NET memory of the
   (.NET) server nodes: faster reads there, but roughly double the memory per entry. Only for caches created through a
   thick client or a server node (`CacheFactory.GetOrCreateCache`): `IIgniteManager`, a thin client, refuses to create a

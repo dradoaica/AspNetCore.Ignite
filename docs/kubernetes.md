@@ -157,9 +157,10 @@ Helm chart), `ignite_cache_lost_partitions` the caches, and `control.sh --cache 
 ## Old values after several nodes failed
 
 When the nodes that hold the copies of a partition fail one after another, the one that failed first misses the writes
-that came after it. If it is the first to return, its older values are served, and the copies stay different once the
-other node is back too: a read returns either value. Ignite reports none of this, whether the server resets the lost
-partitions or you do. After such a failure, once every node is back, compare the copies while nothing writes:
+that came after it, and maybe the last ones before it (`Cache.Backups` in the [client library](client.md)). If it is the
+first to return, its older values are served, and the copies stay different once the other node is back too: a read
+returns either value. Ignite reports none of this, whether the server resets the lost partitions or you do. After such a
+failure, once every node is back, compare the copies while nothing writes:
 
 ```
 control.sh --cache idle_verify

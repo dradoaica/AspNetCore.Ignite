@@ -40,6 +40,10 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
 ### Consequences
 
 * Good, because survives the loss of one node
+* Bad, because Ignite's default write mode stays (`PrimarySync`): a write returns before the backups have it. When the
+  backup node was killed right after 1,000 writes and the primary one after it, the backup's disk lacked 507 of them in
+  4 of 16 runs, and in none of 16 with `FullSync` (two persistent nodes, Ignite 2.18.0, 2026-12-30). `FullSync` as the
+  default would slow down every write; callers set it per cache (`Cache.Backups` in `docs/client.md`)
 * Good, because fewer partitions with many caches of one type
 * Bad, because caches of one group share partition maps and partitions (Ignite documentation, Cache Groups), so they are
   distributed, exchanged and stored together; the documentation does not say whether a rebalance of one moves the others

@@ -169,7 +169,7 @@ Flat configuration keys: `ASPNETCORE_IGNITE_ENDPOINT` (comma-separated), `ASPNET
 value fails when the options are first read (`:89-96`). A bound section's `Endpoints` replace those of the flat key
 and may be a list or one comma-separated value (`IgniteExtensions.cs:47-79`).
 
-Behavior users rely on (`docs/client.md:22-77`):
+Behavior users rely on (`docs/client.md:22-79`):
 
 - Connection on first use, one shared attempt; retry waits 2, 4, 8, 16, then 30 seconds, by the library's own retry
   helpers (`IgniteManager.cs:183-302`).

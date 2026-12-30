@@ -473,6 +473,9 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
                 {
                     Backups = backups,
                     PartitionLossPolicy = PartitionLossPolicy.ReadWriteSafe,
+                    // By default, a write returns before the backups have it: a node killed right after it would miss
+                    // entries, rather than have old ones.
+                    WriteSynchronizationMode = CacheWriteSynchronizationMode.FullSync,
                 }
             );
 

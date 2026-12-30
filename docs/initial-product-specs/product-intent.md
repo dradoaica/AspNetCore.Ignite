@@ -90,7 +90,7 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 | Startup | A node is ready within N seconds (without data to rebalance) | Startup probe allows 305 s |
 | Rebalance | A restarted node catches up within N minutes for D GB | Capped at 600 s for readiness |
 | Scale | Up to N nodes and M caches per cluster | Not stated; a `/metrics` scrape took 18 ms with 100 caches (ADR-0016) |
-| Resource use | Memory per node within the sizing formula | `docs/configuration.md:372-391` |
+| Resource use | Memory per node within the sizing formula | `docs/configuration.md:373-392` |
 
 **Intent:**
 
@@ -117,13 +117,13 @@ are documented today (Inferred – confirm which need a runbook):
 | Procedure | Documented in |
 |-----------|---------------|
 | Stop or uninstall a whole cluster (deactivate first) | `docs/kubernetes.md`, `docs/configuration.md:44-57` |
-| Rotate the ignite user's password | `docs/configuration.md:285-306` |
-| Rotate certificates | `docs/configuration.md:308-337` |
+| Rotate the ignite user's password | `docs/configuration.md:285-307` |
+| Rotate certificates | `docs/configuration.md:309-338` |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
 | Take, copy and restore snapshots | `docs/configuration.md:253-255` |
 | Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md:98-146` |
 | Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md:152-156` |
-| Size memory and volumes | `docs/configuration.md:372-391` (memory), `:363-369` (volumes), chart `values.yaml` |
+| Size memory and volumes | `docs/configuration.md:373-392` (memory), `:364-370` (volumes), chart `values.yaml` |
 
 Question: are backups (snapshots copied off the volume) the operator's job, or should the product help?
 
@@ -147,7 +147,7 @@ Found in the code and docs (Inferred – confirm each is accepted):
 - REST on Jetty 11 without the request-smuggling fix; REST off by default
   (`src/AspNetCore.IgniteServer/JavaLibs.props:15-31`). Resolved by Ignite 2.19, which moves REST to Jetty 12.1
   (`docs/upgrading.md`, Moving to Apache Ignite 2.19.0).
-- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:178-182`).
+- The Kubernetes IP finder uses the deprecated Endpoints API (`docs/kubernetes.md:179-183`).
 - The obsolete blocking client members block for up to about 90 s while the cluster is unreachable, until their
   removal in the next major version (`docs/client.md:65-67`).
 - In-memory clusters lose the data of departed nodes when lost partitions are reset (ADR-0014).

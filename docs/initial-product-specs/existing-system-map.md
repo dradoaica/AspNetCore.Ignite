@@ -45,7 +45,7 @@ Paths in this section are under `src/AspNetCore.IgniteServer/` unless stated.
 | `IgniteServerRunner` | `IgniteServerRunner.cs:35-661` | Phase state machine (`:53-62`, `:592-600`); `Run`/`Restart`/`Stop`/`Dispose`; one lock `gate`, never held while Ignite is called (`:23-33`) |
 | `NodeRun` | `NodeRun.cs:17-139` | One start of the node: start/stopping/stopped signals; the node is stopped once (`:13-14`, `:117-135`) |
 | `INodeLauncher` | `INodeLauncher.cs:6-21` | Seam over `Ignition.Start/Stop`, faked in unit tests (`tests/AspNetCore.Ignite.UnitTests/FakeNodeLauncher.cs:11-17`) |
-| `ClusterActivator` | `ClusterActivator.cs:32-224` | Activation, baseline auto-adjust, deactivation by the last server node, under its own `stateLock` (`:18-22`, `:43-45`) |
+| `ClusterActivator` | `ClusterActivator.cs:32-238` | Activation, baseline auto-adjust, deactivation by the last server node, under its own `stateLock` (`:18-22`, `:43-45`) |
 | `IgniteUserPasswordManager` | `IgniteUserPasswordManager.cs:20-315` | Applies `IGNITE_USER_PASSWORD` via a thin client to its own connector (`:50-92`) |
 | `SslFileRestarter`, `FileChangeWatcher` | `SslFileRestarter.cs:25-268`, `Utils/FileChangeWatcher.cs` | Polls the SSL files (of a `-ConfigFile` too), debounce 10 s + jitter, waits while unsafe (`SslFileRestarter.cs:225-251`), graceful restart or exit 1 (`:147-223`) |
 | `SpringConfigRenderer` | `Utils/SpringConfigRenderer.cs:11-128` | Renders `{{NAME}}` tokens (escaped) and XML fragments (verbatim; none is dropped, `:36-49`) into a private temp file |
@@ -100,10 +100,10 @@ metrics, `control.sh` and the library's public API. Inside the server:
   The cluster counts as persistent when any data region is (`:432-439`). Persistent regions keep `Random2Lru`, the
   layout of data stored up to 2.18 (`:413-418`).
 - **Memory:** a region "default" of `DEFAULT_OFF_HEAP_MEMORY` (`IgniteConfigurationFactory.cs:400-405`, `:512-522`) and
-  a fixed heap (`:248-251`); sizing in `docs/configuration.md:372-391`.
+  a fixed heap (`:248-251`); sizing in `docs/configuration.md:373-392`.
 - **Caches of the client library:** partitioned, one backup, a `QueryEntity`, one cache group per value type
   (`CacheFactory.cs:103-118`, `:154-211`). Inferred: an existing cache cannot change its group or backups, so these
-  defaults are durable. Names and their limits: `docs/client.md:79-94`.
+  defaults are durable. Names and their limits: `docs/client.md:81-96`.
 - **SQL schemas** from `SQL_SCHEMAS` (`IgniteConfigurationFactory.cs:102-105`); no application schema or migration.
 - **Users:** the built-in `ignite` user only, changed with `ALTER USER` through a temporary cache of the node
   (`IgniteUserPasswordManager.cs:22-40`, `:104-116`, `:279-290`).
@@ -164,7 +164,7 @@ TM-0001 (`docs/threat-models/`) analyzes the threats, and `SECURITY.md` says wha
 - **Authorization:** None found beyond the single `ignite` user (`IgniteUserPasswordManager.cs:22`). Inferred: every
   client has full rights on every cache.
 - **Password:** the configured one is tried first, then the previous or default one
-  (`IgniteUserPasswordManager.cs:44-102`); one that cannot be applied stops the server (`ClusterActivator.cs:93-99`),
+  (`IgniteUserPasswordManager.cs:44-102`); one that cannot be applied stops the server (`ClusterActivator.cs:96-102`),
   and one with an emoji, which Ignite would log, is refused (`IgniteServerSettings.cs:270-283`). After a change from the
   default password, other users are logged as an error (`IgniteUserPasswordManager.cs:249-277`).
 - **The node's own client** does not validate the server certificate, so it connects to its own connector only, with
@@ -211,11 +211,11 @@ The numbers are stable, as the ADRs cite them; a missing one is resolved and has
   (`docs/upgrading.md:157-172`); H2 can be kept as the default. The password change passed the integration tests on
   Calcite (2.19.0-rc2, 2026-12-28).
 - **Risk 5: Ignite.NET workaround**: `GetBaselineTopology` throws a Java NPE on a never-activated persistent node; the
-  code catches it by message text (`ClusterActivator.cs:175-198`) and says to recheck on an Ignite upgrade.
+  code catches it by message text (`ClusterActivator.cs:178-201`) and says to recheck on an Ignite upgrade.
 - **Risk 6: Jetty 11 out of community support** up to Ignite 2.18; REST is off for that reason too. Ignite 2.19 moves to
   Jetty 12.1 (`docs/upgrading.md`).
 - **Risk 7: H2 1.4.197 CVEs** accepted with an expiry of 2027-05-01 (`.trivyignore:3-7`).
-- **Risk 8: Deprecated Kubernetes Endpoints API** used by the IP finder (`docs/kubernetes.md:178-182`).
+- **Risk 8: Deprecated Kubernetes Endpoints API** used by the IP finder (`docs/kubernetes.md:179-183`).
 - **Risk 9: Java 17 pinned** (`.github/dependabot.yml:45-47`); 24 `--add-opens` (`config/jvm-add-opens.args`). Inferred:
   a JVM upgrade needs this list revalidated.
 - **Risk 10: Transport without TLS by default, and an unauthenticated management port** (see Security): both recorded
@@ -245,11 +245,11 @@ The numbers are stable, as the ADRs cite them; a missing one is resolved and has
   and 130 were observed by hand), or arm64 beyond a smoke test.
 - **Risk 25: Large configuration surface** (70 keys, 71 documented settings with `OTEL_EXPORTER_OTLP_ENDPOINT`), passed
   through by the chart; kept on purpose (ADR-0006, More Information). Inferred: each key is a public contract.
-- **Risk 26: Default password open for a moment on a new cluster**, between the activation and the first `ALTER USER`
-  (`ClusterActivator.cs:80-99`): documented and reported, not prevented (`docs/configuration.md:297-302`, ADR-0010).
+- **Risk 26: Default password open on a new cluster**, from the opening of port 10800 to the first `ALTER USER`, so also
+  while it waits for its nodes (`ClusterActivator.cs:83-102`, `:203-237`): documented and reported, not prevented (`docs/configuration.md:297-303`, ADR-0010).
 - **Risk 32: Defects of Ignite 2 that the docs only work around**: store passwords in `SYS.CONFIGURATION` (up to 2.18,
   ADR-0019), nodes that no longer slow down writers after the cluster was deactivated and activated by hand
-  (`docs/configuration.md:53-55`, ADR-0013), and text with emoji that Ignite.NET garbles (`docs/client.md:91-94`,
+  (`docs/configuration.md:53-55`, ADR-0013), and text with emoji that Ignite.NET garbles (`docs/client.md:93-96`,
   ADR-0002). The last two are in Ignite's 2.19 branch too.
 
 The defects that the repository reviews of December 2026 found and fixed are in the ADRs that own them (More
@@ -268,10 +268,10 @@ Information).
 | D7 (ADR-0007). Java modules fetched from Maven Central at build, pinned by SHA-256, derived from POMs by a script | `JavaLibs.props:3-61`, `scripts/update-java-libs.py:2-14` | Low |
 | D8 (ADR-0008). Discovery: static by default (self-endpoint), Kubernetes API IP finder when configured | `IgniteServerSettings.cs:137-142`, `IgniteConfigurationFactory.cs:441-514`, `config/spring-config.xml:35-48` | Medium |
 | D9 (ADR-0009). Authentication on by default, which forces native persistence | `IgniteServerSettings.cs:112-113`, `IgniteConfigurationFactory.cs:406-411`, `templates/NOTES.txt:21-24` | Yes (data on disk) |
-| D10 (ADR-0010). Password rotation by the node via a thin client to its own connector (`ALTER USER`), the server stopped when it fails | `IgniteUserPasswordManager.cs:44-116`, `ClusterActivator.cs:93-99` | Medium |
+| D10 (ADR-0010). Password rotation by the node via a thin client to its own connector (`ALTER USER`), the server stopped when it fails | `IgniteUserPasswordManager.cs:44-116`, `ClusterActivator.cs:96-102` | Medium |
 | D11 (ADR-0011). Certificate rotation by file polling and a jittered graceful node restart that waits while unsafe, exit 1 on timeout | `SslFileRestarter.cs:147-223`, `Utils/FileChangeWatcher.cs:46-77` | Medium |
-| D12 (ADR-0012). GRACEFUL shutdown policy, last server node deactivates the cluster, exit codes 0/1/2, `-Xrs` | `config/spring-config.xml:26`, `ClusterActivator.cs:104-157`, `ServerExit.cs:11-21`, `IgniteConfigurationFactory.cs:24-28` | Medium |
-| D13 (ADR-0013). Automatic activation after `ACTIVATION_MIN_SERVER_NODES`, baseline auto-adjust (300 s / 30 s) | `ClusterActivator.cs:47-102`, `:200-223`, `IgniteServerSettings.cs:302-307` | Medium |
+| D12 (ADR-0012). GRACEFUL shutdown policy, last server node deactivates the cluster, exit codes 0/1/2, `-Xrs` | `config/spring-config.xml:26`, `ClusterActivator.cs:107-160`, `ServerExit.cs:11-21`, `IgniteConfigurationFactory.cs:24-28` | Medium |
+| D13 (ADR-0013). Automatic activation after `ACTIVATION_MIN_SERVER_NODES`, baseline auto-adjust (300 s / 30 s) | `ClusterActivator.cs:50-105`, `:203-237`, `IgniteServerSettings.cs:302-307` | Medium |
 | D14 (ADR-0014). Automatic lost-partition reset by the oldest server node; in-memory clusters drop departed nodes (data lost) | `Listeners/LostPartitionsListener.cs:13-32`, `:165-283`, `:285-310` | Medium |
 | D15 (ADR-0015). Explicit node lifecycle state machine, one lock, never held across Ignite calls, verified in TLA+ in CI | `IgniteServerRunner.cs:16-62`, `docs/tlaplus/ServerLifecycle/ServerLifecycle.tla:1-36`, `CONTRIBUTING.md:97-101` | Medium |
 | D16 (ADR-0016). Management endpoints on Kestrel 9464: startup/readiness/liveness, Prometheus `/metrics`, optional OTLP | `Program.cs:120-181`, `Management/IgniteNodeMetrics.cs:13-22` | Medium |

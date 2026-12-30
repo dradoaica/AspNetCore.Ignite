@@ -51,6 +51,9 @@ deployment then needs no operator step to start, scale out or replace nodes.
   good needs a rule on the cluster's size (`IgniteBaselineNodeOffline` and `IgniteServerNodesMissing` in
   `docs/kubernetes.md`, Alerts). With the 30 s in-memory default, the first cannot fire, and only the rule on the
   cluster's size reports a missing node
+* Bad, because `ACTIVATION_MIN_SERVER_NODES` binds only the server: while a new cluster waits, a client that logs in can
+  activate it with the nodes that are there, and those become its baseline (seen on Ignite 2.18.0, 2026-12-30). With
+  authentication, it needs the default password, which is still valid then (Authentication in `docs/configuration.md`)
 * Neutral, because an operator can still deactivate and activate a cluster by hand, but Ignite is not prepared for it:
   the nodes that kept running no longer slow down writers that are faster than the disk, and a heavy load can halt them
   (exit code `130`) until they are restarted (Usage in `docs/configuration.md`). The server never does this itself: its
@@ -83,7 +86,7 @@ and `master` branches.
 - `docs/initial-product-specs/existing-system-map.md` (D13)
 - `src/AspNetCore.IgniteServer/ClusterActivator.cs`
 - `src/AspNetCore.IgniteServer/IgniteServerRunner.cs`
-- `docs/configuration.md` (Usage; Persistent Mode)
+- `docs/configuration.md` (Usage; Authentication; Persistent Mode)
 - `docs/kubernetes.md` (A persistent node that never returns; Alerts)
 - Apache Ignite, `CheckpointTimeoutLock.java` and `CheckpointManager.java` (branches `ignite-2.18`, `ignite-2.19`,
   `master`)

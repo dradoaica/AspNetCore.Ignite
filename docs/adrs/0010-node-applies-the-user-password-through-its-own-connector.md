@@ -79,10 +79,12 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
   Ignite upgrade
 * Bad, because the lifecycle has a failure after activation, which `IgniteServerRunner`, its tests and the TLA+ spec
   (`RunThrowsOnlyOnFailure`) must cover, as `CONTRIBUTING.md` requires for lifecycle changes
-* Bad, because on a new cluster the default password is valid from the activation until the first node has run
-  `ALTER USER`: a client that reaches port 10800 in that window can log in as `ignite` and create a user of its own,
-  which the password change does not remove. The documentation tells operators to keep the port closed meanwhile
-  (Authentication in `docs/configuration.md`, `SECURITY.md`), which nothing enforces
+* Bad, because on a new cluster the default password is valid from the moment port 10800 opens until the first node has
+  run `ALTER USER`: about a second on one node, but as long as the cluster waits for `ACTIVATION_MIN_SERVER_NODES`
+  server nodes, without a limit. A client that reaches the port in that window can log in as `ignite`, activate the
+  cluster before its nodes are there, and create a user of its own, which the password change does not remove. The
+  documentation tells operators to keep the port closed meanwhile (Authentication in `docs/configuration.md`,
+  `SECURITY.md`), which nothing enforces
 * Bad, because that detection is one error in the log of the node that changed the password: it reaches operators only
   if they alert on error logs, as no metric counts it, and a user that an operator created with the default password
   is reported too
@@ -90,8 +92,9 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
 ### Confirmation
 
 `IgniteUserPasswordManagerTests` (among them `PasswordClient_ConnectsToTheLocalNodeOnly`);
-`IgniteServerSettingsTests.PasswordWithAnEmoji_IsRefused_WithoutRepeatingIt`; the lifecycle unit test
-`PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped`; the integration tests
+`IgniteServerSettingsTests.PasswordWithAnEmoji_IsRefused_WithoutRepeatingIt`; the lifecycle unit tests
+`PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped` and
+`WaitingForServerNodes_WarnsAboutTheDefaultPassword_OfANewCluster`; the integration tests
 `DefaultUserPassword_IsChangedOnStartup`, `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` (no node's
 client logs in to the other one), `PasswordRotation_ReplacesThePreviousPassword`, and
 `PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` and
@@ -100,7 +103,10 @@ the TLA+ spec, whose `Configure` action fails the run.
 
 ## More Information
 
-Options for the window between activation and the first `ALTER USER` (its length was not measured):
+Options for the window before the first `ALTER USER`. On a node that waited for a second one, a client logged in with
+the default password, activated the cluster and created a user; the node then changed the password and named that user
+in its log. On one node that did not wait, the password was changed 0.5 s after the activation, in 3 of 3 starts (Ignite
+2.18.0, 2026-12-30):
 
 * Keep port 10800 unreachable from outside the cluster's pods until the first password change: documented, no code
   (chosen)
@@ -108,6 +114,8 @@ Options for the window between activation and the first `ALTER USER` (its length
   well). Not fatal, because the server cannot tell an operator's user from an intruder's, and a failure would repeat at
   every start. Ignite 2 has no users view, but `SYS.METASTORAGE` shows a `user.<name>` key for each one (names only;
   Ignite 2.18.0, 2026-12-06)
+* Log a warning while a new cluster waits for its nodes (`ClusterActivator.WaitForServerNodes`): it closes nothing, but
+  tells the operator that the window is open (chosen as well)
 * Have Ignite create the default user with the configured password (no such Ignite 2 setting is known, unverified –
   please confirm)
 
@@ -119,6 +127,8 @@ Fixed within this decision (Tier 3):
   line breaks, accents or 5,000 characters were applied (2026-12-25).
 * `src/AspNetCore.IgniteServer/control.sh` accepts a password that ends with a line break, as in a Kubernetes Secret
   made from a file (`ControlUtility_ManagesTheNode`, 2026-12-25).
+* The server warns while a new cluster waits for its nodes, and the documentation no longer says that the default
+  password is accepted only from the activation on (2026-12-30).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance: the stop on failure on 2026-11-30, the
 documentation and the detection on 2026-12-05 and 2026-12-06, the fixes on the dates above.

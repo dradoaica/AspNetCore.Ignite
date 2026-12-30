@@ -2,7 +2,7 @@
 # Required metadata (see docs/threat-models/README.md). Keep keys; fill values.
 id: TM-0001
 status: Draft              # Draft | Proposed | Accepted | Superseded
-date: 2026-12-29
+date: 2026-12-30
 scope: "AspNetCore.IgniteServer: the server image, its Helm chart defaults, the client library's connection, and their build and release"
 owner: "dradoaica"
 approved-by: [ ]            # set by a human only
@@ -20,7 +20,7 @@ rests on **who can reach its ports**: Ignite 2 authenticates clients but not nod
 every cache. In the chart, a NetworkPolicy keeps other pods off the cluster ports by default; elsewhere, the operator
 must restrict them or enable TLS. The highest risks are a foreign node joining the cluster (T1), the well-known default
 password (T2) and credentials sent unencrypted (T8). The analysis is of version 2.19.0 with its defaults, read from the
-code, the chart and the records; no attack was tried for it.
+code, the chart and the records; only the login of T2 was tried.
 
 ## System context and boundaries
 
@@ -113,14 +113,16 @@ are rated apart where they differ.
 **T2. Login with the well-known password**
 
 - Threat: without `IGNITE_USER_PASSWORD`, `ignite`/`ignite` stays valid. On a new cluster it is also valid from the
-  activation until the first node has changed it, and an attacker can create a user in that window that outlives the
-  change.
+  moment port 10800 opens until the first node has changed it: about a second on a single node, but as long as the
+  cluster waits for `ACTIVATION_MIN_SERVER_NODES` nodes. An attacker can activate the cluster early in that window, and
+  create a user that outlives the change.
 - Affected flow/asset: flow 1, B1; all cache data.
 - Mitigations: warnings in the log and the chart's notes; a password that cannot be applied stops the server; users
-  created with the default password are named in an error (ADR-0010).
+  created with the default password are named in an error, and a new cluster that waits for its nodes warns (ADR-0010).
 - Gaps: starting with the default password is allowed; the chart opens 10800 to every pod; nothing enforces the advice
   to keep 10800 closed at the first start; the error reaches only those who alert on logs.
-- Risk: **High** without a password – trivial to use. **Low** with one – a short window, once per cluster.
+- Risk: **High** without a password – trivial to use. **Medium** with one – once per cluster, but the window has
+  no limit while nodes are missing (e.g., a pod that cannot be scheduled).
 
 **T3. Password guessing and JDBC without credentials**
 

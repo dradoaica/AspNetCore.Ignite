@@ -294,12 +294,13 @@ emoji is refused as an invalid setting, as Ignite.NET garbles it ([Names and tex
 new one changes it for all nodes, and clients still using the old one fail from then on, so change theirs together with
 the rollout.
 
-**First start of a cluster:** the default password is accepted from the activation until the first node has changed it,
-a moment later, while the thin client port (10800) is already open: a client could log in as `ignite` and create a user
-of its own. Keep the port reachable only from the cluster's own pods (in the Helm chart, a `networkPolicy.ingress` rule
-for 10800; see [Kubernetes](kubernetes.md)) until the server logs the change. Whenever it changes the default password,
-it also logs an error naming any other user, created while that password was accepted: drop those you did not create
-(`DROP USER`).
+**First start of a cluster:** the default password is accepted from the moment the thin client port (10800) opens until
+the first node has changed it. That takes about a second on a single node, but as long as the cluster waits for
+`ACTIVATION_MIN_SERVER_NODES` nodes, which the server warns about. A client could log in as `ignite` meanwhile, activate
+the cluster before its nodes are there, and create a user of its own. Keep the port reachable only from the cluster's
+own pods (in the Helm chart, a `networkPolicy.ingress` rule for 10800; see [Kubernetes](kubernetes.md)) until the server
+logs the change. Whenever it changes the default password, it also logs an error naming any other user, created while
+that password was accepted: drop those you did not create (`DROP USER`).
 
 **SQL query history:** the server keeps none by default (`SQL_QUERY_HISTORY_SIZE=0`), because the node that applies a
 new password would keep its `ALTER USER` statement there (`SYS.SQL_QUERIES_HISTORY`), readable by every user, until it

@@ -69,8 +69,9 @@ options are first read, naming the key, as an invalid server setting does.
 * Bad, because only the text of the server's answer tells an inactive cluster from other failures: the predicate matches
   "cluster is inactive", which has to be rechecked on an Ignite upgrade
 * Neutral, because a new cluster that still waits for its server nodes accepts only the default password: a client with
-  the configured one is refused at once, without retries, until the cluster is activated and the password applied. A
-  refused login is not retried, as most of them would fail again, and the next call connects anew
+  the configured one is refused at once, without retries (seen on Ignite 2.18.0, 2026-12-30), until the cluster is
+  activated and the password applied. A refused login is not retried, as most of them would fail again, and the next
+  call connects anew
 * Good, because one dependency less, and no exposure to Polly's API changes
 * Good, because callers of the blocking members get a compiler warning naming the async member to use
 * Good, because a mistyped true/false key fails at once, with the key named
