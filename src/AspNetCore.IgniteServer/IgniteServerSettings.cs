@@ -54,6 +54,7 @@ internal sealed partial class IgniteServerSettings
     ];
 
     private readonly List<string> bindingErrors = [];
+    private readonly SortedSet<string> givenNames = new(StringComparer.Ordinal);
 
     [ConfigurationKeyName("CONFIG_FILE")]
     public string? ConfigFile { get; set; }
@@ -141,6 +142,9 @@ internal sealed partial class IgniteServerSettings
     internal bool UsesKubernetesDiscovery =>
         ClusterEndpoints.Count == 0 && !UseTcpDiscoveryStaticIpFinder && SpiPort is null;
 
+    /// <summary>The names of the settings that a source sets, for the log: a mistyped name is missing from them.</summary>
+    internal IReadOnlyCollection<string> GivenNames => givenNames;
+
     /// <summary>
     ///     Binds the settings. The list settings (<see cref="ListSettings" />) are lists (CLUSTER_ENDPOINTS__0, ...) or
     ///     comma-separated values, taken from the source of the highest priority that sets them. An empty setting (e.g.,
@@ -161,6 +165,7 @@ internal sealed partial class IgniteServerSettings
                 continue;
             }
 
+            settings.givenNames.Add(key);
             try
             {
                 property.SetValue(settings, configuration.GetValue(property.PropertyType, key));
@@ -173,7 +178,12 @@ internal sealed partial class IgniteServerSettings
 
         foreach (var (property, key) in ListSettings)
         {
-            property.SetValue(settings, GetList(configuration, key));
+            var list = GetList(configuration, key);
+            property.SetValue(settings, list);
+            if (list.Count > 0)
+            {
+                settings.givenNames.Add(key);
+            }
         }
 
         return settings;

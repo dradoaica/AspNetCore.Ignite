@@ -47,11 +47,11 @@ utilization says nothing for a pre-touched heap.
 
 * Good, because data survives pod restarts and rescheduling, and the WAL can sit on its own disk
 * Good, because an autoscaler cannot remove data-holding nodes
+* Good, because `helm upgrade` keeps the pods that the autoscaler added, and an autoscaled cluster has a
+  PodDisruptionBudget whatever `replicaCount` is
 * Bad, because upgrading from chart 2.18.x recreates the StatefulSet (documented steps)
 * Bad, because deleting all pods needs a cluster deactivation first
 * Bad, because scale-down is manual, one node at a time
-* Good, because `helm upgrade` keeps the pods that the autoscaler added, and an autoscaled cluster has a
-  PodDisruptionBudget whatever `replicaCount` is
 * Bad, because tools that only render the chart (e.g., Argo CD) cannot look up the running replicas, so they reset them
   to `replicaCount` (a comment in `values.yaml` says what to do)
 * Neutral, because of `container.ports`, the server gets only the management port: the others describe the ports it

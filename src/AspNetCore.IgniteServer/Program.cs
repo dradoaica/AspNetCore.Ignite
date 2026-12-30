@@ -13,6 +13,7 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -61,6 +62,8 @@ static async Task<int> RunServerAsync(IReadOnlyDictionary<string, string?> overr
     try
     {
         var settings = IgniteServerSettings.Load(configuration);
+        // names only: some values are passwords
+        Log.Information("Settings given: {Settings:l}", string.Join(", ", settings.GivenNames.DefaultIfEmpty("none")));
         var errors = settings.Validate();
         if (errors.Count > 0)
         {

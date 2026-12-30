@@ -22,7 +22,7 @@ Kubernetes needs startup, liveness and readiness probes, and operators need metr
 `/health/readiness` and Prometheus `/metrics`, and pushes the same instruments over OTLP when
 `OTEL_EXPORTER_OTLP_ENDPOINT` is set (`BuildWithManagement` in `src/AspNetCore.IgniteServer/Program.cs`,
 `IgniteNodeMetrics`). It replaces the OpenCensus metrics of earlier versions (Security and defaults in
-`docs/upgrading.md`). This documents a decision the code already embodies (existing-system map, D16).
+`docs/upgrading.md`). This records an existing decision (existing-system map, D16).
 
 The port is plain HTTP, without authentication, on all interfaces (`ListenAnyIP`): any pod that reaches it reads the
 cluster's topology and cache names (label `cache`). The endpoints only read. Should the server restrict the port

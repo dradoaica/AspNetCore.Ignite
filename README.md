@@ -45,9 +45,13 @@ docker run -d --name aspnetcore.ignite-server -p 10800:10800 -p 9464:9464 -v ign
 curl http://localhost:9464/health/readiness
 ```
 
+Give Docker about 5 GB of memory for the node: 1 GB of heap and 2 GB of data at the defaults, and what the JVM needs
+([Configuring Memory](docs/configuration.md#configuring-memory) has the formula and the settings that lower it).
+
 Thin clients connect to port 10800 (user `ignite`, the password above); `/metrics` on port 9464 serves Prometheus
 metrics. The readiness probe answers `Healthy` once the node runs and holds its data, some seconds after the start; the
-volume keeps that data across container restarts.
+volume keeps that data across container restarts. For two nodes, see the
+[Compose example](docs/configuration.md#examples).
 
 ## Documentation
 

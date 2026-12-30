@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 namespace AspNetCore.Ignite;
 
 /// <summary>The thin client connection (connected on first use, with retries) and its caches.</summary>
-public class IgniteManager : IIgniteManager, IDisposable
+public partial class IgniteManager : IIgniteManager, IDisposable
 {
     // The blocking members tie up a thread for the whole connection retry (docs/adrs/0020); removed in the next major
     // version, as the obsolete members of CacheFactory.
@@ -32,6 +32,7 @@ public class IgniteManager : IIgniteManager, IDisposable
     // Cancelled by Dispose: ends the connection retries in progress.
     private readonly CancellationTokenSource disposeCancellation = new();
     private readonly IgniteClientConfiguration igniteClientConfiguration;
+    private readonly ILogger? logger;
     private readonly IgniteClientOptions options;
     private readonly Lock syncRoot = new();
     private Task<IIgniteClient>? connecting;
@@ -58,6 +59,7 @@ public class IgniteManager : IIgniteManager, IDisposable
     public IgniteManager(IgniteClientOptions options, ILoggerFactory? loggerFactory = null)
     {
         this.options = options;
+        logger = loggerFactory?.CreateLogger(IgniteLoggerAdapter.CategoryName);
         igniteClientConfiguration = IgniteClientFactory.GetIgniteClientConfiguration(
             options,
             loggerFactory == null ? null : new IgniteLoggerAdapter(loggerFactory)
@@ -93,7 +95,8 @@ public class IgniteManager : IIgniteManager, IDisposable
         return Retry(
             options.OperationRetryCount,
             () => CreateCacheClient<TKey, TData>(client, cacheName, extendConfigurationAction),
-            RetryDelay
+            RetryDelay,
+            LogRetry($"create the cache {cacheName}")
         );
     }
 
@@ -111,7 +114,8 @@ public class IgniteManager : IIgniteManager, IDisposable
                 options.OperationRetryCount,
                 () => CreateCacheClient<TKey, TData>(client, cacheName, extendConfigurationAction),
                 RetryDelay,
-                cancellationToken
+                cancellationToken,
+                LogRetry($"create the cache {cacheName}")
             )
             .ConfigureAwait(false);
     }
@@ -121,7 +125,12 @@ public class IgniteManager : IIgniteManager, IDisposable
     public void DestroyCache(string cacheName)
     {
         var client = GetIgniteClient();
-        _ = Retry(options.OperationRetryCount, () => DestroyCache(client, cacheName), RetryDelay);
+        _ = Retry(
+            options.OperationRetryCount,
+            () => DestroyCache(client, cacheName),
+            RetryDelay,
+            LogRetry($"destroy the cache {cacheName}")
+        );
     }
 
     /// <inheritdoc />
@@ -132,7 +141,8 @@ public class IgniteManager : IIgniteManager, IDisposable
                 options.OperationRetryCount,
                 () => DestroyCache(client, cacheName),
                 RetryDelay,
-                cancellationToken
+                cancellationToken,
+                LogRetry($"destroy the cache {cacheName}")
             )
             .ConfigureAwait(false);
     }
@@ -217,7 +227,8 @@ public class IgniteManager : IIgniteManager, IDisposable
                     options.ConnectRetryCount,
                     () => Connect(igniteClientConfiguration),
                     RetryDelay,
-                    disposeCancellation.Token
+                    disposeCancellation.Token,
+                    LogRetry("connect to Ignite")
                 )
                 .ConfigureAwait(false);
         }
@@ -254,12 +265,41 @@ public class IgniteManager : IIgniteManager, IDisposable
         Action<CacheClientConfiguration>? extendConfigurationAction
     ) => CacheFactory.GetOrCreateCacheClient<TKey, TData>(client, cacheName, extendConfigurationAction, options.Cache);
 
+    // Without it, a wrong address looks like a hang until the last retry has failed.
+    private Action<Exception, int, TimeSpan>? LogRetry(string action) => logger == null
+        ? null
+        : (ex, retriesLeft, wait) => LogRetry(
+            logger,
+            action,
+            wait.TotalSeconds,
+            retriesLeft,
+            ex.GetBaseException().Message
+        );
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "Could not {Action}; trying again in {Seconds} s (retries left: {RetriesLeft}): {Reason}"
+    )]
+    private static partial void LogRetry(
+        ILogger logger,
+        string action,
+        double seconds,
+        int retriesLeft,
+        string reason
+    );
+
     /// <summary>
     ///     Runs <paramref name="action" />, and again after each transient failure (<see cref="IsTransient" />), at most
     ///     <paramref name="retryCount" /> more times, waiting <paramref name="delay" />(n) before the n-th retry. The last
-    ///     failure, or one that is not transient, is thrown.
+    ///     failure, or one that is not transient, is thrown. <paramref name="onRetry" /> gets each other failure, with the
+    ///     retries left and the wait before the next one.
     /// </summary>
-    internal static T Retry<T>(int retryCount, Func<T> action, Func<int, TimeSpan> delay)
+    internal static T Retry<T>(
+        int retryCount,
+        Func<T> action,
+        Func<int, TimeSpan> delay,
+        Action<Exception, int, TimeSpan>? onRetry = null
+    )
     {
         for (var retry = 1; ; retry++)
         {
@@ -269,7 +309,9 @@ public class IgniteManager : IIgniteManager, IDisposable
             }
             catch (Exception ex) when (retry <= retryCount && IsTransient(ex))
             {
-                Thread.Sleep(delay(retry));
+                var wait = delay(retry);
+                onRetry?.Invoke(ex, retryCount - retry + 1, wait);
+                Thread.Sleep(wait);
             }
         }
     }
@@ -279,7 +321,8 @@ public class IgniteManager : IIgniteManager, IDisposable
         int retryCount,
         Func<T> action,
         Func<int, TimeSpan> delay,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Action<Exception, int, TimeSpan>? onRetry = null
     )
     {
         for (var retry = 1; ; retry++)
@@ -291,7 +334,9 @@ public class IgniteManager : IIgniteManager, IDisposable
             }
             catch (Exception ex) when (retry <= retryCount && IsTransient(ex))
             {
-                await Task.Delay(delay(retry), cancellationToken).ConfigureAwait(false);
+                var wait = delay(retry);
+                onRetry?.Invoke(ex, retryCount - retry + 1, wait);
+                await Task.Delay(wait, cancellationToken).ConfigureAwait(false);
             }
         }
     }

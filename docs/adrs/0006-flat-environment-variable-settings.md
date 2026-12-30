@@ -47,6 +47,9 @@ into one clear exit code, and a list setting comes from one source only, so sour
 * Good, because a value of the wrong type (e.g., `USE_SSL=1`) is listed with the other errors
 * Good, because the invalid settings that `IgniteServerSettings.Validate` covers fail fast, all listed at once
 * Bad, because the keys are a public contract: renaming or removing one breaks deployments and the chart
+* Bad, because a mistyped name (e.g., `ACTIVATION_MIN_SERVER_NODE`, without the final S) cannot be refused, as the
+  environment also holds the variables of other programs. The server logs the names of the settings that it was given at
+  the start, never their values (`IgniteServerSettings.GivenNames`): a mistyped one is missing there
 * Bad, because `SQL_QUERY_HISTORY_SIZE` is an exception: empty, it means Ignite's default, not the server's
 * Bad, because a large surface to document and keep compatible
 * Bad, because the settings are applied after a `-ConfigFile`, so one with a default replaces what the file sets for the
@@ -55,7 +58,8 @@ into one clear exit code, and a list setting comes from one source only, so sour
 
 ### Confirmation
 
-`DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; `IgniteServerSettingsTests`;
+`DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; `IgniteServerSettingsTests` (among them
+`GivenNames_AreTheKnownSettingsThatAreSet`);
 `IgniteConfigurationFactoryTests` (among them `SslSettings_EachReachTheirOwnProperty_OfTheNodeAndOfTheClientConnector`
 and `Options_SetJvmOptionsTimeoutsPoolsAndStorage`, with a value of its own for each setting); `ServerCommandLineTests`;
 the integration test `Metrics_ArePushedToAnOpenTelemetryCollector` (with an empty `OTEL_SERVICE_NAME`). New settings
@@ -67,7 +71,7 @@ On 2026-11-27 the maintainer decided to keep all 71 settings, including those th
 could replace (thread pools, `JVM_*` sizes, metrics frequencies): the chart passes `env` through, so removing one would
 break chart users. That decision is recorded only here; accepting this record confirms it.
 
-Fixed within this decision (Tier 3), in 2.19.0 between 2026-12-21 and 2026-12-25, authorized by the maintainer before
+Fixed within this decision (Tier 3), in 2.19.0 between 2026-12-21 and 2026-12-30, authorized by the maintainer before
 acceptance:
 
 * Listed as errors before the start: metrics times of `0`, values of the wrong type, missing SSL files, and numbers for
@@ -75,6 +79,8 @@ acceptance:
 * An empty setting is not set, an empty `OTEL_SERVICE_NAME` included.
 * Every item of a list setting is split at its commas (`-Cluster "a:47500,b:47500"`), and `-PersistenceEnabled false`
   overrides `PERSISTENCE_ENABLED=true`.
+* The log names the settings that were given: a server with a mistyped name had started alone and become ready without a
+  hint. Guessing similar names instead could warn about the variables of other programs.
 
 ## Sources
 

@@ -22,8 +22,8 @@ no sample keystores; REST and the TCP binary protocol (`REST_ENABLED`) and peer 
 (Security and defaults in `docs/upgrading.md`, `IgniteServerSettings.PeerClassLoadingEnabled`,
 `IgniteServerSettings.PeerAssemblyLoading`, `IgniteServerSettings.ToSpringConfigXmlPlaceholders`). The server logs a
 warning when nodes connect without SSL, when thin clients send passwords without it, or when REST, peer assembly or
-class loading is on (`IgniteServerHostedService.LogSecurityWarnings`). This part documents a decision the code already
-embodies (existing-system map, D19).
+class loading is on (`IgniteServerHostedService.LogSecurityWarnings`). This part records an existing decision
+(existing-system map, D19).
 
 The SQL query history's default is new in 2.19.0. The node that applies a new `IGNITE_USER_PASSWORD` runs
 `ALTER USER … WITH PASSWORD '…'` (ADR-0010), and Ignite keeps each node's recent SQL statements in

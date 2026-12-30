@@ -48,6 +48,23 @@ public sealed class IgniteServerSettingsTests
         Assert.Equal(TimeSpan.FromSeconds(5), settings.GetBaselineAutoAdjustTimeout(true));
     }
 
+    /// <summary>The server logs these names at the start: a mistyped setting is missing, and no value shows.</summary>
+    [Fact]
+    public void GivenNames_AreTheKnownSettingsThatAreSet() => Assert.Equal(
+        ["CLUSTER_ENDPOINTS", "IGNITE_USER_PASSWORD", "SQL_QUERY_HISTORY_SIZE", "USE_SSL",],
+        Load(
+            new Dictionary<string, string?>
+            {
+                ["USE_SSL"] = "1", // invalid, but given
+                ["IGNITE_USER_PASSWORD"] = "secret",
+                ["CLUSTER_ENDPOINTS:0"] = "a:47500",
+                ["SQL_QUERY_HISTORY_SIZE"] = "", // Ignite's default instead of the server's
+                ["WAL_MODE"] = "", // not set
+                ["ACTIVATION_MIN_SERVER_NODE"] = "3", // mistyped
+            }
+        ).GivenNames
+    );
+
     [Theory]
     [InlineData(null, null, null, null, true)]
     [InlineData("prod", null, null, null, true)]

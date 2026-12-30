@@ -50,6 +50,9 @@ run other code with the release secrets, and updates arrive as reviewable pull r
   need a bump here for every chart change; the paired versions are checked instead
   (`scripts/ci/check-paired-versions.sh`)
 
+* Bad, because no check notices when a symbol or heading that the specs or a decision record cite is renamed; whoever
+  renames one has to search for it
+
 ### Confirmation
 
 The `image` and `tests` jobs; `scripts/check-vulnerable-packages.sh`; the governance check of
@@ -70,6 +73,11 @@ Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer b
   subdirectory of `docs/` is broken (2026-12-29).
 * The documentation tests with `-c Release`, as CI does; the unit test project copies the sample keystores itself, which
   the server project has in Debug builds only (2026-12-25).
+
+The specs in `docs/initial-product-specs` cite symbols, test names and headings since 2026-12-30, as the decision
+records do, instead of some 400 line numbers: five lines added to a source file made them wrong, and every check still
+passed. A line number leads straight to the place, but a name stays right when the code around it moves. The framework's
+command for mapping existing code (`.agents/commands/cmd-map-existing-code.md`) still asks for line numbers.
 
 ## Sources
 

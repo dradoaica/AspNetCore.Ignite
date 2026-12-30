@@ -12,6 +12,42 @@ dotnet nuget add source https://nuget.pkg.github.com/dradoaica/index.json --name
 dotnet add package AspNetCore.Ignite
 ```
 
+A complete application (`Program.cs`), for the node of the quick start; keep the password out of the code, e.g., in the
+environment (`ASPNETCORE_IGNITE_PASSWORD`):
+
+```csharp
+using Apache.Ignite.Core.Client.Cache;
+using AspNetCore.Ignite;
+using AspNetCore.Ignite.Abstractions;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddIgnite(options =>
+{
+    options.Endpoints = ["localhost:10800"];
+    options.UserName = "ignite";
+});
+builder.Services.AddHealthChecks().AddIgnite();
+
+var app = builder.Build();
+app.MapHealthChecks("/health");
+
+// connects on the first request and keeps the cache for the later ones; after a failure, the next request tries again
+var ignite = app.Services.GetRequiredService<IIgniteManager>();
+ICacheClient<int, string>? names = null;
+async Task<ICacheClient<int, string>> GetNamesAsync() =>
+    names ??= await ignite.GetOrCreateCacheClientAsync<int, string>("names");
+
+app.MapPut("/names/{id:int}/{name}", async (int id, string name) => await (await GetNamesAsync()).PutAsync(id, name));
+app.MapGet("/names/{id:int}", async (int id) =>
+    await (await GetNamesAsync()).TryGetAsync(id) is { Success: true } found
+        ? Results.Ok(found.Value)
+        : Results.NotFound());
+
+app.Run();
+```
+
+The ways to configure it (`using AspNetCore.Ignite;`):
+
 ```csharp
 services.AddIgnite();                                         // the ASPNETCORE_IGNITE_* settings below
 services.AddIgnite(configuration.GetSection("Ignite"));       // or a section bound to IgniteClientOptions
@@ -64,7 +100,9 @@ first read:
 - `RetryLimit`, `SocketTimeout` (default `5`, `30 s`): Thin client retries of read operations and socket timeout.
 - `ConnectRetryCount`, `OperationRetryCount` (default `6`, `3`): Retries of connecting (about 90 seconds in all) and,
   once connected, of transient failures (lost connection, cluster not active), after waits of 2, 4, 8, 16, then 30
-  seconds. The obsolete blocking members block their thread meanwhile.
+  seconds. Each wait is logged as a warning with its reason, so a wrong address shows at once. Lower
+  `ConnectRetryCount`, or pass a `CancellationToken`, where a web request must not wait that long. The obsolete blocking
+  members block their thread meanwhile.
 - `Cache.Backups` (default `1`): Backups of created caches. A write returns once the primary copy has it, and nodes that
   fail in the next moment may lose it. For caches that must not, set `WriteSynchronizationMode` to `FullSync` in the
   `extendConfigurationAction` that creates them: writes then wait for the backups.

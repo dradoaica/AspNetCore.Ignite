@@ -38,7 +38,7 @@ public sealed class LoggerAdapterTests
     public void IgniteLoggerAdapter_WritesToMicrosoftExtensionsLogging()
     {
         CollectingLogger logger = new();
-        IgniteLoggerAdapter igniteLogger = new(logger);
+        IgniteLoggerAdapter igniteLogger = new((ILogger)logger);
 
         igniteLogger.Log(IgniteLogLevel.Error, "failed {0}", [42,], null, "Client", null, null);
 
@@ -46,23 +46,5 @@ public sealed class LoggerAdapterTests
         Assert.Equal(LogLevel.Error, level);
         Assert.Equal("[Client] failed 42", message);
         Assert.False(igniteLogger.IsEnabled(IgniteLogLevel.Trace));
-    }
-
-    private sealed class CollectingLogger : ILogger
-    {
-        public List<(LogLevel Level, string Message)> Entries { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
-
-        public void Log<TState>(
-            LogLevel logLevel,
-            EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter
-        ) => Entries.Add((logLevel, formatter(state, exception)));
     }
 }

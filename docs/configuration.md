@@ -18,6 +18,9 @@ Options:
   -PersistenceEnabled           If set, it enables persistence mode; the value false overrides PERSISTENCE_ENABLED=true.
 ```
 
+The log names the settings that were given at the start ("Settings given: ...", never their values; `OTEL_*` and
+`Serilog__*` are not among them): a mistyped name is ignored, and missing there.
+
 Option names are case-sensitive. Every option is also a [setting](#settings), so it can be given as an environment
 variable.
 
@@ -349,6 +352,38 @@ dotnet AspNetCore.IgniteServer.dll -OnHeap 1024 -OffHeap 2048 -Cluster "127.0.0.
 `scripts/ignite-run-inmem.sh` runs this from the build output directory. Despite its name, the node keeps its data on
 disk (`work`, next to the server), as authentication needs persistence: `ENABLE_AUTHENTICATION=false` keeps the data in
 memory only.
+
+A cluster of two nodes with Docker Compose (`IGNITE_USER_PASSWORD='<password>' docker compose up -d`). Every node needs
+its own volume and consistent id; the cluster is activated once both have joined:
+
+```yaml
+x-node: &node
+  image: ghcr.io/dradoaica/aspnetcore.ignite-server:2.19.0
+  stop_grace_period: 40s # above SHUTDOWN_TIMEOUT_IN_SECONDS (30)
+x-environment: &environment
+  IGNITE_USER_PASSWORD: ${IGNITE_USER_PASSWORD:?set a password}
+  CLUSTER_ENDPOINTS: ignite-0:47500,ignite-1:47500
+  ACTIVATION_MIN_SERVER_NODES: 2
+
+services:
+  ignite-0:
+    <<: *node
+    environment: { <<: *environment, DEFAULT_CONSISTENT_ID: ignite-0 }
+    ports: [ "10800:10800", "9464:9464" ]
+    volumes: [ "ignite-0:/app/work" ]
+  ignite-1:
+    <<: *node
+    environment: { <<: *environment, DEFAULT_CONSISTENT_ID: ignite-1 }
+    volumes: [ "ignite-1:/app/work" ]
+
+volumes:
+  ignite-0:
+  ignite-1:
+```
+
+Before `docker compose down`, deactivate the cluster ([Stopping](#stopping)):
+`docker compose exec ignite-0 control.sh --set-state INACTIVE --yes`. Clients on the host reach only `ignite-0`, so turn
+[cluster discovery](client.md#options) off in them.
 
 ## Persistent Mode
 

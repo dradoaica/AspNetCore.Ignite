@@ -22,8 +22,8 @@ use, shares one connection attempt among concurrent callers, and retries at thre
 (`ConnectRetryCount`), its own operations on transient failures (`OperationRetryCount`), and the thin client's reads
 (`RetryLimit`); waits grow 2, 4, 8, 16, then 30 seconds (`IgniteManager`,
 `IgniteClientFactory.GetIgniteClientConfiguration`). The options come from a configuration section, a delegate, or the
-flat `ASPNETCORE_IGNITE_*` keys (`IgniteClientOptions.ApplyConfigurationKeys`). This documents a decision the code
-already embodies (existing-system map, D20).
+flat `ASPNETCORE_IGNITE_*` keys (`IgniteClientOptions.ApplyConfigurationKeys`). This records an existing decision
+(existing-system map, D20).
 
 Three problems were addressed in 2.19.0:
 
@@ -85,6 +85,8 @@ options are first read, naming the key, as an invalid server setting does.
   fail until they switch or suppress `CS0618`
 * Bad, because `IIgniteManager` gains `DestroyCacheAsync`, which implementations outside the library must add
 * Bad, because the obsolete members still block for up to about 90 s by default until their removal
+* Good, because each wait is logged as a warning with its reason (`IgniteManager.LogRetry`), so a wrong address shows at
+  once instead of looking like a hang; at most six lines per connection attempt, which all callers share
 * Bad, because a health check that gives up after its timeout leaves its thread-pool thread waiting for the cluster's
   answer up to the socket timeout (`IgniteHealthCheck.CheckHealthAsync`): a few threads while a cluster hangs
 * Good, because no thread waits between the connection retries (`IgniteManager.RetryAsync`), and `Dispose` ends
@@ -101,10 +103,11 @@ options are first read, naming the key, as an invalid server setting does.
 ### Confirmation
 
 `IgniteManagerTests` (transient classification, delays, shared connection, cancellation,
-`Dispose_EndsTheConnectionRetries`, and the retry helper); `IgniteClientFactoryTests` (among them
-`WithoutClusterDiscovery_ThereAreNoHeartbeats` and `ObsoleteMembers_AreRemovedInTheNextMajorVersion`);
-`IgniteHealthCheckTests`; `IgniteClientOptionsTests`; the integration tests `IgniteManager_CreatesUsesAndDestroysCaches`
-and `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined`, in which a client waits for the activation.
+`Dispose_EndsTheConnectionRetries`, `ConnectionRetries_AreLoggedBeforeTheyWait`, and the retry helper);
+`IgniteClientFactoryTests` (among them `WithoutClusterDiscovery_ThereAreNoHeartbeats` and
+`ObsoleteMembers_AreRemovedInTheNextMajorVersion`); `IgniteHealthCheckTests`; `IgniteClientOptionsTests`; the
+integration tests `IgniteManager_CreatesUsesAndDestroysCaches` and
+`PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined`, in which a client waits for the activation.
 
 ## More Information
 
@@ -119,6 +122,11 @@ Fixed within this decision (Tier 3):
   upgrade.
 * `DestroyCacheAsync` and `DestroyCache` are retried, as `OperationRetryCount` promises; destroying a cache twice does
   no harm (2026-12-24).
+* The retries are logged. They were silent: with a wrong port, a request of a new application waited 80 s, and its log
+  had no line about Ignite in the first 40 s (2026-12-30).
+* `docs/client.md` has a complete example, which was run as shown against a cluster of two nodes, and,
+  without connection retries, also started before the cluster; the earlier one did not compile without a `using` that
+  the page did not name (2026-12-30).
 * An inactive cluster is retried: the server answers `ClientStatusCode.Fail`, not the
   `ClientStatusCode.InvalidNodeState` that `IgniteManager.IsTransient` expected, so calls had failed after 0.1 s (Ignite
   2.18.0). The strongest argument against matching the text is that it can change without notice; the retry would then

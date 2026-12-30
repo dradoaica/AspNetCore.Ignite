@@ -113,7 +113,10 @@ options there:
   days before expiry, and a renewal that changes the issuer needs the trust stores reloaded first
 
 Open: once the image runs Ignite 2.19, compare a reload on file change with the restart in `SslScenarioTests`, and
-revisit the chosen option. `docs/configuration.md` (Certificate rotation) describes both mechanisms meanwhile.
+revisit the chosen option. What the restart costs to maintain weighs in: 411 lines that only serve it
+(`SslFileRestarter`, `SslStore`, `FileChangeWatcher`) with 566 lines of tests, and the restart phases of
+`IgniteServerRunner` and of the TLA+ spec (counted on 2026-12-30). `docs/configuration.md` (Certificate rotation)
+describes both mechanisms meanwhile.
 
 ## Sources
 

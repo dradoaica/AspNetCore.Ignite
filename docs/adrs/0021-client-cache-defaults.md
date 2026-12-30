@@ -38,7 +38,7 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
 
 ### Consequences
 
-* Good, because survives the loss of one node
+* Good, because the data survives the loss of one node
 * Bad, because Ignite's default write mode stays (`PrimarySync`): a write returns before the backups have it. When the
   backup node was killed right after 1,000 writes and the primary one after it, the backup's disk lacked 507 of them in
   4 of 16 runs, and in none of 16 with `FullSync` (two persistent nodes, Ignite 2.18.0, 2026-12-30). `FullSync` as the

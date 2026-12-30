@@ -1,5 +1,6 @@
 using Apache.Ignite.Core.Client;
 using AspNetCore.Ignite.Options;
+using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using System.Net.Sockets;
 using Xunit;
@@ -206,6 +207,24 @@ public sealed class IgniteManagerTests
         );
 
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"took {stopwatch.Elapsed}");
+    }
+
+    [Fact]
+    public async Task ConnectionRetries_AreLoggedBeforeTheyWait()
+    {
+        CollectingLogger logger = new();
+        using IgniteManager igniteManager = new(new IgniteClientOptions(), logger)
+        {
+            Connect = _ => throw new IgniteClientException("x", new SocketException(111), ClientStatusCode.Fail),
+        };
+        using CancellationTokenSource cancellation = new(TimeSpan.FromMilliseconds(500));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => igniteManager.GetClientAsync(cancellation.Token));
+
+        var (level, message) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, level);
+        Assert.StartsWith("Could not connect to Ignite; trying again in 2 s (retries left: 6): ", message);
+        Assert.EndsWith(new SocketException(111).Message, message);
     }
 
     [Fact]
