@@ -1,4 +1,10 @@
-# Governance checker
+# Scripts
+
+[Development](../docs/development.md#tests) lists the scripts that CI and maintainers use; `ignite-run-inmem.sh` starts
+a local node ([Examples](../docs/configuration.md#examples)). Each script's header says how to run it. This page
+describes the governance checker.
+
+## Governance checker
 
 `govern_check.py` checks the governance rules a machine can verify. Usage (Python 3.13+, read-only, no dependencies):
 
@@ -9,7 +15,7 @@
 When to run it, and what to do with the result, is in `.agents/rules/02-governance-checks.md`. This page explains each
 check. Every check mirrors a text rule, and the text wins if they disagree.
 
-## Checks
+### Checks
 
 The schema (keys, list-typed keys, statuses) is read from each folder's templates (files named `<type>-template*.md`);
 templates and READMEs are not checked. Tests in `scripts/tests/` fail if the checker's hardcoded statuses or naming

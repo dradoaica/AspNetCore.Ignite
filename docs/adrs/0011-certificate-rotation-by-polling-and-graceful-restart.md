@@ -64,6 +64,8 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 * Neutral, because only the store and its password are checked, not its certificates (e.g., an expired one), and only
   for files that opened when the watch began: in a format that only Java reads, a renewed file restarts the node
   unchecked
+* Bad, because a renewal that also changes the CA breaks up a cluster with `USE_SSL`: the restarted node trusts only the
+  new CA, so the others and it refuse each other until they have restarted too (More Information)
 * Bad, because files that cannot be watched (e.g., in a missing directory) stop the server before its node starts
 
 ### Confirmation
@@ -97,6 +99,17 @@ Fixed within this decision (Tier 3):
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance: the wait on 2026-12-05, the fixes on the dates
 above.
+
+Measured on 2026-12-30 (Ignite 2.18.0, the Helm chart on MicroK8s, three persistent nodes with both kinds of TLS, new
+files in the Secret of the stores):
+
+* With the same CA, the three nodes restarted within a minute, no pod restarted, and all three were in the cluster
+  whenever it was asked, every 30 seconds.
+* With another CA, the first node could not rejoin: its JVM halted, and its container restarted again and again (5
+  times) while the other two waited for it, up to the 10 minutes. Then the second one failed in the same way, and one
+  node was left, which deactivated the cluster to restart. All three were ready again after 12 minutes, by themselves.
+  An in-memory cluster would have lost its data. Meanwhile, `control.sh` failed in the pods whose node had not restarted
+  ("SSL handshake failed"), as it reads the new files.
 
 Ignite 2.19 reloads SSL contexts without a restart (its 2.19.0 release notes, and SSL/TLS, Upgrading Certificates, in
 the documentation of its `ignite-2.19` branch): `control.sh --ssl reload` reloads the stores of every server and

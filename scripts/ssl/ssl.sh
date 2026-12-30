@@ -3,8 +3,9 @@
 # (thin-client-cert.pfx), password 123456, in this directory. Copy the results to src/AspNetCore.IgniteServer/config.
 # For a set of your own, put the host names that clients connect to in server_key.cnf (DNS.1, DNS.2, ...) first, and let
 # the clients trust ca.crt. The user of the server (1001 in the image) must be able to read the three files, and only
-# you can read thin-client-cert.pfx at first (docs/configuration.md, Examples). Needs openssl and keytool (of a JDK or
-# JRE).
+# you can read thin-client-cert.pfx at first (docs/configuration.md, Examples). A second run renews the certificates and
+# keeps the CA: the nodes of a running cluster would refuse each other with a new one (delete ca.key to make one). Needs
+# openssl and keytool (of a JDK or JRE).
 #   scripts/ssl/ssl.sh
 set -euo pipefail
 
@@ -12,8 +13,13 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 rm -f -- *.jks *.attr
-openssl genrsa -out ca.key 2048
-openssl req -x509 -new -nodes -key ca.key -out ca.crt -sha256 -days 3650 -config ca_key.cnf
+# what openssl ca keeps: the certificates it issued, and the next serial number
+touch index.txt
+[[ -f serial ]] || echo 1000 > serial
+if [[ ! -f ca.key || ! -f ca.crt ]]; then
+  openssl genrsa -out ca.key 2048
+  openssl req -x509 -new -nodes -key ca.key -out ca.crt -sha256 -days 3650 -config ca_key.cnf
+fi
 keytool -deststorepass 123456 -noprompt -import -v -trustcacerts -file ca.crt -alias certificateauthority -keystore trust.jks
 
 openssl genrsa -out server.key 2048

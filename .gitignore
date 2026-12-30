@@ -411,3 +411,5 @@ scripts/ssl/*.jks
 scripts/ssl/certs/
 scripts/ssl/*.old
 scripts/ssl/*.attr
+scripts/ssl/index.txt
+scripts/ssl/serial

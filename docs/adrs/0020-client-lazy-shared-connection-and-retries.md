@@ -107,7 +107,8 @@ options are first read, naming the key, as an invalid server setting does.
 ### Confirmation
 
 `IgniteManagerTests` (transient classification, delays, shared connection, cancellation,
-`Dispose_EndsTheConnectionRetries`, `ConnectionRetries_AreLoggedBeforeTheyWait`, and the retry helper);
+`Dispose_EndsTheConnectionRetries`, `AConnectionThatSucceedsAfterDispose_IsClosed`,
+`ConnectionRetries_AreLoggedBeforeTheyWait`, and the retry helper);
 `IgniteClientFactoryTests` (among them `WithoutClusterDiscovery_ThereAreNoHeartbeats` and
 `ObsoleteMembers_AreRemovedInTheNextMajorVersion`); `IgniteHealthCheckTests`; `IgniteClientOptionsTests`; the
 integration tests `IgniteManager_CreatesUsesAndDestroysCaches` and

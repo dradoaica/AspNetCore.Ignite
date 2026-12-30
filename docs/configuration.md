@@ -418,7 +418,7 @@ connect to in `server_key.cnf` (e.g., `DNS.1 = localhost`), then:
 
 ```
 ./ssl.sh
-mkdir -p certs && cp server.jks trust.jks thin-client-cert.pfx certs/
+mkdir -p certs && cp -f server.jks trust.jks thin-client-cert.pfx certs/
 chmod 600 certs/* && sudo chown 1001 certs/*   # on Linux: the image runs as user 1001
 docker run -d --name ignite-tls -p 10800:10800 -p 9464:9464 -v ignite-tls-work:/app/work -v "$PWD/certs:/certs:ro" \
   -e IGNITE_USER_PASSWORD='<password>' -e USE_CLIENT_SSL=true \
@@ -431,6 +431,9 @@ docker run -d --name ignite-tls -p 10800:10800 -p 9464:9464 -v ignite-tls-work:/
 The machines of the clients must trust `ca.crt`; the clients need `UseSsl`, a client certificate (here,
 `thin-client-cert.pfx`) and `SslCheckCertificateRevocation=false`, as this CA publishes no revocation list
 ([TLS errors](client.md#tls-errors)). Change the password `123456` in the script for anything but a test.
+
+To renew the certificates, run the three commands before `docker run` again: the script keeps its CA (`ca.key`, so keep
+that file), and the server restarts its node with the new files ([Certificate rotation](#certificate-rotation)).
 
 ## Persistent Mode
 

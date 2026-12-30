@@ -62,6 +62,8 @@ with one default, as the chart already did, leaving the history one setting away
   writes it with mode `600`), so that on Linux the container's user, 1001, cannot read it from a mounted directory
   until its owner is changed (Examples in `docs/configuration.md`). `keytool` leaves `server.jks`, which holds a
   private key, readable by every user of the machine
+* Bad, because `scripts/ssl/ssl.sh` leaves the key of its CA on the disk, where whoever reads it can issue certificates
+  that nodes and clients trust: a renewal needs it (More Information)
 * Bad, because outside the chart, secure deployment depends on operators heeding warnings
 * Bad, because deployments that read `SYS.SQL_QUERIES_HISTORY` must now set `SQL_QUERY_HISTORY_SIZE`: a changed default
   of the configuration contract (ADR-0006), listed in `docs/upgrading.md` and the release's change record
@@ -91,13 +93,21 @@ fixes (Tier 3):
   `sslContextFactory` of a `-ConfigFile` (2026-12-23). It warns about `REST_ENABLED=true` too, as REST (8080) and the
   TCP binary protocol (11211) are unencrypted (2026-12-30).
 * `scripts/ssl/ssl.sh` makes certificates that validating clients accept: the CA is marked as one, the server
-  certificate has its host names, and a second run renews the stores with the CA (2026-12-24).
+  certificate has its host names, and a second run works (2026-12-24).
 
 Turning TLS on from the documentation alone failed on 2026-12-30, because the server could not read the generated client
 certificate. Since then (Tier 4, authorized by the maintainer before acceptance), `docs/configuration.md` has an example
 that starts the image with generated certificates and says, as the header of `scripts/ssl/ssl.sh` does, that user 1001
 must be able to read them. The example was run on Ignite 2.18.0, with a client that validates the server's certificate.
 Git ignores its `scripts/ssl/certs`, which holds private keys.
+
+Found by renewing the certificates of a running cluster with `scripts/ssl/ssl.sh`, and fixed on 2026-12-30 (Tier 3,
+authorized by the maintainer before acceptance):
+
+* A second run keeps the CA; deleting `ca.key` makes a new one. Every run used to make one, so the nodes of a cluster
+  refused each other during the renewal, which took a three-node cluster about 12 minutes to get over; with the CA
+  kept, it restarted with the renewed certificates within a minute. Every client had to trust the new `ca.crt`, too.
+* `index.txt` and `serial`, which every run changes, are created by the script, and Git ignores them.
 
 The store passwords in `SYS.CONFIGURATION`: on Ignite 2.18.0 (2026-12-24), an ordinary user read them with a `SELECT`
 (`KeyStorePassword`, `TrustStorePassword`). No setting turns the view off, and the stores need their passwords, so there

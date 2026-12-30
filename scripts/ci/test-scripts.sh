@@ -110,15 +110,21 @@ check "coverage below the minimum" "::error::Line coverage 80.0% is below the mi
 check "a report without coverage says so" "::error::No line-rate in $work/empty.xml." 1 \
   "$coverage" "$work/empty.xml" 78
 
-# Twice, as the files of the first run are still there for the second.
+# Twice, as the files of the first run are still there for the second, which renews the certificates and keeps the CA.
 if [[ -n "${CI:-}" ]] || command -v keytool > /dev/null; then
   cp -r "$scripts/../ssl" "$work" && cd "$work/ssl"
-  for _ in 1 2; do ./ssl.sh < /dev/null &> "$work/ssl.log" || { cat "$work/ssl.log"; exit 1; }; done
+  # as in a new clone, also where the script was run before
+  rm -f ca.key ca.crt index.txt serial
+  generate() { ./ssl.sh < /dev/null &> "$work/ssl.log" || { cat "$work/ssl.log"; exit 1; }; }
+  generate && cp ca.crt first-ca.crt && cp server.crt first-server.crt && generate
   extension() { openssl x509 -noout -in "$1" -ext "$2" | tail -n 1 | tr -d ' '; }
   fingerprint() { openssl x509 -noout -fingerprint; }
+  differ() { cmp -s "$1" "$2" || { echo "$1 $2 differ"; return 1; }; }
   stored() { keytool -exportcert -rfc -keystore "$1" -storepass 123456 -alias "$2" | fingerprint; }
   check "the certificates are of the last CA" $'server.crt: OK\nclient.crt: OK' 0 \
     openssl verify -CAfile ca.crt server.crt client.crt
+  check "a second run keeps the CA" "" 0 cmp ca.crt first-ca.crt
+  check "and renews the certificates" "first-server.crt server.crt differ" 1 differ first-server.crt server.crt
   check "strict clients accept the CA" CA:TRUE 0 extension ca.crt basicConstraints
   check "the server certificate has its host names" DNS:server.dradoaica.com 0 extension server.crt subjectAltName
   check "the trust store has the last CA" "$(fingerprint < ca.crt)" 0 stored trust.jks certificateauthority

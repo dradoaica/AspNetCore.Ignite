@@ -188,6 +188,35 @@ public sealed class IgniteManagerTests
     }
 
     [Fact]
+    public async Task AConnectionThatSucceedsAfterDispose_IsClosed()
+    {
+        var closed = 0;
+        var client = Fake.Of<IIgniteClient>((member, _) => member == nameof(IDisposable.Dispose)
+            ? ++closed
+            : throw new NotSupportedException(member)
+        );
+        using ManualResetEventSlim connecting = new();
+        using ManualResetEventSlim answer = new();
+        IgniteManager igniteManager = new(new IgniteClientOptions())
+        {
+            Connect = _ =>
+            {
+                connecting.Set();
+                answer.Wait(TimeSpan.FromSeconds(10));
+                return client;
+            },
+        };
+        var attempt = igniteManager.GetClientAsync();
+        Assert.True(connecting.Wait(TimeSpan.FromSeconds(10)));
+
+        igniteManager.Dispose();
+        answer.Set();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => attempt);
+        Assert.Equal(1, closed);
+    }
+
+    [Fact]
     public async Task GetOrCreateCacheClientAsync_StopsWaitingWhenCancelled()
     {
         // the connection retries would take 2 + 4 + 8 + ... s; cancelling ends the wait, not the shared attempt
