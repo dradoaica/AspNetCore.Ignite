@@ -97,6 +97,13 @@ options are first read, naming the key, as an invalid server setting does.
 * Bad, because `GetOrCreateCacheClientAsync` asks the server on every call and holds the calling thread meanwhile: an
   application that calls it on every request, rather than keeping the cache it returns, waits longer for each read
 
+* Bad, because with TLS, cluster discovery (on by default) needs certificates that name every node's address. On
+  Kubernetes, the client reaches the other nodes by the IP addresses of their pods, so with a certificate for the
+  Service, Ignite.NET logs "Failed to update topology information" as an error and stays on one node, where it works
+  (Ignite 2.18.0, MicroK8s, 2026-12-30; `EnableClusterDiscovery` in `docs/client.md`)
+* Bad, because the retries cover the calls of `IIgniteManager` only: a write to a cache that fails while its node
+  restarts is the application's to retry, as it may have been stored
+
 ### Confirmation
 
 `IgniteManagerTests` (transient classification, delays, shared connection, cancellation,

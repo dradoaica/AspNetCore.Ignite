@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the documentation: every name in the "Where to change what" table of docs/architecture.md is a file or a
-# directory of the repository, docs/client.md (also the readme of the NuGet package) has no relative links, and, with
-# --diagrams, every Mermaid diagram in docs/ parses (that needs Node.js and Google Chrome, as on GitHub's runners).
+# directory of the repository, docs/client.md (also the readme of the NuGet package) has no relative links, what the
+# documentation cites exists (check-citations.py), and, with --diagrams, every Mermaid diagram in docs/ parses (that
+# needs Node.js and Google Chrome, as on GitHub's runners).
 #   scripts/ci/check-docs.sh [--diagrams]
 set -euo pipefail
 
@@ -35,6 +36,8 @@ if grep -o -E '\]\([^)#][^)]*' docs/client.md | grep -v '^](https://'; then
   echo "::error file=docs/client.md::A relative link (above): the file is also the readme of the NuGet package."
   failed=1
 fi
+
+python3 -I scripts/ci/check-citations.py || failed=1
 
 if [[ "${1:-}" == --diagrams ]]; then
   out="$(mktemp -d)"

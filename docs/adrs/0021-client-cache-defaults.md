@@ -43,6 +43,10 @@ leave without data loss, caches are SQL-queryable, and caches of one type share 
   backup node was killed right after 1,000 writes and the primary one after it, the backup's disk lacked 507 of them in
   4 of 16 runs, and in none of 16 with `FullSync` (two persistent nodes, Ignite 2.18.0, 2026-12-30). `FullSync` as the
   default would slow down every write; callers set it per cache (`Cache.Backups` in `docs/client.md`)
+* Bad, because reads may use a backup (Ignite's `ReadFromBackup`) that does not have the last write yet: of 128,000
+  reads that directly followed a write to the same key, 98 and 64 (in two runs) returned the previous value, and none
+  with `FullSync` or with `ReadFromBackup=false` (three persistent nodes, Ignite 2.18.0, 2026-12-30). Documented in
+  `docs/client.md`; whether the library should turn `ReadFromBackup` off by default is open, for the maintainer
 * Good, because fewer partitions with many caches of one type
 * Bad, because caches of one group share partition maps and partitions (Ignite documentation, Cache Groups), so they are
   distributed, exchanged and stored together; the documentation does not say whether a rebalance of one moves the others

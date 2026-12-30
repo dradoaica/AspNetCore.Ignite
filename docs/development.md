@@ -1,5 +1,17 @@
 # Development
 
+## Maintaining
+
+New here? Read the [README](../README.md), [Architecture](architecture.md) and this page. The rest is for looking up:
+the [decision records](adrs/) say why something is as it is, and the [specs](initial-product-specs/) list what exists.
+
+| When | What to do |
+|---|---|
+| A Dependabot pull request opens (weekly) | Merge it once the Tests workflow passes; one for `Apache.Ignite` needs [more](#java-modules) |
+| Trivy or the NuGet audit fails a build | Update the package or image it names; an exception in `.trivyignore` needs a reason and an expiry date, after which the build fails again |
+| Apache Ignite publishes a version | Upgrade it ([Contributing](../CONTRIBUTING.md#contribution-guidelines)), then [release](#release) |
+| You change a setting, a decision or the node lifecycle | Update what [Contributing](../CONTRIBUTING.md#contribution-guidelines) lists; CI fails on most of what is forgotten |
+
 ## Java modules
 
 The Ignite core jars come with the `Apache.Ignite` package. The optional modules the server uses (Kubernetes discovery,
@@ -49,6 +61,7 @@ The logic of the workflows lives in scripts that also run locally:
 |--------------------------------------------------------------|------------------------------------------------------------------------------------------|
 | `scripts/test-chart.sh`                                      | The chart test, against any cluster that has the image (its header shows how to load it) |
 | `scripts/ci/check-docs.sh`                                   | Checks the "Where to change what" table of [Architecture](architecture.md), that [Client library](client.md) (the readme of the NuGet package) has no relative links and, with `--diagrams`, the Mermaid diagrams |
+| `scripts/ci/check-citations.py`                              | Part of `check-docs.sh`: what the guides and specs cite (symbols, tests, links, headings) exists |
 | `scripts/ci/check-tla.sh`                                    | Model-checks the [TLA+ spec](tlaplus/README.md) of the node lifecycle                    |
 | `scripts/ci/check-coverage.sh`                               | The coverage gate                                                                        |
 | `scripts/ci/{resolve-chart-ref,check-paired-versions,bump-chart,release-tags}.sh` | Which chart revision is tested, whether the versions match, the chart update of a release, and the floating tags it moves |

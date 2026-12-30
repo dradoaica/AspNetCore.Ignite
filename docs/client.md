@@ -113,18 +113,22 @@ first read:
   the revocation of the server certificate. Set it to `false` for a private CA that publishes no revocation list: the
   connection fails otherwise, even where the machine trusts the CA.
 - `EnableClusterDiscovery` (setting `ASPNETCORE_IGNITE_ENABLE_CLUSTER_DISCOVERY`, default `true`): Connects to the other
-  server nodes too (partition awareness): turn it off when their addresses are not reachable. The client then sends no
+  server nodes too (partition awareness): turn it off when their addresses are not reachable or, with TLS, not in the
+  servers' certificates, as on Kubernetes, where these are the IP addresses of the pods. The client then sends no
   heartbeats either, so it notices a connection dropped in silence (e.g., an idle one, by a load balancer) only at its
   next call, after `SocketTimeout` at worst.
 - `RetryLimit`, `SocketTimeout` (default `5`, `30 s`): Thin client retries of read operations and socket timeout.
 - `ConnectRetryCount`, `OperationRetryCount` (default `6`, `3`): Retries of connecting (about 90 seconds in all) and,
-  once connected, of transient failures (lost connection, cluster not active), after waits of 2, 4, 8, 16, then 30
-  seconds. Each wait is logged as a warning with its reason, so a wrong address shows at once. Lower
-  `ConnectRetryCount`, or pass a `CancellationToken`, where a web request must not wait that long. The obsolete blocking
-  members block their thread meanwhile.
+  once connected, of transient failures (lost connection, cluster not active) of the calls of `IIgniteManager`, after
+  waits of 2, 4, 8, 16, then 30 seconds. Each wait is logged as a warning with its reason, so a wrong address shows at
+  once. Lower `ConnectRetryCount`, or pass a `CancellationToken`, where a web request must not wait that long. The
+  obsolete blocking members block their thread meanwhile. A write to a cache that fails (e.g., while its node restarts)
+  is not retried, and may have been stored: retry it in your code.
 - `Cache.Backups` (default `1`): Backups of created caches. A write returns once the primary copy has it, and nodes that
   fail in the next moment may lose it. For caches that must not, set `WriteSynchronizationMode` to `FullSync` in the
-  `extendConfigurationAction` that creates them: writes then wait for the backups.
+  `extendConfigurationAction` that creates them: writes then wait for the backups. Until the backups have a write, a
+  read can also return the previous value (about 1 in 1,500 reads that directly followed a write to the same key): where
+  that matters, use `FullSync`, or `ReadFromBackup = false`, which does not slow down writes.
 - `Cache.EnablePlatformCache` (default `false`): Keeps a deserialized copy of every entry in the .NET memory of the
   (.NET) server nodes: faster reads there, but roughly double the memory per entry. Only for caches created through a
   thick client or a server node (`CacheFactory.GetOrCreateCache`): `IIgniteManager`, a thin client, refuses to create a
@@ -144,6 +148,7 @@ The messages of a failed TLS connection do not say what is wrong (on Linux):
 | The remote certificate was rejected by the provided RemoteCertificateValidationCallback | The host name (or IP address) in `Endpoints` is not in the server's certificate | Connect to a name in its `subjectAltName`, or renew it with that name |
 | | The machine does not trust the CA of the certificate | Add the CA to the machine's trusted ones |
 | | The CA publishes no revocation list, or it cannot be reached | `SslCheckCertificateRevocation=false` |
+| "Failed to update topology information", with the first message | The client is connected, but the certificate does not name the addresses of the other nodes | `EnableClusterDiscovery=false`, or certificates with those addresses |
 | Software caused connection abort (also after the retries) | The server uses TLS, and the client does not | `UseSsl=true` |
 | | The server wants a client certificate (`SSL_CLIENT_AUTH`, its default) | `SslCertificatePath` and `SslCertificatePassword` |
 | Received an unexpected EOF or 0 bytes from the transport stream | The client uses TLS, and the server does not | `USE_CLIENT_SSL=true` on the server |

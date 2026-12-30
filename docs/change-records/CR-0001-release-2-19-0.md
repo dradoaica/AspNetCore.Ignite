@@ -83,7 +83,8 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 3. Bring the changes to `main` as one squashed commit, once their head's CI is green.
 4. Publish the GitHub release `2.19.0`: the Release workflow publishes the image (`2.19.0`, `2.19`, `2`, `latest`), then
    the package.
-5. Merge the chart's 2.19.0 release branch into the `main` of dradoaica/helm-charts.
+5. On the chart's 2.19.0 release branch, make 2.19.x the stable version in the root `README.md` (it says "Stable:
+   2.18.x · Preview: 2.19.x" for both Ignite 2 charts); then merge it into the `main` of dradoaica/helm-charts.
 
 **B. One chart-deployed cluster (operator)**
 

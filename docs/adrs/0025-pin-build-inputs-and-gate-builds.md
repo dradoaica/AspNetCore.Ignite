@@ -49,8 +49,10 @@ run other code with the release secrets, and updates arrive as reviewable pull r
   (`scripts/ci/resolve-chart-ref.sh`), so a re-run of the same commit can test another chart. Pinning a commit would
   need a bump here for every chart change; the paired versions are checked instead
   (`scripts/ci/check-paired-versions.sh`)
-* Bad, because no check notices when a symbol or heading that the specs or a decision record cite is renamed; whoever
-  renames one has to search for it
+* Good, because a rename of a symbol, test, file or heading that the guides, the specs or the threat model cite fails
+  the build (`scripts/ci/check-citations.py`)
+* Bad, because the check leaves out the decision and change records, which cannot follow a rename once approved: their
+  citations can go stale
 
 ### Confirmation
 
@@ -73,6 +75,9 @@ Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer b
 * The documentation tests with `-c Release`, as CI does; the unit test project copies the sample keystores itself, which
   the server project has in Debug builds only (2026-12-25).
 
+* What the documentation cites is checked (2026-12-30; `scripts/ci/test-scripts.sh` has the cases). The strongest
+  argument against is one more script to maintain; but nearly 400 citations were kept right by hand until then.
+
 The specs in `docs/initial-product-specs` cite symbols, test names and headings since 2026-12-30, as the decision
 records do, instead of line numbers, which every added line made wrong without failing a check. The framework's command
 for mapping existing code (`.agents/commands/cmd-map-existing-code.md`) still asks for line numbers.
@@ -89,6 +94,7 @@ for mapping existing code (`.agents/commands/cmd-map-existing-code.md`) still as
 - `scripts/check-vulnerable-packages.sh`
 - `scripts/ci/check-coverage.sh`
 - `scripts/ci/check-docs.sh`
+- `scripts/ci/check-citations.py`
 - `scripts/ci/test-scripts.sh`
 - `scripts/govern_check.py`
 - `.github/workflows/tests.yml` (docs and tests jobs)

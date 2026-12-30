@@ -101,7 +101,9 @@ above.
 Measured on 2026-12-30 (Ignite 2.18.0, the Helm chart on MicroK8s, three persistent nodes with both kinds of TLS, new
 files in the Secret of the stores):
 
-* With the same CA, the three nodes restarted within a minute, without a restart of their pods.
+* With the same CA, the three nodes restarted within a minute, without a restart of their pods. Repeated with 200 MB of
+  data and a client that wrote and read about 1,300 times a second: no acknowledged write of 532,542 was lost and no
+  read was wrong; 11 calls failed, which the application has to retry, and the longest pause was 2.8 s.
 * With another CA, the first node could not rejoin, and its container restarted again and again while the others waited
   for it, up to the 10 minutes. Then the second one failed in the same way, and the last one deactivated the cluster to
   restart. All three were ready after 12 minutes, by themselves; an in-memory cluster would have lost its data.
