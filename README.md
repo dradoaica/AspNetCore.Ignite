@@ -40,7 +40,8 @@ Use something else when:
 ## Quick start
 
 ```
-docker run -d --name aspnetcore.ignite-server -p 10800:10800 -p 9464:9464 -v ignite-work:/app/work \
+docker run -d --name aspnetcore.ignite-server --restart unless-stopped \
+  -p 10800:10800 -p 9464:9464 -v ignite-work:/app/work \
   -e IGNITE_USER_PASSWORD='<password>' ghcr.io/dradoaica/aspnetcore.ignite-server:2.19.0
 curl http://localhost:9464/health/readiness
 ```
@@ -56,7 +57,7 @@ volume keeps that data across container restarts. For two nodes, see the
 ## Documentation
 
 * [Configuration](docs/configuration.md): command line options, settings, authentication, SSL and certificate rotation,
-  health and metrics, the control utility and snapshots, logging, network security, persistence and memory
+  health and metrics, the control utility, backup and restore, logging, network security, persistence and memory
 * [Client library](docs/client.md): `AspNetCore.Ignite` for ASP.NET Core applications
 * [Kubernetes](docs/kubernetes.md): deployment guidance, alerts and the
   [Helm chart](https://github.com/dradoaica/helm-charts/tree/main/charts/aspnetcore-ignite-server)

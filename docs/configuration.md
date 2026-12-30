@@ -57,7 +57,9 @@ the node's partitions. After `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, an error is log
   Until then, Ignite (up to 2.19 at least) does not slow down writers that are faster than the disk, and a heavy load,
   such as a rebalance, can halt a node (exit code `130`).
 * **On Docker**, a container is killed after at most 10 seconds by default, too short for a node that waits for copies.
-  For a cluster, set `docker run --stop-timeout` (Compose: `stop_grace_period`) above `SHUTDOWN_TIMEOUT_IN_SECONDS`.
+  It also stays down after a crash, unless it has a restart policy (`--restart unless-stopped`), which repeats a start
+  that fails on a wrong setting too. For a cluster, set `docker run --stop-timeout` (Compose: `stop_grace_period`) above
+  `SHUTDOWN_TIMEOUT_IN_SECONDS`.
 
 ### Exit codes
 
@@ -253,9 +255,22 @@ nothing ("Cache group … not found") and still exits with `0`. `control.sh --ca
 cache (`grpName`; the cache's own name without one). The [client library](client.md) puts its caches in a group named
 after their value type.
 
-A snapshot is a consistent copy of the persistent caches, written by every node to `/app/work/snapshots` (the data
-volume): copy it elsewhere for backups (e.g., `kubectl cp`), and restore it with
-`control.sh --snapshot restore <snapshot>` (into caches that do not exist).
+### Backup and restore
+
+A snapshot is a consistent copy of the persistent caches. Each node writes its own part to
+`/app/work/snapshots/<snapshot>`, on the data volume: for a backup, copy that directory of **every** node elsewhere
+(`kubectl cp`, `docker cp`), and note which node it came from.
+
+To restore it, also into a new cluster after the volumes were lost:
+
+1. Start the nodes with the consistent ids they had (`DEFAULT_CONSISTENT_ID`), and copy each node's part back to
+   `/app/work/snapshots/` of that node. A node without its part fails the restore ("No snapshot metadatas found for the
+   baseline nodes with consistent ids").
+2. Stop the applications: those that create their caches on first use, as with the [client library](client.md), would
+   create them empty, and the restore refuses caches that exist ("directory is not empty").
+3. Destroy the caches that exist, data included: `control.sh --cache destroy --caches <cache>,<cache> --yes`.
+4. On one node, run `control.sh --snapshot restore <snapshot> --sync --yes`. Without `--yes`, it waits for a
+   confirmation, forever in a script.
 
 ### Logging
 
@@ -359,9 +374,11 @@ its own volume and consistent id; the cluster is activated once both have joined
 ```yaml
 x-node: &node
   image: ghcr.io/dradoaica/aspnetcore.ignite-server:2.19.0
+  restart: unless-stopped
   stop_grace_period: 40s # above SHUTDOWN_TIMEOUT_IN_SECONDS (30)
 x-environment: &environment
   IGNITE_USER_PASSWORD: ${IGNITE_USER_PASSWORD:?set a password}
+  IGNITE_USER_PREVIOUS_PASSWORD: ${IGNITE_USER_PREVIOUS_PASSWORD:-} # only to change the password
   CLUSTER_ENDPOINTS: ignite-0:47500,ignite-1:47500
   ACTIVATION_MIN_SERVER_NODES: 2
 
@@ -384,6 +401,9 @@ volumes:
 Before `docker compose down`, deactivate the cluster ([Stopping](#stopping)):
 `docker compose exec ignite-0 control.sh --set-state INACTIVE --yes`. Clients on the host reach only `ignite-0`, so turn
 [cluster discovery](client.md#options) off in them.
+
+To change the password, pass both: `IGNITE_USER_PASSWORD='<new>' IGNITE_USER_PREVIOUS_PASSWORD='<old>' docker compose up
+-d`. This restarts both nodes at once, so the cluster is away meanwhile.
 
 ## Persistent Mode
 

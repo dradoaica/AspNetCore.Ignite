@@ -74,6 +74,11 @@ Fixed within this decision (Tier 3), in 2.19.0 on 2026-12-21, authorized by the 
 Docker's own stop limit (Stopping in `docs/configuration.md`) is shorter than `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` by
 default: Docker 29.9 killed a node that was waiting for copies of its partitions (exit code 137).
 
+The exit codes `1`, `3` and `130` count on something that starts the container again, which Kubernetes does and Docker,
+by default, does not. Since 2026-12-30, the quick start in `README.md` and the Compose example in
+`docs/configuration.md` set `unless-stopped` (Tier 4, authorized by the maintainer before acceptance), which also
+repeats a start that fails on a wrong setting.
+
 A server with the default settings refuses a thick client until its `IgniteConfiguration` sets
 `AuthenticationEnabled = true`, and then for its shutdown policy, Ignite's default `IMMEDIATE` (Ignite 2.18.0,
 2026-12-24).

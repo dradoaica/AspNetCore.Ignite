@@ -120,7 +120,7 @@ are documented today (Inferred – confirm which need a runbook):
 | Rotate the ignite user's password | `docs/configuration.md` (Authentication) |
 | Rotate certificates | `docs/configuration.md` (Certificate rotation) |
 | Remove a node that never returns from the baseline, then reset its partitions | `docs/kubernetes.md` |
-| Take, copy and restore snapshots | `docs/configuration.md` (Control utility) |
+| Take, copy and restore snapshots | `docs/configuration.md` (Backup and restore) |
 | Upgrade from 2.18.x (chart StatefulSet recreation) | `docs/upgrading.md` (Helm chart) |
 | Upgrade across Ignite minor versions (full stop) | `docs/upgrading.md` (Moving to Apache Ignite 2.19.0) |
 | Size memory and volumes | `docs/configuration.md` (Configuring Memory) (memory), `docs/configuration.md` (Persistent Mode) (volumes), chart `values.yaml` |

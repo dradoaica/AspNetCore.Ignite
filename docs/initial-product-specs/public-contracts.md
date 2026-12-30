@@ -120,7 +120,7 @@ measured (e.g., of a destroyed cache, or of an inactive cluster) for 5 minutes (
 | Platforms | linux/amd64, linux/arm64; SBOM and provenance attached | `.github/workflows/release.yml` (job `image`) |
 | Entry point | `dotnet AspNetCore.IgniteServer.dll` in `/app` | `Dockerfile` |
 | User | 1001 (group 0 may write `/app/work`) | `Dockerfile` |
-| Data | `/app/work` (persistence, WAL; `snapshots/` for snapshots) | `Dockerfile`, `docs/configuration.md` (Control utility) |
+| Data | `/app/work` (persistence, WAL; `snapshots/` for snapshots) | `Dockerfile`, `docs/configuration.md` (Backup and restore) |
 | Java | `/usr/lib/jvm/java-17` (`JAVA_HOME`); Ignite jars in `/app/libs` | `Dockerfile`, `docs/upgrading.md` (Image) |
 | Locale | `LANG=C.UTF-8`, so that Java can name files after caches with names outside ASCII | `Dockerfile` |
 | Shipped `-ConfigFile`s | `config/default-config.xml`, `config/persistent-config.xml` | `ManagementAndLifecycleTests.ShippedConfigurationFiles_Start` (integration tests) |

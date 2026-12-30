@@ -149,11 +149,12 @@ Test names refer to `tests/AspNetCore.Ignite.UnitTests` (unit) and `tests/AspNet
 ### C13. Operate the cluster with the control utility
 
 - **What:** `control.sh` in the image for state, baseline, caches and snapshots, with the node's credentials
-  (Control utility in `docs/configuration.md`).
+  (Control utility; Backup and restore in `docs/configuration.md`).
 - **Defaults and limits:** its own JVM (up to 256 MB); snapshots stay on the data volume until copied elsewhere;
   restore only into caches that do not exist.
 - **Decisions:** none specific (Inferred: part of ADR-0007, which brings the module).
-- **Verified by:** integration `ControlUtility_ManagesTheNode`, the SSL scenario; arm64 smoke test.
+- **Verified by:** integration `ControlUtility_ManagesTheNode`, `Snapshot_RestoresADestroyedCache`, the SSL scenario;
+  arm64 smoke test.
 
 ### C14. Extend the node configuration
 

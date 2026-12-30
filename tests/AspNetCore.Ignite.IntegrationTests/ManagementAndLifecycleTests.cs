@@ -218,6 +218,41 @@ public sealed class ManagementAndLifecycleTests(IgniteServerFixture fixture)
         Assert.NotEqual(0, wrong.ExitCode);
     }
 
+    /// <summary>The commands of Backup and restore in docs/configuration.md.</summary>
+    [SkippableFact]
+    public async Task Snapshot_RestoresADestroyedCache()
+    {
+        Skip.IfNot(fixture.IsDockerAvailable, DockerUnavailable);
+        using var client = IgniteClientFactory.ConnectAsClient(
+            IgniteServerFixture.ClientConfiguration(
+                fixture.Endpoint,
+                IgniteServerFixture.UserName,
+                IgniteServerFixture.Password
+            )
+        );
+        const string cacheName = "backed-up";
+        var cache = client.GetOrCreateCache<int, string>(cacheName);
+        await cache.PutAsync(1, "kept");
+
+        await Control("--snapshot", "create", "backup", "--sync");
+        await cache.PutAsync(1, "later");
+        // a cache that exists is not overwritten
+        var refused = await fixture.Node.ExecAsync(
+            ["control.sh", "--snapshot", "restore", "backup", "--groups", cacheName, "--sync", "--yes",]
+        );
+        await Control("--cache", "destroy", "--caches", cacheName, "--yes");
+        await Control("--snapshot", "restore", "backup", "--groups", cacheName, "--sync", "--yes");
+
+        Assert.NotEqual(0, refused.ExitCode);
+        Assert.Equal("kept", await client.GetCache<int, string>(cacheName).GetAsync(1));
+
+        async Task Control(params string[] arguments)
+        {
+            var result = await fixture.Node.ExecAsync(["control.sh", .. arguments,]);
+            Assert.True(result.ExitCode == 0, result.Stdout + result.Stderr);
+        }
+    }
+
     [SkippableFact]
     public async Task Metrics_ArePushedToAnOpenTelemetryCollector()
     {

@@ -70,6 +70,8 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
   that password (`IgniteUserPasswordManager.ReportUsersCreatedWithTheDefaultPassword`)
 * Bad, because a misconfigured password (e.g., a wrong `IGNITE_USER_PREVIOUS_PASSWORD`) restarts every node that starts
   with it, in a loop, until the secret is fixed (by design: during a rolling update the old pods keep serving)
+* Bad, because every way to deploy has to pass `IGNITE_USER_PREVIOUS_PASSWORD` too, or a changed password stops every
+  node
 * Bad, because a password changed by hand (e.g., with SQL) must be put in the secret before the next start
 * Bad, because clients must switch password with the rollout
 * Bad, because with a SQL query history (`SQL_QUERY_HISTORY_SIZE` above 0; none by default, ADR-0019) the `ALTER USER`
@@ -83,8 +85,7 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
   run `ALTER USER`: about a second on one node, but as long as the cluster waits for `ACTIVATION_MIN_SERVER_NODES`
   server nodes, without a limit. A client that reaches the port in that window can log in as `ignite`, activate the
   cluster before its nodes are there, and create a user of its own, which the password change does not remove. The
-  documentation tells operators to keep the port closed meanwhile (Authentication in `docs/configuration.md`,
-  `SECURITY.md`), which nothing enforces
+  documentation tells operators to keep the port closed meanwhile, which nothing enforces
 * Bad, because that detection is one error in the log of the node that changed the password: it reaches operators only
   if they alert on error logs, as no metric counts it, and a user that an operator created with the default password
   is reported too
@@ -127,8 +128,9 @@ Fixed within this decision (Tier 3):
   line breaks, accents or 5,000 characters were applied (2026-12-25).
 * `src/AspNetCore.IgniteServer/control.sh` accepts a password that ends with a line break, as in a Kubernetes Secret
   made from a file (`ControlUtility_ManagesTheNode`, 2026-12-25).
-* The server warns while a new cluster waits for its nodes, and the documentation no longer says that the default
-  password is accepted only from the activation on (2026-12-30).
+* The server warns while a new cluster waits for its nodes (2026-12-30).
+* The Compose example of `docs/configuration.md` passes `IGNITE_USER_PREVIOUS_PASSWORD`: without it, a new password had
+  stopped both nodes (2026-12-30).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance: the stop on failure on 2026-11-30, the
 documentation and the detection on 2026-12-05 and 2026-12-06, the fixes on the dates above.

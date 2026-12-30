@@ -124,9 +124,9 @@ Fixed within this decision (Tier 3):
   no harm (2026-12-24).
 * The retries are logged. They were silent: with a wrong port, a request of a new application waited 80 s, and its log
   had no line about Ignite in the first 40 s (2026-12-30).
-* `docs/client.md` has a complete example, which was run as shown against a cluster of two nodes, and,
-  without connection retries, also started before the cluster; the earlier one did not compile without a `using` that
-  the page did not name (2026-12-30).
+* `docs/client.md` has a complete example, which was run as shown against a cluster of two nodes and, without connection
+  retries, also started before the cluster; the earlier one did not compile without a `using` that the page did not name
+  (2026-12-30).
 * An inactive cluster is retried: the server answers `ClientStatusCode.Fail`, not the
   `ClientStatusCode.InvalidNodeState` that `IgniteManager.IsTransient` expected, so calls had failed after 0.1 s (Ignite
   2.18.0). The strongest argument against matching the text is that it can change without notice; the retry would then

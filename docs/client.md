@@ -66,6 +66,26 @@ Keep the cache that `GetOrCreateCacheClientAsync` returns, which threads can sha
 request: each call asks the server again and blocks the calling thread, which made a read take 1.5 to 1.8 times as long
 in a test.
 
+For SQL, mark the properties of the value type with `[QuerySqlField]` (`Apache.Ignite.Core.Cache.Configuration`). The
+table has the name of the type, in the schema of the cache's name, and Ignite reads unquoted names in upper case; `_key`
+is the key:
+
+```csharp
+var people = await ignite.GetOrCreateCacheClientAsync<int, Person>("people");
+await people.PutAsync(1, new Person { Name = "Ada", Age = 36 });
+var query = new SqlFieldsQuery("SELECT _key, Name FROM Person WHERE Age > ?", 30); // Apache.Ignite.Core.Cache.Query
+foreach (var row in people.Query(query))
+{
+    Console.WriteLine($"{row[0]}: {row[1]}");
+}
+
+public class Person
+{
+    [QuerySqlField] public string Name { get; set; } = "";
+    [QuerySqlField(IsIndexed = true)] public int Age { get; set; }
+}
+```
+
 Without dependency injection, `IgniteClientFactory` builds the thin client configuration from the same options
 (`GetIgniteClientConfiguration`) and connects (`ConnectAsClient`, thin or [thick](#thick-clients)), and `CacheFactory`
 creates caches with the defaults below.

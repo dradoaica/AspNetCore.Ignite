@@ -58,6 +58,9 @@ anonymous clients by default is unsafe, and Ignite 2 cannot authenticate without
 * Neutral, because authentication can be turned off, which opens all data to whoever reaches the thin client port: the
   server warns about it, unless clients need a certificate (`USE_CLIENT_SSL` with `SSL_CLIENT_AUTH`)
 
+* Bad, because data that the default keeps on disk needs a backup, which is the operator's to take (Backup and restore
+  in `docs/configuration.md`)
+
 ### Confirmation
 
 `IgniteConfigurationFactoryTests.Authentication_EnablesPersistence`;
@@ -66,7 +69,8 @@ the Tests workflow (`upgrade-test`), which reads data that a 2.18 node wrote to 
 `IgniteServerSettingsTests.Defaults_SecureAndObservable`;
 `IgniteServerHostedServiceTests.SecurityWarnings_FollowTheConfigurationFileToo`;
 `IgniteServerHostedServiceTests.DefaultPassword_IsWarnedAbout_AlsoWhenItIsSet`;
-`IgniteServerHostedServiceTests.DisabledAuthentication_IsWarnedAbout_UnlessClientsNeedACertificate`.
+`IgniteServerHostedServiceTests.DisabledAuthentication_IsWarnedAbout_UnlessClientsNeedACertificate`;
+the integration test `Snapshot_RestoresADestroyedCache`.
 
 ## More Information
 
@@ -95,6 +99,12 @@ Up to Ignite 2.18, a JDBC client of a protocol version before 2.5.0 connected to
 with authentication enabled; Ignite 2.19 rejects it (its release notes, SSL and security). No setting turns JDBC off for
 2.19.0, as it would only close a gap that the release no longer has. Until a cluster runs 2.19.0, port 10800 admits
 trusted hosts only (`docs/upgrading.md`, `SECURITY.md`). Proposed, for the maintainer's review.
+
+Backup and restore (Tier 3 and 4, 2026-12-30, authorized by the maintainer before acceptance): the steps in
+`docs/configuration.md` were run on a new two-node cluster after all volumes were lost (Ignite 2.18.0). The page had
+left out the confirmation that `control.sh --snapshot restore` asks for, on which a script hangs, that every node of the
+baseline needs its own part of the snapshot, and that the caches must not exist, which applications recreate on first
+use. `Snapshot_RestoresADestroyedCache` runs the commands on one node; no test covers several nodes or SSL.
 
 ## Sources
 
