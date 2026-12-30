@@ -75,8 +75,8 @@ flowchart LR
     ci -->|"image, package"| node
 ```
 
-1. Application → 10800 → node: user name, password, reads, writes and SQL. Plaintext unless `USE_CLIENT_SSL`. With
-   cluster discovery (the default), the library also connects to the other server nodes it is told about.
+1. Application → 10800 → node: password, reads, writes and SQL. Plaintext unless `USE_CLIENT_SSL`. By default, the
+   library also connects to the other server nodes it is told about (cluster discovery).
 2. Node ↔ node over 47500 and 47100: membership, replicated data, cluster metadata. Plaintext unless `USE_SSL`.
 3. Node → its own 10800: the `ALTER USER` that applies `IGNITE_USER_PASSWORD` (ADR-0010).
 4. Probes and Prometheus → 9464: health and metrics, read-only, plain HTTP.
@@ -101,21 +101,21 @@ are rated apart where they differ.
 - Mitigations: the chart's NetworkPolicy admits the release's own pods only (ADR-0027); `USE_SSL` requires a certificate
   that the trust store trusts; a warning at every start without it.
 - Gaps:
-    - The policy recognizes pods by their labels. Whoever can create pods in the namespace can give one the release's
-      labels, or those of its test pods (`networkPolicy.allowTests`), which reach every port.
-    - It does nothing where the network plugin does not enforce policies.
-    - `USE_SSL` and `USE_CLIENT_SSL` use the **same trust store**. With both on, a certificate issued to a client is
-      also good enough to join as a node, if its holder reaches the cluster ports. Tried on Ignite 2.18.0 (2026-12-29),
-      also with a certificate limited to client use, and documented (Network security in `docs/configuration.md`).
+    - The policy goes by labels: whoever can create pods in the namespace can use the release's, or those of its test
+      pods (`networkPolicy.allowTests`), which reach every port. Some network plugins do not enforce policies.
+    - `USE_SSL` and `USE_CLIENT_SSL` use the **same trust store**: with both on, a client's certificate also admits a
+      node (tried on Ignite 2.18.0, 2026-12-29, also with one limited to client use; Network security in
+      `docs/configuration.md`).
+    - The key of the CA that `scripts/ssl/ssl.sh` makes stays on the disk, and issues certificates that nodes trust
+      (ADR-0019).
 - Risk: **High** elsewhere – one open port gives full access. **Medium** in the chart – needs rights in the namespace,
   or a plugin without policies.
 
 **T2. Login with the well-known password**
 
-- Threat: without `IGNITE_USER_PASSWORD`, `ignite`/`ignite` stays valid. On a new cluster it is also valid from the
-  moment port 10800 opens until the first node has changed it: about a second on a single node, but as long as the
-  cluster waits for `ACTIVATION_MIN_SERVER_NODES` nodes. An attacker can activate the cluster early in that window, and
-  create a user that outlives the change.
+- Threat: without `IGNITE_USER_PASSWORD`, `ignite`/`ignite` stays valid. On a new cluster it is also valid until the
+  first node has changed it: about a second on a single node, but as long as the cluster waits for its nodes. In that
+  window, an attacker can activate the cluster early and create a user that outlives the change.
 - Affected flow/asset: flow 1, B1; all cache data.
 - Mitigations: warnings in the log and the chart's notes; a password that cannot be applied stops the server; users
   created with the default password are named in an error, and a new cluster that waits for its nodes warns (ADR-0010).
@@ -234,13 +234,12 @@ are rated apart where they differ.
 
 **T13. A client or scraper exhausts the node**
 
-- Threat: many connections, heavy SQL, or too much data uses up memory, disk or threads. The JVM exits when it runs out
-  of heap, and a node with a full disk halts at every start until there is space (ADR-0009).
+- Threat: many connections, heavy SQL, or too much data uses up memory, disk or threads. The JVM exits without heap, and
+  a node with a full disk halts at every start (ADR-0009).
 - Affected flow/asset: B1, B3; availability.
 - Mitigations: container limits in the chart, restart by Kubernetes, node metrics, metric snapshots at most once per
   second (ADR-0016).
-- Gaps: the server sets no limit of its own on connections or queries; 10800 and 9464 are open to every pod in the
-  chart. A halted node on a full volume needs an operator.
+- Gaps: no limit on connections or queries; 10800 and 9464 are open to every pod in the chart.
 - Risk: **Medium** – any client can do it, by mistake too.
 
 **T14. The cluster is stopped through its configuration**

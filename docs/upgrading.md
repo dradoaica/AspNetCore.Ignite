@@ -13,9 +13,9 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
   (`PEER_ASSEMBLY_LOADING`), and OpenCensus metrics are replaced by `/metrics` on port 9464 (`MANAGEMENT_PORT`).
 * Node attributes no longer contain environment variables and Java system properties, which showed secrets such as
   `IGNITE_USER_PASSWORD` to every node and client: code that reads them, e.g., a node filter, uses `userAttributes`.
-* A password that cannot be applied (none of `IGNITE_USER_PASSWORD`, `IGNITE_USER_PREVIOUS_PASSWORD` and the default
-  one is accepted, or the change fails) stops the server with exit code `1`: the node used to become ready with the
-  cluster's current, possibly default, password.
+* A password that cannot be applied stops the server with exit code `1`
+  ([Authentication](configuration.md#authentication)): the node used to become ready with the cluster's current,
+  possibly default, password.
 * The server keeps no SQL query history by default (`SQL_QUERY_HISTORY_SIZE=0`), so that a new password does not stay
   readable there; set it (e.g., to `1000`, Ignite's default) to read `SYS.SQL_QUERIES_HISTORY`.
 
@@ -23,8 +23,9 @@ Apache Ignite 2.19.0 (`IgniteVersion` in `Directory.Packages.props`).
 
 The server stops with exit code `1` on:
 
-* a missing `CONFIG_FILE` (`-ConfigFile`) or SSL file, a value of the wrong type (e.g., `USE_SSL=1`), and an
-  `IGNITE_USER_PASSWORD` with an emoji. An empty setting (e.g., `WAL_MODE=`) is not an error: its default applies;
+* a missing or unreadable `CONFIG_FILE` (`-ConfigFile`), `SPRING_EXTRA_*` or SSL file, a value of the wrong type (e.g.,
+  `USE_SSL=1`), and an `IGNITE_USER_PASSWORD` with an emoji. An empty setting (e.g., `WAL_MODE=`) is not an error: its
+  default applies;
 * `#{` in the settings inserted into the Spring configuration (`K8S_*` and, with `USE_CLIENT_SSL`, `SSL_*`), which
   Spring would evaluate as an expression;
 * `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` without `CLUSTER_ENDPOINTS` and without a discovery to use instead: set
@@ -46,17 +47,16 @@ The server stops with exit code `1` on:
 * Reads and writes no longer wait 40 seconds or more after a node vanishes (its pod or machine is gone): the other nodes
   stop connecting to it after 2 attempts of 5 seconds, not 10 ever longer ones. To set other limits, use the
   `communicationSpi` of a `-ConfigFile`.
-* SSL restarts are graceful and jittered. They wait, up to 10 minutes, while another baseline node is offline or the
-  node is still catching up, and a renewed file that does not open with its password no longer stops the node; the
-  stores that a `-ConfigFile` names are watched too ([Certificate rotation](configuration.md#certificate-rotation)).
+* SSL restarts are graceful and jittered, and wait while they would be unsafe; the stores that a `-ConfigFile` names are
+  watched too ([Certificate rotation](configuration.md#certificate-rotation)).
 * The process exits with `1` on failures and with `2` when the node did not stop gracefully, instead of always with `0`.
 * A cluster counts as persistent when any data region is: with a `-ConfigFile` that keeps the default region in memory
   and makes another one persistent, the cluster now waits for `ACTIVATION_MIN_SERVER_NODES` before it is activated
   (set it to the cluster's size), its baseline waits 300 seconds, and its lost partitions are waited for instead of
   being reset at once without their data.
-* A `-ConfigFile` gets a warning for what the server replaces, as it always did: `springConfigUrl` (use
-  `SPRING_EXTRA_BEANS_FILE` and `SPRING_EXTRA_PROPERTIES_FILE`), and an `ipFinder` that the node's own address replaces
-  (set `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`).
+* The server warns about what it replaces in a `-ConfigFile`, as it always did: `springConfigUrl` (use
+  `SPRING_EXTRA_BEANS_FILE` and `SPRING_EXTRA_PROPERTIES_FILE`), and `ipFinder` (set
+  `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`).
 * Logs go to the console only (JSON in the image); the file sink is opt-in.
 * `EXTRA_JVM_OPTS` is split as a shell would: quotes are removed
   ([rules](configuration.md#jvm-timeouts-thread-pools-and-storage-paths)).
@@ -155,8 +155,8 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
   then start them on the new image. The chart refuses a rolling upgrade across Ignite minor versions. As after any full
   restart, caches in a group whose names have a `/` or more than 237 bytes are missing until an application creates them
   again ([Names and text](client.md#names-and-text)).
-* **SQL runs on the Calcite engine by default** (IGNITE-29117), and H2 is still available. Test the SQL of your
-  applications, or [keep H2 as the default engine](#keeping-h2-as-the-default-sql-engine) until you have. On Calcite:
+* **SQL runs on the Calcite engine by default** (IGNITE-29117). Test the SQL of your applications, or
+  [keep H2 as the default engine](#keeping-h2-as-the-default-sql-engine) until you have. On Calcite:
     * **SQL that only H2 knows fails** with a parsing or validation error, such as Ignite's usual upsert,
       `MERGE INTO ... VALUES` ([list below](#sql-that-calcite-refuses)).
     * **Fractions in `DECIMAL` columns declared without a scale are rounded**, without an error:

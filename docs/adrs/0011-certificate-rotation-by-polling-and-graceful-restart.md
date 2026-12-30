@@ -53,14 +53,12 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
   cannot see. Its `GRACEFUL` stop then waits, and after `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` (20 s) the server exits with
   `1` while its node holds the only copy of some partitions: a persistent cluster has them back once the pod restarts;
   an in-memory cluster loses them, so the docs recommend Kubernetes-driven rolling restarts there
-* Bad, because rotation can be late by up to 10 minutes, and after that a node restarts even while it is unsafe (e.g.,
-  a baseline node gone for good), with a warning
-* Bad, because a restart is an outage of that node
-* Good, because a store that does not open with its password (e.g., cut off, or renewed with another password) no longer
-  stops the cluster: every node gets the same files, so all of them would restart, and none could start. The nodes keep
-  running with the previous certificates, and log an error
-* Bad, because a renewal that also changes the password of a store no longer takes effect on its own: a container of
-  Kubernetes that exited would have restarted with the new password of its Secret. It needs a rolling restart
+* Bad, because a restart is an outage of that node. It can be late by up to 10 minutes, and then happens even while it
+  is unsafe (e.g., a baseline node gone for good), with a warning
+* Good, because a store that does not open with its password (e.g., cut off) does not stop the cluster: every node gets
+  the same files, so all of them would restart, and none could start. They keep the previous certificates, and log an
+  error
+* Bad, because a renewal that also changes the password of a store needs a rolling restart
 * Neutral, because only the store and its password are checked, not its certificates (e.g., an expired one), and only
   for files that opened when the watch began: in a format that only Java reads, a renewed file restarts the node
   unchecked
@@ -103,19 +101,16 @@ above.
 Measured on 2026-12-30 (Ignite 2.18.0, the Helm chart on MicroK8s, three persistent nodes with both kinds of TLS, new
 files in the Secret of the stores):
 
-* With the same CA, the three nodes restarted within a minute, no pod restarted, and all three were in the cluster
-  whenever it was asked, every 30 seconds.
-* With another CA, the first node could not rejoin: its JVM halted, and its container restarted again and again (5
-  times) while the other two waited for it, up to the 10 minutes. Then the second one failed in the same way, and one
-  node was left, which deactivated the cluster to restart. All three were ready again after 12 minutes, by themselves.
-  An in-memory cluster would have lost its data. Meanwhile, `control.sh` failed in the pods whose node had not restarted
-  ("SSL handshake failed"), as it reads the new files.
+* With the same CA, the three nodes restarted within a minute, without a restart of their pods.
+* With another CA, the first node could not rejoin, and its container restarted again and again while the others waited
+  for it, up to the 10 minutes. Then the second one failed in the same way, and the last one deactivated the cluster to
+  restart. All three were ready after 12 minutes, by themselves; an in-memory cluster would have lost its data.
+  Meanwhile, `control.sh`, which reads the new files, failed in the pods whose node had not restarted.
 
 Ignite 2.19 reloads SSL contexts without a restart (its 2.19.0 release notes, and SSL/TLS, Upgrading Certificates, in
-the documentation of its `ignite-2.19` branch): `control.sh --ssl reload` reloads the stores of every server and
-thick-client node, and automatic reload, which Ignite.NET's `SslContextFactory` cannot turn off, does so 7 days before
-the earliest certificate expires. Open connections keep their context, and a failed reload keeps the previous one. The
-options there:
+its documentation): `control.sh --ssl reload` does it on every server and thick-client node, and automatic reload, which
+Ignite.NET cannot turn off, 7 days before the earliest certificate expires. A failed reload keeps the previous context.
+The options there:
 
 * Restart on file change (chosen): unchanged; a renewal before the 7 days restarts the node, so automatic reload rarely
   fires

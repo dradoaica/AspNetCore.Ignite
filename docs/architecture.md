@@ -214,12 +214,10 @@ sequenceDiagram
 ## Cluster maintenance on the node
 
 * **Activation and baseline** (`ClusterActivator`): see [Persistent Mode](configuration.md#persistent-mode).
-* **Password** (`IgniteUserPasswordManager`): the node connects as a thin client to its own connector, at the address
-  and port it bound (loopback, unless a `-ConfigFile` binds the connector to one address; a host name only when it
-  resolves to an address of this machine), never to other nodes, which would receive the password too. It runs
-  `ALTER USER` through a temporary cache of its own, trying the most likely current password first (the default one on a
-  new cluster, `IGNITE_USER_PREVIOUS_PASSWORD` otherwise); a password another node applied first counts as applied. A
-  password that cannot be applied fails the run
+* **Password** (`IgniteUserPasswordManager`): the node connects as a thin client to its own connector (loopback, or the
+  address of this machine that it bound), never to other nodes, which would receive the password too. It runs
+  `ALTER USER` through a temporary cache of its own, trying the most likely current password first; a password another
+  node applied first counts as applied, and one that cannot be applied fails the run
   ([ADR-0010](adrs/0010-node-applies-the-user-password-through-its-own-connector.md)).
 * **Lost partitions** (`LostPartitionsListener`): every node logs the losses that Ignite reports to it. The oldest
   server node asks Ignite which partitions are lost (after its start, each batch of reported losses and each topology
@@ -237,11 +235,9 @@ flowchart LR
     client -->|"RetryLimit, partition awareness,<br/>cluster discovery"| cluster["Ignite cluster<br/>(port 10800)"]
 ```
 
-* `IgniteManager` connects on first use, not when it is resolved. Concurrent callers share one connection attempt, and
-  the next call retries a failed one.
-* Retries happen at three levels, each for its own failures: the connection (`ConnectRetryCount`), the operations of
-  `IgniteManager` once connected (`OperationRetryCount`, transient failures only), and the reads of the thin client
-  itself (`RetryLimit`).
+`IgniteManager` connects on first use, not when it is resolved; the next call retries a failed attempt. Once connected,
+`OperationRetryCount` applies to its own operations (transient failures only), and `RetryLimit` to the reads of the thin
+client itself.
 
 ## Where to change what
 

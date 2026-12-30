@@ -58,10 +58,9 @@ with one default, as the chart already did, leaving the history one setting away
   clients' certificates (More Information)
 * Bad, because the default configuration logs warnings at every start (no TLS for nodes, nor for the passwords of thin
   clients), which operators may learn to ignore
-* Bad, because the client certificate that `scripts/ssl/ssl.sh` generates is readable by its owner only (`openssl`
-  writes it with mode `600`), so that on Linux the container's user, 1001, cannot read it from a mounted directory
-  until its owner is changed (Examples in `docs/configuration.md`). `keytool` leaves `server.jks`, which holds a
-  private key, readable by every user of the machine
+* Bad, because the files that `scripts/ssl/ssl.sh` generates need other permissions on Linux: the container's user,
+  1001, cannot read the client certificate (mode `600`), and every user of the machine can read `server.jks`, which
+  holds a private key (Examples in `docs/configuration.md`)
 * Bad, because `scripts/ssl/ssl.sh` leaves the key of its CA on the disk, where whoever reads it can issue certificates
   that nodes and clients trust: a renewal needs it (More Information)
 * Bad, because outside the chart, secure deployment depends on operators heeding warnings
@@ -95,24 +94,19 @@ fixes (Tier 3):
 * `scripts/ssl/ssl.sh` makes certificates that validating clients accept: the CA is marked as one, the server
   certificate has its host names, and a second run works (2026-12-24).
 
-Turning TLS on from the documentation alone failed on 2026-12-30, because the server could not read the generated client
-certificate. Since then (Tier 4, authorized by the maintainer before acceptance), `docs/configuration.md` has an example
-that starts the image with generated certificates and says, as the header of `scripts/ssl/ssl.sh` does, that user 1001
-must be able to read them. The example was run on Ignite 2.18.0, with a client that validates the server's certificate.
-Git ignores its `scripts/ssl/certs`, which holds private keys.
+Found by turning TLS on from the documentation, and by renewing the certificates of a running cluster, both on
+2026-12-30 (Ignite 2.18.0; authorized by the maintainer before acceptance):
 
-Found by renewing the certificates of a running cluster with `scripts/ssl/ssl.sh`, and fixed on 2026-12-30 (Tier 3,
-authorized by the maintainer before acceptance):
+* `docs/configuration.md` has an example that starts the image with generated certificates, with the permissions that
+  user 1001 needs; it was run with a client that validates the server's certificate (Tier 4).
+* A second run of `scripts/ssl/ssl.sh` keeps the CA; deleting `ca.key` makes a new one. Every run used to make one, so
+  the nodes of a cluster refused each other during a renewal, for about 12 minutes with three nodes, and every client
+  had to trust the new `ca.crt`; with the CA kept, a renewal took less than a minute (Tier 3).
+* Git ignores what the script generates, `index.txt`, `serial` and the example's `scripts/ssl/certs` included.
 
-* A second run keeps the CA; deleting `ca.key` makes a new one. Every run used to make one, so the nodes of a cluster
-  refused each other during the renewal, which took a three-node cluster about 12 minutes to get over; with the CA
-  kept, it restarted with the renewed certificates within a minute. Every client had to trust the new `ca.crt`, too.
-* `index.txt` and `serial`, which every run changes, are created by the script, and Git ignores them.
-
-The store passwords in `SYS.CONFIGURATION`: on Ignite 2.18.0 (2026-12-24), an ordinary user read them with a `SELECT`
-(`KeyStorePassword`, `TrustStorePassword`). No setting turns the view off, and the stores need their passwords, so there
-is nothing to change in the server: a password alone opens no connection without its store file. Ignite's 2.19 branch
-leaves such properties out of the view; the release checks it on the published image.
+The store passwords in `SYS.CONFIGURATION`: on Ignite 2.18.0 (2026-12-24), an ordinary user read them with a `SELECT`.
+No setting turns the view off, and a password alone opens no connection without its store file, so the server changes
+nothing. Ignite's 2.19 branch leaves such properties out of the view; the release checks it on the published image.
 
 **A client certificate opens the cluster ports** (found on 2026-12-29 with Ignite 2.18.0). With certificates made as
 `scripts/ssl/ssl.sh` makes them, a server node and a client node each joined a cluster with both kinds of TLS, using

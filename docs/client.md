@@ -62,9 +62,8 @@ a thread while it connects. The blocking `GetOrCreateCacheClient` and `DestroyCa
 in the next major version. The client logs through `Microsoft.Extensions.Logging` (category `Apache.Ignite`). For LINQ
 queries, add the `Apache.Ignite.Linq` package.
 
-Keep the cache that `GetOrCreateCacheClientAsync` returns, which threads can share, rather than asking for it on every
-request: each call asks the server again and blocks the calling thread, which made a read take 1.5 to 1.8 times as long
-in a test.
+Keep the cache that `GetOrCreateCacheClientAsync` returns, which threads can share: each call asks the server again and
+blocks the calling thread, which made a read take 1.5 to 1.8 times as long in a test.
 
 For SQL, mark the properties of the value type with `[QuerySqlField]` (`Apache.Ignite.Core.Cache.Configuration`). The
 table has the name of the type, in the schema of the cache's name, and Ignite reads unquoted names in upper case; `_key`
@@ -160,9 +159,8 @@ without emoji, caches survive restarts and their snapshots can be restored. Othe
 - The library refuses (`ArgumentException`) names on which persistent servers halt, or with which clients do not find
   the cache: an emoji in the name of a cache or group, and a name over 249 bytes for a cache without a group, or over
   244 for a group.
-- A cache in a group whose name contains a `/` or has more than 237 bytes works, but servers cannot save its
-  configuration: after a restart of the whole cluster, and in a restored snapshot, it is missing until an application
-  creates it again, which brings its entries back.
+- A cache in a group whose name contains a `/` or has more than 237 bytes works, but is missing after a restart of the
+  whole cluster, and in a restored snapshot, until an application creates it again, which brings its entries back.
 
 Ignite.NET garbles text with characters outside the Basic Multilingual Plane, e.g., emoji: each adds two NUL characters
 at the end, so `😀` is read back as `😀\0\0` (Ignite 2.18 and 2.19). Trim them after reading (`TrimEnd('\0')`). .NET

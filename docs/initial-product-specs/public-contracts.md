@@ -63,41 +63,40 @@ Ignite's failure handler with `130`: the server cannot set its code then.
 
 ## 5. HTTP management endpoints
 
-| Path | Healthy (200) when | Evidence |
-|------|--------------------|----------|
-| `/health/liveness` | the process serves HTTP (no checks) | `Program.cs` (`BuildWithManagement`) |
-| `/health/startup` | the node has joined the topology (also before activation); check `ignite-node-started` | `Program.cs` (`BuildWithManagement`) |
-| `/health/readiness` | the node runs, the cluster was activated, and (with `READY_WHEN_REBALANCED`) it has caught up; check `ignite-node` | `Program.cs` (`BuildWithManagement`) |
-| `/metrics` | Prometheus exposition | `Program.cs` (`BuildWithManagement`) |
+| Path | Healthy (200) when |
+|---|---|
+| `/health/liveness` | the process serves HTTP (no checks) |
+| `/health/startup` | the node has joined the topology (also before activation); check `ignite-node-started` |
+| `/health/readiness` | the node runs, the cluster was activated, and (with `READY_WHEN_REBALANCED`) it has caught up; check `ignite-node` |
+| `/metrics` | Prometheus exposition |
 
-Unhealthy answers are 503 (Management (health and metrics) in `docs/configuration.md`). The two health checks are also
-exported to Prometheus (`BuildWithManagement` in `Program.cs`). Inferred: their series name comes from
+Unhealthy answers are 503 (`BuildWithManagement` in `Program.cs`; Management (health and metrics) in
+`docs/configuration.md`). The two health checks are also exported to Prometheus. Inferred: their series name comes from
 prometheus-net.AspNetCore.HealthChecks (not checked).
 
 ## 6. Metrics
 
-Meter `Ignite`; prometheus-net prefixes the names with `ignite_` (`IgniteNodeMetrics.MeterName`). Labels:
-`region` (data region), `cache` (cache name).
+Meter `Ignite` (`IgniteNodeMetrics`); prometheus-net prefixes the names with `ignite_`. Labels: `region` (data region),
+`cache` (cache name).
 
-| Instruments | Kind | Condition | Evidence |
-|-------------|------|-----------|----------|
-| `node_ready`, `node_rebalancing_caches` | gauge | always | `IgniteNodeMetrics` |
-| `node_reported_lost_partitions` | counter | always, from 0 | `IgniteNodeMetrics` |
-| `cluster_active`, `cluster_server_nodes`, `cluster_baseline_nodes` | gauge | node running | `IgniteNodeMetrics` |
-| `cluster_lost_partitions` | gauge | cluster active | `IgniteNodeMetrics` |
-| `node_heap_used_bytes`, `node_heap_committed_bytes`, `node_heap_max_bytes`, `node_non_heap_used_bytes`, `node_cpu_load_ratio`, `node_gc_cpu_load_ratio`, `node_threads`, `node_active_jobs`, `node_waiting_jobs`, `node_outbound_messages_queue` | gauge | node running | `IgniteNodeMetrics` |
-| `node_sent_bytes`, `node_received_bytes` | counter (unit `bytes`) | node running | `IgniteNodeMetrics` |
-| `data_region_off_heap_size_bytes`, `data_region_off_heap_used_bytes`, `data_region_physical_memory_bytes`, `data_region_total_allocated_bytes`, `data_region_checkpoint_buffer_used_bytes`, `data_region_dirty_pages`, `data_region_page_fill_factor_ratio`, `data_region_eviction_rate` | gauge, by `region` | `ENABLE_OFF_HEAP_METRICS` | `IgniteNodeMetrics` |
-| `cache_local_entries`, `cache_lost_partitions`, `cache_rebalancing` | gauge, by `cache` | `METRICS_PER_CACHE`, cluster active | `IgniteNodeMetrics` |
+| Instruments | Kind | Condition |
+|---|---|---|
+| `node_ready`, `node_rebalancing_caches` | gauge | always |
+| `node_reported_lost_partitions` | counter | always, from 0 |
+| `cluster_active`, `cluster_server_nodes`, `cluster_baseline_nodes` | gauge | node running |
+| `cluster_lost_partitions` | gauge | cluster active |
+| `node_heap_used_bytes`, `node_heap_committed_bytes`, `node_heap_max_bytes`, `node_non_heap_used_bytes`, `node_cpu_load_ratio`, `node_gc_cpu_load_ratio`, `node_threads`, `node_active_jobs`, `node_waiting_jobs`, `node_outbound_messages_queue` | gauge | node running |
+| `node_sent_bytes`, `node_received_bytes` | counter (unit `bytes`) | node running |
+| `data_region_off_heap_size_bytes`, `data_region_off_heap_used_bytes`, `data_region_physical_memory_bytes`, `data_region_total_allocated_bytes`, `data_region_checkpoint_buffer_used_bytes`, `data_region_dirty_pages`, `data_region_page_fill_factor_ratio`, `data_region_eviction_rate` | gauge, by `region` | `ENABLE_OFF_HEAP_METRICS` |
+| `cache_local_entries`, `cache_lost_partitions`, `cache_rebalancing` | gauge, by `cache` | `METRICS_PER_CACHE`, cluster active |
 
 The exposed name of `node_reported_lost_partitions` has no `_total` suffix
 (`ClusterActivationTests.LostPartitions_AreReset_AndTheCacheIsUsableAgain`); inferred: nor have those of the other two
-counters. The .NET runtime metrics of prometheus-net are exposed too (Management (health and metrics) in
-`docs/configuration.md`). OTLP pushes the same meter. `/metrics` repeats the last value of a series that is no longer
-measured (e.g., of a destroyed cache, or of an inactive cluster) for 5 minutes (Management (health and metrics) in
-`docs/configuration.md`). The alert rules in `docs/kubernetes.md` (Alerts) depend on `ignite_cluster_lost_partitions`,
-`ignite_node_reported_lost_partitions`, `ignite_cluster_baseline_nodes`, `ignite_cluster_server_nodes`,
-`ignite_cluster_active`, `ignite_node_ready` and `ignite_data_region_eviction_rate`.
+counters. The .NET runtime metrics of prometheus-net are exposed too. OTLP pushes the same meter. `/metrics` repeats the
+last value of a series that is no longer measured (e.g., of a destroyed cache) for 5 minutes. The alert rules in
+`docs/kubernetes.md` (Alerts) depend on `ignite_cluster_lost_partitions`, `ignite_node_reported_lost_partitions`,
+`ignite_cluster_baseline_nodes`, `ignite_cluster_server_nodes`, `ignite_cluster_active`, `ignite_node_ready` and
+`ignite_data_region_eviction_rate`.
 
 ## 7. Logs
 

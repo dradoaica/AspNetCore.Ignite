@@ -47,10 +47,9 @@ an operator, and data loss is logged and reported as a metric for alerting.
   losses that Ignite reports: alerting on it needs the metric
 * Bad, because a node counts as returned by its consistent id, not by its data: with an empty disk (e.g., a pod whose
   volume was replaced), it has the partitions reset at once, without their data
-* Bad, because the node that returns first may hold an older copy: with one backup, when one owner fails, the other
-  takes more writes and then fails too, the return of the first resets the partitions with its older values. Once the
-  second is back, the two copies stay different, and a read returns either; Ignite does not report it. A reset by hand
-  after both are back does the same, so the cause is Ignite's reset, not its automation (More Information)
+* Bad, because the node that returns first may hold an older copy, whose values the reset then brings back; once the
+  other owner is back too, the copies stay different, a read returns either, and Ignite does not report it. A reset by
+  hand does the same, so the cause is Ignite's reset, not its automation (More Information)
 * Neutral, because Ignite refuses the reset of all lost caches while one partition has no owner online, so the server
   then asks for them one by one: a cache does not wait for the nodes of another one
 * Bad, because the partitions of a persistent node that never returns stay lost, even once it is removed from the
@@ -96,8 +95,8 @@ the old value; with all nodes back, 180 to 200 still did, and `control.sh --cach
 partitions. A reset by hand ended the same way. Ignite's own repair (`control.sh --consistency repair`, strategy `LWW`)
 brings the newest values back, for transactional caches and SQL tables too, once the node records consistency
 violations, which the server now sets (`IgniteConfigurationFactory.ConsistencyViolation`). It is experimental and needs
-an operator who knows that every node is back, so the server does not run it: the log of a reset points to it (Old
-values after several nodes failed in `docs/kubernetes.md`).
+every node back, so the server does not run it, but names it in the log of a reset (Old values after several nodes
+failed in `docs/kubernetes.md`).
 
 **A counter for the alert** (Tier 1, as it adds to the public contract; in 2.19.0 on 2026-12-29, authorized by the
 maintainer before acceptance): in memory, the reset follows the loss after about a second, so

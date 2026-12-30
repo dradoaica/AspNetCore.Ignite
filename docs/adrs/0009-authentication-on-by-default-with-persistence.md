@@ -57,7 +57,6 @@ anonymous clients by default is unsafe, and Ignite 2 cannot authenticate without
   (`authentication.existingSecret.name`, or `authentication.manageSecret=false`): the pods wait until it exists
 * Neutral, because authentication can be turned off, which opens all data to whoever reaches the thin client port: the
   server warns about it, unless clients need a certificate (`USE_CLIENT_SSL` with `SSL_CLIENT_AUTH`)
-
 * Bad, because data that the default keeps on disk needs a backup, which is the operator's to take (Backup and restore
   in `docs/configuration.md`)
 
@@ -88,8 +87,7 @@ Fixed within this decision, in 2.19.0, authorized by the maintainer before accep
   against is that it keeps a warning and 4 bytes per row for the sake of old data; but the settings do not show the mode
   of existing data, so a second mode would need a choice at every upgrade, and a wrong one loses data.
 * In chart 2.19.4, `authentication.manageSecret=false` requires the Secret (Tier 3, 2026-12-30). Before, the pods
-  started without it, so a password in `authentication.igniteUserPassword` was ignored and the default one stayed; only the
-  server's log warned. Checked by rendering the chart.
+  started without it, and the default password stayed, with a warning in the log only. Checked by rendering the chart.
 
 The disk space of the WAL, measured on Ignite 2.18.0 (2026-12-24): a node with 45 MB of data wrote 3 GB of WAL and
 archive (450 MB with 4 segments of 64 MB and an archive of 256 MB); on a volume of 1 GB, it halted after 146 MB of
@@ -101,10 +99,8 @@ with authentication enabled; Ignite 2.19 rejects it (its release notes, SSL and 
 trusted hosts only (`docs/upgrading.md`, `SECURITY.md`). Proposed, for the maintainer's review.
 
 Backup and restore (Tier 3 and 4, 2026-12-30, authorized by the maintainer before acceptance): the steps in
-`docs/configuration.md` were run on a new two-node cluster after all volumes were lost (Ignite 2.18.0). The page had
-left out the confirmation that `control.sh --snapshot restore` asks for, on which a script hangs, that every node of the
-baseline needs its own part of the snapshot, and that the caches must not exist, which applications recreate on first
-use. `Snapshot_RestoresADestroyedCache` runs the commands on one node; no test covers several nodes or SSL.
+`docs/configuration.md` were run on a new two-node cluster after all volumes were lost (Ignite 2.18.0).
+`Snapshot_RestoresADestroyedCache` runs the commands on one node; no test covers several nodes or SSL.
 
 ## Sources
 

@@ -56,13 +56,12 @@ volume keeps that data across container restarts. For two nodes, see the
 
 ## Documentation
 
-* [Configuration](docs/configuration.md): command line options, settings, authentication, SSL and certificate rotation,
-  health and metrics, the control utility, backup and restore, logging, network security, persistence and memory
+* [Configuration](docs/configuration.md): settings, authentication, SSL, health and metrics, the control utility,
+  backup and restore, network security, persistence and memory, with examples
 * [Client library](docs/client.md): `AspNetCore.Ignite` for ASP.NET Core applications
 * [Kubernetes](docs/kubernetes.md): deployment guidance, alerts and the
   [Helm chart](https://github.com/dradoaica/helm-charts/tree/main/charts/aspnetcore-ignite-server)
-* [Architecture](docs/architecture.md): the components of the server and the client library, the node lifecycle,
-  configuration and certificate rotation, with diagrams
+* [Architecture](docs/architecture.md): the components and the node lifecycle, with diagrams
 * [Development](docs/development.md): Java modules, tests, building the image
 * [Upgrading to 2.19.0](docs/upgrading.md)
 * [Decisions](docs/adrs): the architectural decision records (ADRs) behind the design

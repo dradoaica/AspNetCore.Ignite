@@ -66,41 +66,34 @@ options are first read, naming the key, as an invalid server setting does.
 
 * Good, because no thread per waiting caller in async code; the health check shares the attempt
 * Good, because only transient failures are retried (`IgniteManager.IsTransient`)
-* Bad, because only the text of the server's answer tells an inactive cluster from other failures: the predicate matches
-  "cluster is inactive", which has to be rechecked on an Ignite upgrade
-* Neutral, because a new cluster that still waits for its server nodes accepts only the default password: a client with
-  the configured one is refused at once, without retries (seen on Ignite 2.18.0, 2026-12-30), until the cluster is
-  activated and the password applied. A refused login is not retried, as most of them would fail again, and the next
-  call connects anew
+* Bad, because only the text of the server's answer tells an inactive cluster from other failures ("cluster is
+  inactive"): the text can change without notice, which the integration test notices; to recheck on an Ignite upgrade
+* Neutral, because a refused login is not retried, as most would fail again: while a new cluster waits for its server
+  nodes, it accepts only the default password, and refuses a client with the configured one at once (Ignite 2.18.0,
+  2026-12-30). The next call connects anew
 * Good, because one dependency less, and no exposure to Polly's API changes
 * Good, because callers of the blocking members get a compiler warning naming the async member to use
 * Good, because a mistyped true/false key fails at once, with the key named
 * Good, because the endpoints of a section may be a list or one comma-separated value, as an environment variable gives
-  them (`Ignite__Endpoints`, `IgniteExtensions.AddIgnite`)
-* Bad, because .NET does not tell from a section which source set what: a single value replaces a list of endpoints even
-  when the list comes from the source of the higher priority
+  them (`Ignite__Endpoints`, `IgniteExtensions.AddIgnite`); bad, because the single value then replaces a list even from
+  a source of higher priority, as .NET does not tell which source set what
 * Bad, because the library owns its retry loop, which its tests must cover (attempts, delays, predicate, cancellation)
-* Bad, because the removed Polly package and the obsolete members are listed in `docs/upgrading.md` (Client library):
-  applications that used Polly only through this library must reference it, and builds that treat warnings as errors
-  fail until they switch or suppress `CS0618`
+* Bad, because applications that used Polly only through this library must reference it, and builds that treat warnings
+  as errors fail on the obsolete members until they switch or suppress `CS0618` (Client library in `docs/upgrading.md`)
 * Bad, because `IIgniteManager` gains `DestroyCacheAsync`, which implementations outside the library must add
 * Bad, because the obsolete members still block for up to about 90 s by default until their removal
 * Good, because each wait is logged as a warning with its reason (`IgniteManager.LogRetry`), so a wrong address shows at
   once instead of looking like a hang; at most six lines per connection attempt, which all callers share
-* Bad, because a refused server certificate gives no reason: a wrong host name, an unknown CA and a revocation list that
-  cannot be read all end with "The remote certificate was rejected by the provided RemoteCertificateValidationCallback",
-  and a missing client certificate, or no TLS at all, with "Software caused connection abort" after the retries (Ignite
-  2.18.0, 2026-12-30); TLS errors in `docs/client.md` lists the causes and solutions
+* Bad, because a failed TLS connection gives no reason (Ignite 2.18.0, 2026-12-30): the messages do not tell, e.g., a
+  wrong host name from an unknown CA. TLS errors in `docs/client.md` lists the causes and solutions
 * Bad, because a health check that gives up after its timeout leaves its thread-pool thread waiting for the cluster's
   answer up to the socket timeout (`IgniteHealthCheck.CheckHealthAsync`): a few threads while a cluster hangs
 * Good, because no thread waits between the connection retries (`IgniteManager.RetryAsync`), and `Dispose` ends
   them: waiting callers get an `ObjectDisposedException`
-* Bad, because a client without cluster discovery sends no heartbeats either, through which Ignite.NET would discover
-  the other nodes all the same: it notices a connection that was dropped in silence (e.g., by a load balancer) only at
-  its next call, after the socket timeout at worst (`EnableClusterDiscovery` in `docs/client.md`)
-* Bad, because the one client lives as long as the application, and Ignite.NET looks its endpoints' host names up only
-  when it is created: once every address that it knows has changed, it stays disconnected until the application restarts
-  (`Endpoints` in `docs/client.md`)
+* Bad, because a client without cluster discovery sends no heartbeats either: it notices a connection that was dropped
+  in silence (e.g., by a load balancer) only at its next call, after the socket timeout at worst
+* Bad, because the one client lives as long as the application, and Ignite.NET looks host names up only when it is
+  created: once every address that it knows has changed, it stays disconnected until the application restarts
 * Bad, because `GetOrCreateCacheClientAsync` asks the server on every call and holds the calling thread meanwhile: an
   application that calls it on every request, rather than keeping the cache it returns, waits longer for each read
 
@@ -122,20 +115,16 @@ Fixed within this decision (Tier 3):
 * A single value for the `Endpoints` of a section is used; the configuration binder ignores a scalar for a list
   (2026-12-23).
 * `IgniteClientOptions.EnableClusterDiscovery=false` takes effect, by turning heartbeats off: Ignite.NET starts the
-  discovery from the first heartbeat's answer, before it reads the setting. 20 of 20 clients with heartbeats connected
-  to a node that was not among their endpoints, none of 20 without (Ignite 2.18.0, 2026-12-24). To recheck on an Ignite
-  upgrade.
+  discovery from the first heartbeat's answer, whatever the setting says (20 of 20 clients with heartbeats, none of 20
+  without; Ignite 2.18.0, 2026-12-24). To recheck on an Ignite upgrade.
 * `DestroyCacheAsync` and `DestroyCache` are retried, as `OperationRetryCount` promises; destroying a cache twice does
   no harm (2026-12-24).
-* The retries are logged. They were silent: with a wrong port, a request of a new application waited 80 s, and its log
-  had no line about Ignite in the first 40 s (2026-12-30).
-* `docs/client.md` has a complete example, which was run as shown against a cluster of two nodes and, without connection
-  retries, also started before the cluster; the earlier one did not compile without a `using` that the page did not name
+* The retries are logged; with a wrong port, a request had waited 80 s in silence (2026-12-30).
+* `docs/client.md` has a complete example, run as shown against a cluster of two nodes, also started before it
   (2026-12-30).
 * An inactive cluster is retried: the server answers `ClientStatusCode.Fail`, not the
   `ClientStatusCode.InvalidNodeState` that `IgniteManager.IsTransient` expected, so calls had failed after 0.1 s (Ignite
-  2.18.0). The strongest argument against matching the text is that it can change without notice; the retry would then
-  be lost again, which the integration test notices (2026-12-30).
+  2.18.0, 2026-12-30).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance: the retry helper, the deprecation and the refusal
 of invalid true/false keys on 2026-11-30, the fixes on the dates above.

@@ -18,11 +18,9 @@ Options:
   -PersistenceEnabled           If set, it enables persistence mode; the value false overrides PERSISTENCE_ENABLED=true.
 ```
 
-The log names the settings that were given at the start ("Settings given: ...", never their values; `OTEL_*` and
-`Serilog__*` are not among them): a mistyped name is ignored, and missing there.
-
 Option names are case-sensitive. Every option is also a [setting](#settings), so it can be given as an environment
-variable.
+variable. A mistyped setting is ignored: the log names those that were given ("Settings given: ...", without values;
+`OTEL_*` and `Serilog__*` are not listed).
 
 ### Configuration file
 
@@ -64,10 +62,9 @@ the node's partitions. After `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, an error is log
 * **Reactivating a persistent cluster by hand** while its nodes keep running: restart them afterward, one after another.
   Until then, Ignite (up to 2.19 at least) does not slow down writers that are faster than the disk, and a heavy load,
   such as a rebalance, can halt a node (exit code `130`).
-* **On Docker**, a container is killed after at most 10 seconds by default, too short for a node that waits for copies.
-  It also stays down after a crash, unless it has a restart policy (`--restart unless-stopped`), which repeats a start
-  that fails on a wrong setting too. For a cluster, set `docker run --stop-timeout` (Compose: `stop_grace_period`) above
-  `SHUTDOWN_TIMEOUT_IN_SECONDS`.
+* **On Docker**, a container is killed after 10 seconds by default, too short for a node that waits for copies: for a
+  cluster, set `docker run --stop-timeout` (Compose: `stop_grace_period`) above `SHUTDOWN_TIMEOUT_IN_SECONDS`. It stays
+  down after a crash, unless it has a restart policy (`--restart unless-stopped`).
 
 ### Exit codes
 
@@ -259,9 +256,8 @@ It runs in a JVM of its own (heap up to 256 MB): where the node's container is s
 container of the image (`--host` and `--port` select the node).
 
 `reset_lost_partitions` needs the cache *group*, whatever its help says: with the name of a cache in a group, it resets
-nothing ("Cache group … not found") and still exits with `0`. `control.sh --cache list '.*'` shows the group of each
-cache (`grpName`; the cache's own name without one). The [client library](client.md) puts its caches in a group named
-after their value type.
+nothing and still exits with `0`. `control.sh --cache list '.*'` shows the group of each cache (`grpName`); the
+[client library](client.md) names it after the value type.
 
 ### Backup and restore
 
@@ -291,16 +287,13 @@ probes are not logged: `ignite_node_ready` shows the state.
 
 Ignite 2 authenticates thin clients, JDBC and REST, **not nodes**: any host that reaches the discovery (47500) and
 communication (47100) ports can join the cluster. Enable `USE_SSL` (nodes then need a certificate that the trust store
-trusts) and/or restrict these ports to the cluster's nodes, as the Helm chart's NetworkPolicy does by default. The
-server warns when `USE_SSL` is off, when thin clients send their passwords unencrypted (no `USE_CLIENT_SSL`), when
-clients need neither a password nor a certificate (`ENABLE_AUTHENTICATION=false`), when `REST_ENABLED` opens its
-unencrypted ports, and when `PEER_ASSEMBLY_LOADING` or `PEER_CLASS_LOADING_ENABLED` lets any node run code on the
-others.
+trusts) and/or restrict these ports to the cluster's nodes, as the Helm chart's NetworkPolicy does by default. At its
+start, the server warns about each such gap in its settings: no TLS, no authentication, REST, or peer loading.
 
-- **Client certificates:** with both `USE_SSL` and `USE_CLIENT_SSL`, nodes and thin clients share one trust store, so
-  whoever has a client certificate and reaches 47500 and 47100 can join as a node, which needs no password. Restrict
-  those ports as well, or set `SSL_CLIENT_AUTH=false` and issue no client certificates: clients then log in with their
-  password over TLS. Limiting a certificate to client use (`extendedKeyUsage`) does not help.
+- **Client certificates:** with both `USE_SSL` and `USE_CLIENT_SSL`, nodes and thin clients share one trust store, so a
+  client certificate, even one limited to client use, also admits a node, which needs no password. Restrict 47500 and
+  47100 as well, or set `SSL_CLIENT_AUTH=false` and issue no client certificates: clients then log in with their
+  password over TLS.
 - **Secrets:** node attributes, which every node and client sees, contain no environment variables or Java system
   properties; put attributes of your own in `userAttributes` (`SPRING_EXTRA_PROPERTIES_FILE`). Up to Ignite 2.18,
   though, every user can read the passwords of the key and trust stores (`SYS.CONFIGURATION`): use passwords that open
@@ -320,13 +313,11 @@ emoji is refused as an invalid setting, as Ignite.NET garbles it ([Names and tex
 new one changes it for all nodes, and clients still using the old one fail from then on, so change theirs together with
 the rollout.
 
-**First start of a cluster:** the default password is accepted from the moment the thin client port (10800) opens until
-the first node has changed it. That takes about a second on a single node, but as long as the cluster waits for
-`ACTIVATION_MIN_SERVER_NODES` nodes, which the server warns about. A client could log in as `ignite` meanwhile, activate
-the cluster before its nodes are there, and create a user of its own. Keep the port reachable only from the cluster's
-own pods (in the Helm chart, a `networkPolicy.ingress` rule for 10800; see [Kubernetes](kubernetes.md)) until the server
-logs the change. Whenever it changes the default password, it also logs an error naming any other user, created while
-that password was accepted: drop those you did not create (`DROP USER`).
+**First start of a cluster:** the default password is accepted until the first node has changed it: about a second on a
+single node, but as long as the cluster waits for `ACTIVATION_MIN_SERVER_NODES` nodes. A client could log in as `ignite`
+meanwhile, activate the cluster early, and create a user of its own. Keep the thin client port (10800) reachable only
+from the cluster's own pods (in the Helm chart, with `networkPolicy.ingress`; see [Kubernetes](kubernetes.md)) until the
+server logs the change. It then also logs an error naming any other user: drop those you did not create (`DROP USER`).
 
 **SQL query history:** the server keeps none by default (`SQL_QUERY_HISTORY_SIZE=0`), because the node that applies a
 new password would keep its `ALTER USER` statement there (`SYS.SQL_QUERIES_HISTORY`), readable by every user, until it
@@ -346,22 +337,19 @@ with the renewed files.
 * **If the node does not stop** within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, the server exits with `1`, and its container
   restarts with the renewed files.
 * **A file that does not open with its configured password** (e.g., it is cut off) does not restart the node, which
-  could not start again. It logs an error ("SSL files changed, but … cannot be opened with the configured password") and
-  keeps its previous certificates until the file is repaired: alert on errors in the log. The certificates themselves
-  are not checked.
+  could not start again: it keeps its previous certificates and logs an error, so alert on errors in the log. The
+  certificates themselves are not checked.
 * **A new store password** is a new setting, so it needs a rolling restart (e.g., `kubectl rollout restart`).
+* **A new CA** must be trusted by every node and client before a node uses it, so renew the trust stores first
+  (Upgrading Certificates in Ignite's [documentation](https://ignite.apache.org/docs/latest/security/ssl-tls)).
+  Otherwise, restarted and other nodes refuse each other, and an in-memory cluster loses its data.
 * **In-memory clusters:** nodes whose certificates are renewed together can still overlap, as a node that has returned
   may still be receiving its partitions, and nodes restarting together lose data. Prefer rolling restarts by Kubernetes
   (e.g., [Reloader](https://github.com/stakater/Reloader)) and set `RESTART_ON_SSL_FILE_CHANGE=false`.
 
-Ignite 2.19 also reloads the stores without a restart: on its own, 7 days before a certificate expires (the server's
-settings cannot turn it off), and on every node at once with `control.sh --ssl reload`. Open connections keep the
-previous certificates. An earlier renewal (cert-manager renews at two thirds of a certificate's lifetime by default)
-still restarts the node, unless `RESTART_ON_SSL_FILE_CHANGE=false`; then the nodes load it once it is due, or on the
-command.
-
-Every peer must trust a new certificate before a node uses it: when the issuer changes, renew the trust stores first
-(Ignite's [SSL/TLS documentation](https://ignite.apache.org/docs/latest/security/ssl-tls), Upgrading Certificates).
+Ignite 2.19 also reloads the stores without a restart: on its own, 7 days before a certificate expires, and on every
+node at once with `control.sh --ssl reload`. Open connections keep the previous certificates. An earlier renewal, as
+cert-manager makes by default, still restarts the node, unless `RESTART_ON_SSL_FILE_CHANGE=false`.
 
 ## Examples
 
@@ -372,9 +360,8 @@ Runs a node with 1 GB of heap and 2 GB of off-heap memory (data and indexes) on 
 dotnet AspNetCore.IgniteServer.dll -OnHeap 1024 -OffHeap 2048 -Cluster "127.0.0.1:47500"
 ```
 
-`scripts/ignite-run-inmem.sh` runs this from the build output directory. Despite its name, the node keeps its data on
-disk (`work`, next to the server), as authentication needs persistence: `ENABLE_AUTHENTICATION=false` keeps the data in
-memory only.
+`scripts/ignite-run-inmem.sh` runs this from the build output directory. Despite its name, it keeps the data on disk
+(`work`), as authentication needs persistence; `ENABLE_AUTHENTICATION=false` keeps it in memory only.
 
 A cluster of two nodes with Docker Compose (`IGNITE_USER_PASSWORD='<password>' docker compose up -d`). Every node needs
 its own volume and consistent id; the cluster is activated once both have joined:

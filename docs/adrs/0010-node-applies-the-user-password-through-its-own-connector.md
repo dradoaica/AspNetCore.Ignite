@@ -66,8 +66,6 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
   Ignite upgrade
 * Good, because a misconfigured password can no longer leave a ready cluster on the default password; the failure shows
   as a restarting pod, with the error message
-* Good, because a user created while the default password was accepted is named in an error when the server changes
-  that password (`IgniteUserPasswordManager.ReportUsersCreatedWithTheDefaultPassword`)
 * Bad, because a misconfigured password (e.g., a wrong `IGNITE_USER_PREVIOUS_PASSWORD`) restarts every node that starts
   with it, in a loop, until the secret is fixed (by design: during a rolling update the old pods keep serving)
 * Bad, because every way to deploy has to pass `IGNITE_USER_PREVIOUS_PASSWORD` too, or a changed password stops every
@@ -82,13 +80,12 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
 * Bad, because the lifecycle has a failure after activation, which `IgniteServerRunner`, its tests and the TLA+ spec
   (`RunThrowsOnlyOnFailure`) must cover, as `CONTRIBUTING.md` requires for lifecycle changes
 * Bad, because on a new cluster the default password is valid from the moment port 10800 opens until the first node has
-  run `ALTER USER`: about a second on one node, but as long as the cluster waits for `ACTIVATION_MIN_SERVER_NODES`
-  server nodes, without a limit. A client that reaches the port in that window can log in as `ignite`, activate the
-  cluster before its nodes are there, and create a user of its own, which the password change does not remove. The
-  documentation tells operators to keep the port closed meanwhile, which nothing enforces
-* Bad, because that detection is one error in the log of the node that changed the password: it reaches operators only
-  if they alert on error logs, as no metric counts it, and a user that an operator created with the default password
-  is reported too
+  run `ALTER USER`: about a second on one node, but without a limit while the cluster waits for
+  `ACTIVATION_MIN_SERVER_NODES` server nodes. A client that reaches the port in that window can activate the cluster
+  early, and create a user that the password change does not remove. Nothing enforces the documented advice to keep the
+  port closed meanwhile
+* Bad, because such a user is only named in one error in the log of the node that changed the password: no metric counts
+  it, and a user that an operator created with the default password is reported too
 
 ### Confirmation
 
@@ -111,10 +108,10 @@ in its log. On one node that did not wait, the password was changed 0.5 s after 
 
 * Keep port 10800 unreachable from outside the cluster's pods until the first password change: documented, no code
   (chosen)
-* After a change from the default password, list the users and log an error for any other than `ignite` (chosen as
-  well). Not fatal, because the server cannot tell an operator's user from an intruder's, and a failure would repeat at
-  every start. Ignite 2 has no users view, but `SYS.METASTORAGE` shows a `user.<name>` key for each one (names only;
-  Ignite 2.18.0, 2026-12-06)
+* After a change from the default password, list the users and log an error for any other than `ignite`
+  (`IgniteUserPasswordManager.ReportUsersCreatedWithTheDefaultPassword`, chosen as well). Not fatal, because the server
+  cannot tell an operator's user from an intruder's, and a failure would repeat at every start. The names come from the
+  `user.<name>` keys of `SYS.METASTORAGE`, as Ignite 2 has no users view (Ignite 2.18.0, 2026-12-06)
 * Log a warning while a new cluster waits for its nodes (`ClusterActivator.WaitForServerNodes`): it closes nothing, but
   tells the operator that the window is open (chosen as well)
 * Have Ignite create the default user with the configured password (no such Ignite 2 setting is known, unverified –
