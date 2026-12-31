@@ -133,8 +133,9 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
   `<fullname>-auth` and `<fullname>-ssl`); `secrets.*` and most `env` keys are gone. With
   `authentication.manageSecret=false`, the pods wait until a Secret `<fullname>-auth` with the password exists.
 * The probes use `/health/startup`, `/health/liveness` and `/health/readiness` on the management port (9464).
-* `container.ports`/`service.ports`: `thinClients` (10800) replaces `sql`, `management` is new, `rest` and `restTcp`
-  (11211, was `jdbc`) exist only with `rest.enabled`, and `jmx` and 10900 are gone.
+* `container.ports`/`service.ports`: `management` is new, `rest` and `jdbc` (11211) exist only with `rest.enabled`, and
+  `jmx` and `thinClients` (10900) are gone. Charts 2.19.0 to 2.19.3 named `sql` (10800) `thinClients`, and `jdbc`
+  `restTcp`: the chart refuses these names with a message.
 * The client Service has the thin client and management ports (and REST); the discovery and communication ports are on
   the headless Service only.
 * The root file system is read-only, a PodDisruptionBudget is created for more than one replica or with the

@@ -49,9 +49,12 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 
 ## Preconditions
 
-- [ ] Ignite 2.19.0 is on Maven Central and NuGet (2.19.0-rc1 was withdrawn on 2026-12-25; the vote on
-      2.19.0-rc2 is open until 2026-12-31 08:00 UTC. On 2026-12-28, the image built on rc2 passed the integration tests;
-      the chart and the upgrade from 2.18 were not tried on it).
+- [ ] Ignite 2.19.0 is on Maven Central and NuGet (on 2026-12-31, the vote on 2.19.0-rc2 had passed and it was on
+      Maven Central, but not yet on NuGet. The release is the commit of rc2, `58d9a2e7`. On 2026-12-28, the image built
+      on rc2 passed the integration tests. On 2026-12-31, one built on the final packages passed on MicroK8s: a fresh
+      install of the chart, and the upgrade from chart 2.18.2 with its data).
+- [ ] `apacheignite/ignite:2.19.0` is on Docker Hub, as the `ignite` chart runs it by default and is published from the
+      same branch (not there yet on 2026-12-31).
 - [ ] The maintainer has decided which records in `depends-on` (all `Proposed`) must be `Accepted` on `main` first.
 - [ ] After the bump, `JavaLibs.props` lists the four Ignite modules (2.19.0), `jetty-http`, `-io`, `-server`, `-util`,
       `-xml`, `-session`, `-security` and `jetty-ee11-servlet` (12.1.15) and `jakarta.servlet-api` (6.1.0), as derived
@@ -63,7 +66,7 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
       item of "Moving to Apache Ignite 2.19.0" in `docs/upgrading.md` names them for applications that start nodes.
 - [ ] The chart's release branch records `ignite.apache.org/version: "2.19.0"` (the Release workflow fails otherwise)
       and is on dradoaica/helm-charts, so that the Tests and Release workflows test it rather than the chart of `main`
-      (on 2026-12-25 it was there, still recording 2.18.0).
+      (there since 2026-12-31).
 - [ ] The Tests workflow passes on the 2.19.0 image, with `upgrade-test` (chart 2.18.2 migrated with its data), and
       `scripts/test-chart.sh` passes on MicroK8s.
 - [ ] On the final Ignite 2.19.0, `INSERT` of `3.5` into a `DECIMAL` column without a scale and a `SELECT` over REST
@@ -83,8 +86,8 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 3. Bring the changes to `main` as one squashed commit, once their head's CI is green.
 4. Publish the GitHub release `2.19.0`: the Release workflow publishes the image (`2.19.0`, `2.19`, `2`, `latest`), then
    the package.
-5. On the chart's 2.19.0 release branch, make 2.19.x the stable version in the root `README.md` (it says "Stable:
-   2.18.x · Preview: 2.19.x" for both Ignite 2 charts); then merge it into the `main` of dradoaica/helm-charts.
+5. Merge the chart's 2.19.0 release branch into the `main` of dradoaica/helm-charts. Its root `README.md` stays as it
+   is: 2.19.x remains the preview version of both Ignite 2 charts, and 2.18.x the stable one.
 
 **B. One chart-deployed cluster (operator)**
 
