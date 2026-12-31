@@ -23,7 +23,7 @@ namespace AspNetCore.IgniteServer;
 ///     </para>
 ///     <para>Whether a stop was requested is the runner's to know: <see cref="IgniteServerRunner.Run" /> returns it.</para>
 /// </summary>
-internal sealed class IgniteServerHostedService : BackgroundService
+internal sealed class IgniteServerHostedService : BackgroundService, IHostedLifecycleService
 {
     private readonly ServerExit exit;
     private readonly IHostApplicationLifetime lifetime;
@@ -70,14 +70,24 @@ internal sealed class IgniteServerHostedService : BackgroundService
         nodeState.SetRunner(runner);
     }
 
-    // The host signals ApplicationStopping before it calls StopAsync.
+    // SIGTERM, a failure and the host itself signal it.
     private bool IsStopping => lifetime.ApplicationStopping.IsCancellationRequested;
 
     // Since .NET 10, the host runs all of ExecuteAsync on a thread pool thread: the long Ignition.Start does not
     // delay the start of the host.
     protected override Task ExecuteAsync(CancellationToken stoppingToken) => RunAsync(stoppingToken);
 
-    public override async Task StopAsync(CancellationToken cancellationToken)
+    public Task StartingAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StartedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StoppedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>
+    ///     Stops the node. Here rather than in StopAsync, because the host calls this one before it stops any service: the
+    ///     management endpoints answer (not ready, and the metrics) while the node waits for copies of its partitions.
+    /// </summary>
+    public async Task StoppingAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -106,8 +116,6 @@ internal sealed class IgniteServerHostedService : BackgroundService
             logger.Error(ex, "The Ignite node failed to stop; it stops with the process.");
             exit.SetIfUnset(ServerExit.NotGraceful);
         }
-
-        await base.StopAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public override void Dispose()

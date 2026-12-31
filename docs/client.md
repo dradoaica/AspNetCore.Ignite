@@ -117,7 +117,9 @@ first read:
   servers' certificates, as on Kubernetes, where these are the IP addresses of the pods. The client then sends no
   heartbeats either, so it notices a connection dropped in silence (e.g., an idle one, by a load balancer) only at its
   next call, after `SocketTimeout` at worst.
-- `RetryLimit`, `SocketTimeout` (default `5`, `30 s`): Thin client retries of read operations and socket timeout.
+- `RetryLimit`, `SocketTimeout` (default `5`, `30 s`): Thin client retries of read operations (`0` for none) and socket
+  timeout. In a configuration section, write the timeout as `00:00:30`: `30` means 30 days, `30 s` fails, and `00:00:00`
+  waits without a limit.
 - `ConnectRetryCount`, `OperationRetryCount` (default `6`, `3`): Retries of connecting (about 90 seconds in all) and,
   once connected, of transient failures (lost connection, cluster not active) of the calls of `IIgniteManager`, after
   waits of 2, 4, 8, 16, then 30 seconds. Each wait is logged as a warning with its reason, so a wrong address shows at

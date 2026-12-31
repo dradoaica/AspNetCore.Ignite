@@ -40,13 +40,16 @@ folder has two minimal ones: `default-config.xml` (in memory) and `persistent-co
 * The settings are applied after the file. Those that apply only when set (e.g., timeouts and thread pools) leave the
   file's value; those with a default replace it, so set these as settings, not in the file: `DEFAULT_ON_HEAP_MEMORY`
   (`jvmInitialMemoryMb`, `jvmMaxMemoryMb`), `DEFAULT_OFF_HEAP_MEMORY` and `PAGE_EVICTION_MODE` (the default data region;
-  the server warns when it replaces a `maxSize`), `ENABLE_OFF_HEAP_METRICS`, the `METRICS_*` frequencies,
-  `SQL_QUERY_HISTORY_SIZE` (empty keeps the file's value), `ENABLE_AUTHENTICATION` (it only ever turns authentication,
-  and with it persistence, on), `PEER_ASSEMBLY_LOADING` and `USE_SSL` (when on).
+  the server warns when it replaces a `maxSize` or `pageEvictionMode` of the file), `ENABLE_OFF_HEAP_METRICS`, the
+  `METRICS_*` frequencies, `SQL_QUERY_HISTORY_SIZE` (empty keeps the file's value), `ENABLE_AUTHENTICATION` (it only
+  ever turns authentication, and with it persistence, on), `PEER_ASSEMBLY_LOADING` and `USE_SSL` (when on).
 * An `ipFinder` is used only with `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` and no `CLUSTER_ENDPOINTS`. Otherwise the
   node uses its own address, so nodes that share the file do not find each other; the server warns about it. The
   discovery's port and address (`localPort`, `localAddress`, `localhost`) stay.
-* The JVM options and event types that the server needs stay, whatever `jvmOptions` and `includedEventTypes` say.
+* `jvmOptions` and `includedEventTypes` replace the server's lists. It adds back what it cannot do without: its event
+  types, the `--add-opens` of Java 17, `-Xrs` and `-XX:+ExitOnOutOfMemoryError` (unless you turn that one off). The
+  others are lost (e.g., the garbage collector's, the heap dump and IPv4 only), so prefer `EXTRA_JVM_OPTS`, which adds
+  to the list.
 * With `USE_CLIENT_SSL`, the server refuses a file that sets a `clientConnectorConfiguration` (e.g., a port):
   Ignite.NET's has no SSL properties and would turn SSL off on the thin client port.
 
@@ -79,15 +82,17 @@ the node's partitions. After `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, an error is log
 ## Settings
 
 Settings have the defaults below, overridden by `appsettings.json` (empty as shipped), then by environment variables of
-the same name, then by the command line. An empty setting (e.g., `SSL_PROTOCOL=`) is not set, unless its description
-says otherwise. Invalid settings are all reported at startup (exit code `1`).
+the same name, then by the command line. An empty setting (e.g., `SSL_PROTOCOL=`) has its default, unless its
+description says otherwise, also when `appsettings.json` sets it; an empty list leaves the one of `appsettings.json`.
+Invalid settings are all reported at startup (exit code `1`).
 
 ### Node, memory and discovery
 
 - `CONFIG_FILE` (option `-ConfigFile`, default _(empty)_): XML configuration file.
 - `DEFAULT_ON_HEAP_MEMORY` / `DEFAULT_OFF_HEAP_MEMORY` (option `-OnHeap` / `-OffHeap`, default `1024` / `2048`): Memory
-  (MB), see [Configuring Memory](#configuring-memory).
-- `SPI_PORT` (option `-SpiPort`, default _(Ignite default)_): Discovery port.
+  (MB; off-heap more than `10`), see [Configuring Memory](#configuring-memory).
+- `SPI_PORT` (option `-SpiPort`, default _(Ignite default)_): Discovery port (`1024` to `65435`): the node takes the
+  first free one of the 100 from there on.
 - `CLUSTER_ENDPOINTS` (option `-Cluster`, default _(empty)_): Static discovery endpoints: comma-separated, in several
   `-Cluster` options, or in `CLUSTER_ENDPOINTS__0`, `CLUSTER_ENDPOINTS__1`, ... The source of the highest priority
   replaces the whole list, as for `SQL_SCHEMAS`.
@@ -209,7 +214,10 @@ These settings apply only when set (otherwise the default configuration, or `-Co
 - `EXTRA_CLASSPATH`: Extra Java classpath entries separated by `:` (a directory adds its jars), e.g., extra Ignite
   modules on a volume (Linux paths: `:` and `;` both separate entries).
 - `FAILURE_DETECTION_TIMEOUT_MS` / `CLIENT_FAILURE_DETECTION_TIMEOUT_MS` / `NETWORK_TIMEOUT_MS`: Timeouts (defaults
-  30000 / 60000 / 10000); the client one must not be less than `METRICS_UPDATE_FREQUENCY_IN_SECONDS`.
+  30000 / 60000 / 10000); the client one must not be less than `METRICS_UPDATE_FREQUENCY_IN_SECONDS`. The first and the
+  last reach the discovery only with Kubernetes discovery. With static endpoints (the default, `CLUSTER_ENDPOINTS` or
+  `SPI_PORT`), Ignite's own discovery timeouts of 5 seconds apply, as its log says ("Failure detection timeout will be
+  ignored"); to change them, use the `discoverySpi` of a `-ConfigFile`.
 - `PUBLIC_THREAD_POOL_SIZE`, `SYSTEM_THREAD_POOL_SIZE`, `QUERY_THREAD_POOL_SIZE`, `SERVICE_THREAD_POOL_SIZE`,
   `STRIPED_THREAD_POOL_SIZE`, `DATA_STREAMER_THREAD_POOL_SIZE`: Thread pool sizes.
 - `STORAGE_PATH` / `WAL_PATH` / `WAL_ARCHIVE_PATH`: Data and indexes, WAL and WAL archive directories (dedicated volumes
@@ -221,7 +229,7 @@ These settings apply only when set (otherwise the default configuration, or `-Co
 
 With `MANAGEMENT_ENABLED` (the default), the server listens on `MANAGEMENT_PORT` (9464):
 
-- `/health/liveness`: `200` while the process runs.
+- `/health/liveness`: `200` while the process runs, also while the node stops.
 - `/health/startup`: `200` once the node runs, also while it waits for activation.
 - `/health/readiness`: `200` once the node runs, its cluster was activated and it holds its data
   (`READY_WHEN_REBALANCED`); `503` before that, and while restarting or stopping. A later rebalance or deactivation of
@@ -310,14 +318,17 @@ emoji is refused as an invalid setting, as Ignite.NET garbles it ([Names and tex
 `IGNITE_USER_PASSWORD`, or with the default password as its value, that well-known password stays, with a warning.
 
 **Rotating the password:** set both settings. The password belongs to the cluster: the first node that starts with the
-new one changes it for all nodes, and clients still using the old one fail from then on, so change theirs together with
-the rollout.
+new one changes it for all nodes, and clients still using the old one can no longer log in, so change theirs together
+with the rollout. Connections that are open already stay, with all their rights, as Ignite checks the password at the
+login only: if the old password has leaked, restart the nodes one by one afterward, which closes them.
 
 **First start of a cluster:** the default password is accepted until the first node has changed it: about a second on a
 single node, but as long as the cluster waits for `ACTIVATION_MIN_SERVER_NODES` nodes. A client could log in as `ignite`
 meanwhile, activate the cluster early, and create a user of its own. Keep the thin client port (10800) reachable only
 from the cluster's own pods (in the Helm chart, with `networkPolicy.ingress`; see [Kubernetes](kubernetes.md)) until the
-server logs the change. It then also logs an error naming any other user: drop those you did not create (`DROP USER`).
+server logs the change. It then also logs an error naming any other user: drop those you did not create (`DROP USER`). A
+client that logged in before the change stays connected, and can create a user later: if the port was reachable, restart
+the nodes one by one first.
 
 **SQL query history:** the server keeps none by default (`SQL_QUERY_HISTORY_SIZE=0`), because the node that applies a
 new password would keep its `ALTER USER` statement there (`SYS.SQL_QUERIES_HISTORY`), readable by every user, until it
@@ -332,8 +343,8 @@ with the renewed files.
 
 * **The restart waits**, for at most 10 minutes (then the node restarts anyway, with a warning), while it would leave
   partitions without a copy elsewhere: while another node of the baseline is offline, or while this node is still
-  catching up after its start. The cluster's last server node does not wait: it deactivates the cluster, restarts at
-  once, and activates it again.
+  catching up after its start (not with `READY_WHEN_REBALANCED=false`). The cluster's last server node does not wait: it
+  deactivates the cluster, restarts at once, and activates it again.
 * **If the node does not stop** within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, the server exits with `1`, and its container
   restarts with the renewed files.
 * **A file that does not open with its configured password** (e.g., it is cut off) does not restart the node, which

@@ -93,7 +93,8 @@ networkPolicy:
 
 ## Alerts
 
-Prometheus rules for the metrics of `/metrics`:
+Prometheus rules for the metrics of `/metrics`, for one cluster per namespace. With several, group by a label that tells
+them apart too (e.g., the release, if your scrape configuration adds it): the highest value of one hides the other's.
 
 ```yaml
 groups:
@@ -129,6 +130,15 @@ groups:
         for: 15m
         annotations:
           summary: A node is not ready (starting, joining the baseline, or receiving its data).
+      # The rules above need a node that stays up: this one also reports nodes that crash again and again, or are all
+      # gone. Set the namespace: without it, the two parts have different labels, and each change restarts the 10 minutes.
+      - alert: IgniteNoNodeReady
+        expr: >-
+          sum by (namespace) (ignite_node_ready{namespace="ignite"}) == 0
+          or absent(ignite_node_ready{namespace="ignite"})
+        for: 10m
+        annotations:
+          summary: No node of the cluster is ready, or none runs.
       - alert: IgniteEvictingEntries
         expr: ignite_data_region_eviction_rate > 0
         for: 5m

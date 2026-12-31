@@ -52,18 +52,18 @@ Abstractions:
   (stuttering). The password is modelled only by its failure (`Configure`): a password that cannot be applied fails the
   run with its node still up (`runResult = "failed"`, ADR-0010), unless the node is being stopped.
 - A stop that throws (`StopThrows = TRUE`, `TaskStopThrows`) ends the stop task as one that did not stop in time:
-  `Restart` handles both alike (it throws instead of returning `TimedOut`), `StopAsync` reports both as a stop that was
-  not graceful, and `Dispose` logs both. Not in the liveness configs: a stop that throws before the node stopped leaves
-  it running, and the process ends without `Run` returning.
+  `Restart` handles both alike (it throws instead of returning `TimedOut`), `StoppingAsync` reports both as a stop that
+  was not graceful, and `Dispose` logs both. Not in the liveness configs: a stop that throws before the node stopped
+  leaves it running, and the process ends without `Run` returning.
 - Overlapping `SslFileRestarter` callbacks are two Restart callers (`Restarters`). The host calls `Dispose` after
-  `StopAsync`; with timeouts, `StopAsync` may have given up while `Stop` goes on.
+  `StoppingAsync`; with timeouts, `StoppingAsync` may have given up while `Stop` goes on.
 
 | Config                     | Checks                                                                                                    | Result                           |
 |----------------------------|-----------------------------------------------------------------------------------------------------------|----------------------------------|
-| `MCSafety.cfg`             | the invariants below, two restarters, timeouts, stops that throw, one own stop, other server nodes       | holds (6,045,198 distinct states) |
-| `MCSafetyLastServer.cfg`   | the same, for the cluster's only server node                                                               | holds (18,277,238 distinct states) |
-| `MCLiveness.cfg`           | `StopEndsTheRun`, `CallsReturn` without timeouts                                                          | holds (174,190 distinct states)   |
-| `MCLivenessLastServer.cfg` | the same, for the cluster's only server node                                                              | holds (494,986 distinct states)   |
+| `MCSafety.cfg`             | the invariants below, two restarters, timeouts, stops that throw, one own stop, other server nodes       | holds (7,203,002 distinct states) |
+| `MCSafetyLastServer.cfg`   | the same, for the cluster's only server node                                                               | holds (23,103,092 distinct states) |
+| `MCLiveness.cfg`           | `StopEndsTheRun`, `CallsReturn` without timeouts                                                          | holds (163,056 distinct states)   |
+| `MCLivenessLastServer.cfg` | the same, for the cluster's only server node                                                              | holds (452,166 distinct states)   |
 
 Invariants: `AtMostOneNode` (two nodes never run at once), `StopWins` (no start after a requested stop),
 `FailedRestartStartsNoNode` (no start after a restart that timed out or whose stop threw before `Run` took it),

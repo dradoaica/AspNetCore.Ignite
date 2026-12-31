@@ -10,7 +10,9 @@ set -euo pipefail
 requested="${1:-}"
 branch="${2:?usage: resolve-chart-ref.sh <requested-ref-or-empty> <branch> [release-tag]}"
 if [[ -n "${3:-}" ]]; then
-  branch="release/${3#v}"
+  tag="${3#v}"
+  # a prerelease (2.19.0-rc.1) is tested with the chart of its final version
+  branch="release/${tag%%-*}"
 fi
 repository="${HELM_CHARTS_REPOSITORY:-https://github.com/dradoaica/helm-charts.git}"
 

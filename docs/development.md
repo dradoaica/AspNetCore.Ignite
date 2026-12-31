@@ -59,12 +59,12 @@ The logic of the workflows lives in scripts that also run locally:
 
 | Script                                                       | What it does                                                                             |
 |--------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| `scripts/test-chart.sh`                                      | The chart test, against any cluster that has the image (its header shows how to load it) |
+| `scripts/test-chart.sh`                                      | The chart test, its NetworkPolicy included, against any cluster that has the image (its header shows how to load it) |
 | `scripts/ci/check-docs.sh`                                   | Checks the "Where to change what" table of [Architecture](architecture.md), that [Client library](client.md) (the readme of the NuGet package) has no relative links and, with `--diagrams`, the Mermaid diagrams |
 | `scripts/ci/check-citations.py`                              | Part of `check-docs.sh`: what the guides and specs cite (symbols, tests, links, headings) exists |
 | `scripts/ci/check-tla.sh`                                    | Model-checks the [TLA+ spec](tlaplus/README.md) of the node lifecycle                    |
 | `scripts/ci/check-coverage.sh`                               | The coverage gate                                                                        |
-| `scripts/ci/{resolve-chart-ref,check-paired-versions,bump-chart,release-tags}.sh` | Which chart revision is tested, whether the versions match, the chart update of a release, and the floating tags it moves |
+| `scripts/ci/{resolve-chart-ref,check-paired-versions,bump-chart,release-tags,release-version}.sh` | Which chart revision is tested, whether the versions match, the chart update of a release, the floating tags it moves, and whether its tag is the built version |
 | `scripts/ci/test-release-tags.sh`, `scripts/ci/test-scripts.sh` | Tests of these scripts, and of the certificates that `scripts/ssl/ssl.sh` generates  |
 | `scripts/govern_check.py`                                    | The governance checker: e.g., approved records change only their status                  |
 

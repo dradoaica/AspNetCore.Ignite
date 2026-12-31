@@ -13,7 +13,7 @@ supersedes: [ ]
 superseded-by: ""
 ---
 
-# Pin every build input, and gate builds on scans and coverage
+# Pin the inputs of the image and the package, and gate builds on scans and coverage
 
 ## Context and Problem Statement
 
@@ -33,12 +33,12 @@ This records an existing decision (existing-system map, D26); accepting it makes
 
 ## Decision Outcome
 
-Chosen option: "Pin by digest, SHA and hash", because builds are then reproducible, a moved tag cannot
-run other code with the release secrets, and updates arrive as reviewable pull requests.
+Chosen option: "Pin by digest, SHA and hash", because the image is then built from known inputs, a moved tag cannot run
+other code with the release secrets, and updates arrive as reviewable pull requests.
 
 ### Consequences
 
-* Good, because reproducible builds and reviewable updates
+* Good, because a build takes the same inputs again, and updates can be reviewed
 * Good, because known vulnerabilities, a coverage drop (the 78% gate sits below the 79.6% that CI's ReportGenerator
   computed on 2026-11-30), and a broken governance rule the checker covers (e.g., an approved record changed beyond its
   status) fail the build, whoever opened the pull request
@@ -48,9 +48,12 @@ run other code with the release secrets, and updates arrive as reviewable pull r
   branch only, so no pull request comes while `.github/dependabot.yml` is not on `main` (More Information)
 * Bad, because high image vulnerabilities with a fix are listed in the job's summary but do not fail it
 * Bad, because CI sets up Python 3.13 for the checker (the runner has 3.12): one more pinned action
-* Bad, because one input is not pinned: the chart job tests the head of the paired branch of the helm-charts repository
-  (`scripts/ci/resolve-chart-ref.sh`), so a re-run of the same commit can test another chart. Pinning a commit would
-  need a bump here for every chart change; the paired versions are checked instead
+* Bad, because some tools of CI are not pinned: the .NET SDK takes the latest feature band (`rollForward` in
+  `global.json`; the image has its own, by digest), Python 3.13 its latest patch, and kind and the rest come with the
+  runner. They test the image but are not in it. The package, though, is built with that SDK
+* Bad, because the chart is not pinned either: the chart job tests the head of the paired branch of the helm-charts
+  repository (`scripts/ci/resolve-chart-ref.sh`), so a re-run of the same commit can test another chart. Pinning a
+  commit would need a bump here for every chart change; the paired versions are checked instead
   (`scripts/ci/check-paired-versions.sh`)
 * Good, because a rename of a class, member, test, file or heading that the guides, the specs or the threat model cite
   fails the build (`scripts/ci/check-citations.py`)
@@ -72,13 +75,14 @@ Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer b
   (`.github/workflows/govern-check.yml`). Pushes to `release/**` are checked once they have a pull request (2026-12-29).
 * `.dockerignore` keeps the data of local nodes (`work/`) and the private keys that `scripts/ssl/ssl.sh` generates out
   of the build cache; the image never had them (2026-12-24).
-* Gates that passed without checking now fail: the governance check when the base cannot be fetched, and
-  `scripts/ci/check-docs.sh` when the heading "Where to change what" is missing (2026-12-25) or a diagram in a
-  subdirectory of `docs/` is broken (2026-12-29).
+* Gates that passed without checking now fail: `scripts/ci/check-docs.sh` when the heading "Where to change what" is
+  missing (2026-12-25) or a diagram in a subdirectory of `docs/` is broken (2026-12-29). The governance check still
+  passes without a base commit, with a warning, and skips its comparison (GOV-10).
 * The documentation tests with `-c Release`, as CI does; the unit test project copies the sample keystores itself, which
   the server project has in Debug builds only (2026-12-25).
 * What the documentation cites is checked (2026-12-30; `scripts/ci/test-scripts.sh` has the cases). The strongest
   argument against is one more script to maintain; but nearly 400 citations were kept right by hand until then.
+* Helm has a fixed version in CI, 4.3.3, instead of the latest at each run (2026-12-31).
 
 The specs in `docs/initial-product-specs` cite symbols, test names and headings since 2026-12-30, as the decision
 records do, instead of line numbers, which every added line made wrong without failing a check. The framework's command
@@ -98,6 +102,7 @@ now those of 2026-12-31 (.NET 10.0.16), and Trivy lists 4: Jetty 11 and Spring 5
 
 - `docs/initial-product-specs/existing-system-map.md` (D26)
 - `Dockerfile`
+- `global.json`
 - `.github/dependabot.yml`
 - `Directory.Packages.props`
 - `Directory.Build.props`

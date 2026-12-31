@@ -44,7 +44,7 @@ Paths in this section are under `src/AspNetCore.IgniteServer/` unless stated.
 | `Program` | `Program.cs` | SIGTERM handling, config build, validation (exit 1), host with or without Kestrel, DI registrations (`AddServerServices`) |
 | `ServerCommandLine` | `ServerCommandLine.cs` | System.CommandLine options mapped to settings keys; the host, not the parser, handles SIGTERM (`ServerCommandLine.InvokeAsync`) |
 | `IgniteServerSettings` (partial ×5) | `IgniteServerSettings*.cs` | Binding (`IgniteServerSettings.Load`, `IgniteServerSettings.GetList`) and validation (`IgniteServerSettings.Validate`) of 70 `ConfigurationKeyName` keys |
-| `IgniteServerHostedService` | `IgniteServerHostedService.cs` | Owns the node for the host lifetime; renders Spring XML; stop and exit code (`IgniteServerHostedService.StopAsync`); security warnings (`IgniteServerHostedService.LogSecurityWarnings`) |
+| `IgniteServerHostedService` | `IgniteServerHostedService.cs` | Owns the node for the host lifetime; renders Spring XML; stop and exit code (`IgniteServerHostedService.StoppingAsync`); security warnings (`IgniteServerHostedService.LogSecurityWarnings`) |
 | `IgniteServerRunner` | `IgniteServerRunner.cs` | Phase state machine (`IgniteServerRunner.AllowedTransitions`, `IgniteServerRunner.Transition`); `Run`/`Restart`/`Stop`/`Dispose`; one lock `gate`, never held while Ignite is called |
 | `NodeRun` | `NodeRun.cs` | One start of the node: start/stopping/stopped signals; the node is stopped once (`NodeRun.BeginStop`) |
 | `INodeLauncher` | `INodeLauncher.cs` | Seam over `Ignition.Start/Stop`, faked in unit tests (`FakeNodeLauncher`) |
@@ -218,7 +218,7 @@ The numbers are stable, as the ADRs cite them; a missing one is resolved and has
 - **Risk 16: Obsolete public API** still shipped until the next major (`CacheFactory`, Client library in
   `docs/upgrading.md`).
 - **Risk 17: Sync-over-async** in the client: the obsolete members block on the connection task
-  (`IgniteManager.GetIgniteClient`), up to about 90 s by default, until their removal (ADR-0020).
+  (`IgniteManager.GetClientAsync`), up to about 90 s by default, until their removal (ADR-0020).
 - **Risk 18: resolved: no more Polly**: the client library retries on its own (ADR-0020).
 - **Risk 19: Metrics cost with many caches**: each snapshot (at most once per second) reads lost partitions of every
   cache, also without `METRICS_PER_CACHE` (`IgniteNodeMetrics.SnapshotMaxAge`). Measured: a scrape took 9 ms without

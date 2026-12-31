@@ -54,17 +54,22 @@ monitoring stacks consume, probes and scrapers expect the port open, and the cha
   `SECURITY.md` and `docs/configuration.md` say how
 * Bad, because a scrape reads the lost partitions of every cache while it holds the snapshot lock
   (`IgniteNodeMetrics.GetSnapshot`, `NodeSnapshot.Take`): when Ignite answers slowly, scrapes wait behind each other.
-  Measured on one node (2026-11-30): a median of 9 ms without caches and 18 ms with 100; the default data region (1 GiB)
-  ran out at about 200 caches before the scrape cost mattered
+  Measured on one node (2026-11-30): a median of 9 ms without caches and 18 ms with 100; a data region of 1 GiB, half
+  the default, ran out at about 200 caches before the scrape cost mattered
 * Bad, because a second listener per pod
 * Bad, because `/metrics` repeats the last value of a series for 5 minutes once it is no longer measured (the default of
   prometheus-net's `MeterAdapterOptions.MetricsExpireAfter`), so an alert on it ends that much later
+* Good, because the port still answers while a node stops: the host stops the node before Kestrel
+  (`IgniteServerHostedService.StoppingAsync`), so a node that waits for copies of its partitions reports `503` and its
+  metrics, for as long as `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`
+* Bad, because an alert on a value needs a node that reports it: when all nodes crash again and again, only the absence
+  of the metric shows (`IgniteNoNodeReady` in `docs/kubernetes.md`, Alerts)
 
 ### Confirmation
 
-Integration tests `ManagementEndpoints_ReportHealthAndMetrics` and `Metrics_ArePushedToAnOpenTelemetryCollector`;
-`IgniteNodeMetricsTests`; `SECURITY.md` (Securing Your Deployment) and `docs/configuration.md` (Management) say what
-the port exposes and how to narrow it.
+Integration tests `ManagementEndpoints_ReportHealthAndMetrics`, `Metrics_ArePushedToAnOpenTelemetryCollector` and
+`AStoppingNodeThatWaitsForItsPartitions_AnswersThatItIsNotReady`; `IgniteNodeMetricsTests`; `SECURITY.md` (Securing Your
+Deployment) and `docs/configuration.md` (Management) say what the port exposes and how to narrow it.
 
 ## More Information
 
@@ -74,6 +79,10 @@ Checked with a collector and a scraper (2026-12-24 and 2026-12-25): OTLP leaves 
 of an inactive cluster, from the next export on; the `OTEL_*` settings for one signal (e.g.,
 `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`) have no effect. The server pushes nothing but metrics, so the general ones cover
 every case.
+
+Fixed within this decision (Tier 3), in 2.19.0 on 2026-12-31, authorized by the maintainer before acceptance: on
+SIGTERM, Kestrel had stopped first, so probes and scrapes were refused while the node still waited. The example alerts
+got `IgniteNoNodeReady`, tried with `promtool test rules`: no other rule fires while all nodes crash again and again.
 
 ## Sources
 

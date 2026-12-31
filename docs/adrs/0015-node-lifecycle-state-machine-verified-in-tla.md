@@ -49,7 +49,9 @@ a lifecycle cannot be timed by integration tests; the model found a real race th
 * Bad, because the spec proves only what it models: time, the baseline and the rebalancing are abstracted
   (`docs/tlaplus/README.md`, Abstractions), and a behavior left out is not checked. A stop that throws was left out
   until a unit test on `FakeNodeLauncher` showed a restart whose stop threw starting the node again (Findings 2 there);
-  the spec now models it
+  the spec now models it. It had also modeled a stop of a node that is down already as a late one, which the code never
+  did (`launcher.Stop` returned a value that nobody read; removed on 2026-12-31): a wrong detail like this keeps every
+  invariant true, so only reading the spec beside the code finds it
 
 ### Confirmation
 

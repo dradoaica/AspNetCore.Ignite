@@ -37,7 +37,7 @@ public sealed class IgniteClientOptions
     /// </summary>
     public bool EnableClusterDiscovery { get; set; } = true;
 
-    /// <summary>Retries of failed read operations by the thin client itself.</summary>
+    /// <summary>Retries of failed read operations by the thin client itself; none with 0.</summary>
     public int RetryLimit { get; set; } = 5;
 
     /// <summary>The socket timeout of the thin client.</summary>

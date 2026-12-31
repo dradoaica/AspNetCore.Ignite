@@ -56,11 +56,11 @@ For the blocking members:
 Chosen options: "Lazy shared connection, three retry levels, with a retry helper of the library's own", because an
 application can start before the cluster, a cluster that is not active yet is a transient state, other server errors
 surface at once, and a counted retry is a few dozen lines with the existing `RetryDelay` and `IsTransient`
-(`IgniteManager.Retry`, `IgniteManager.RetryAsync`); and "`[Obsolete]` in 2.19.0, with `DestroyCacheAsync` added",
-because the compiler then points every caller to the async member, which follows the deprecation policy already used
-for `CacheFactory` (`docs/upgrading.md`). `Client`, added during the 2.19.0 work and never released, is removed instead;
-`GetClientAsync` replaces it. A true/false key takes only `true` or `false` (or nothing); another value fails when the
-options are first read, naming the key, as an invalid server setting does.
+(`IgniteManager.RetryAsync`); and "`[Obsolete]` in 2.19.0, with `DestroyCacheAsync` added", because the compiler then
+points every caller to the async member, which follows the deprecation policy already used for `CacheFactory`
+(`docs/upgrading.md`). `Client`, added during the 2.19.0 work and never released, is removed instead; `GetClientAsync`
+replaces it. A true/false key takes only `true` or `false` (or nothing); another value fails when the options are first
+read, naming the key, as an invalid server setting does.
 
 ### Consequences
 
@@ -80,7 +80,8 @@ options are first read, naming the key, as an invalid server setting does.
 * Bad, because the library owns its retry loop, which its tests must cover (attempts, delays, predicate, cancellation)
 * Bad, because applications that used Polly only through this library must reference it, and builds that treat warnings
   as errors fail on the obsolete members until they switch or suppress `CS0618` (Client library in `docs/upgrading.md`)
-* Bad, because `IIgniteManager` gains `DestroyCacheAsync`, which implementations outside the library must add
+* Bad, because `IIgniteManager` gains `GetClientAsync`, `GetOrCreateCacheClientAsync` and `DestroyCacheAsync`, which
+  implementations outside the library must add
 * Bad, because the obsolete members still block for up to about 90 s by default until their removal
 * Good, because each wait is logged as a warning with its reason (`IgniteManager.LogRetry`), so a wrong address shows at
   once instead of looking like a hang; at most six lines per connection attempt, which all callers share
@@ -107,8 +108,8 @@ options are first read, naming the key, as an invalid server setting does.
 
 `IgniteManagerTests` (transient classification, delays, shared connection, cancellation,
 `Dispose_EndsTheConnectionRetries`, `AConnectionThatSucceedsAfterDispose_IsClosed`,
-`ConnectionRetries_AreLoggedBeforeTheyWait`, and the retry helper);
-`IgniteClientFactoryTests` (among them `WithoutClusterDiscovery_ThereAreNoHeartbeats` and
+`ConnectionRetries_AreLoggedBeforeTheyWait`, and the retry helper); `IgniteClientFactoryTests` (among them
+`WithoutClusterDiscovery_ThereAreNoHeartbeats`, `RetryLimit_Zero_RetriesNothing` and
 `ObsoleteMembers_AreRemovedInTheNextMajorVersion`); `IgniteHealthCheckTests`; `IgniteClientOptionsTests`; the
 integration tests `IgniteManager_CreatesUsesAndDestroysCaches` and
 `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined`, in which a client waits for the activation.
@@ -131,6 +132,9 @@ Fixed within this decision (Tier 3):
 * An inactive cluster is retried: the server answers `ClientStatusCode.Fail`, not the
   `ClientStatusCode.InvalidNodeState` that `IgniteManager.IsTransient` expected, so calls had failed after 0.1 s (Ignite
   2.18.0, 2026-12-30).
+* `IgniteClientOptions.RetryLimit = 0` retries nothing: Ignite.NET takes 0 for no limit, so a read against a stopped
+  server was still retrying after 20 s, with a processor core busy (Ignite 2.18.0, 2026-12-31).
+* The obsolete blocking members wait for their async versions instead of having a retry loop of their own (2026-12-31).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance: the retry helper, the deprecation and the refusal
 of invalid true/false keys on 2026-11-30, the fixes on the dates above.

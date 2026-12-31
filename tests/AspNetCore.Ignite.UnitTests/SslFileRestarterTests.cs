@@ -29,6 +29,7 @@ public sealed class SslFileRestarterTests : IDisposable
         EnableAuthentication = false,
         GracefulStopTimeoutInSeconds = 1,
         ReadyWhenRebalanced = false,
+        SslRestartMaxJitterInSeconds = 0,
     };
 
     public void Dispose() => runner.Dispose();
@@ -132,6 +133,60 @@ public sealed class SslFileRestarterTests : IDisposable
     }
 
     [Fact]
+    public async Task ADelayedRestart_IsTriedAgainByTheWatcher()
+    {
+        using var restarter = CreateRestarter([(SampleKeyStore, "123456"),]);
+        await FakeNodeLauncher.Eventually(() => runner.Node != null);
+        launcher.Baseline = ["node-1", "server-1", "server-9",];
+        await FakeNodeLauncher.Eventually(() => runner.GetRestartBlocker() != null);
+        restarter.OnFilesChanged();
+        Assert.Equal(1, launcher.Started);
+
+        // server-9 is back; nothing else calls the restarter
+        launcher.Baseline = ["node-1", "server-1",];
+        time.Advance(TimeSpan.FromSeconds(10));
+
+        await FakeNodeLauncher.Eventually(() => launcher.Started == 2 && runner.Node != null);
+        Assert.False(failed);
+    }
+
+    [Fact]
+    public async Task FilesThatChangeWhileTheNodeStarts_RestartItOnceItRuns()
+    {
+        using ManualResetEventSlim release = new();
+        FakeNodeLauncher starting = new()
+        {
+            BeforeStarted = release.Wait,
+        };
+        using IgniteServerRunner startingRunner = new(Settings, Logger.None, () => "127.0.0.1", null, starting);
+        // Run starts the node on the calling thread
+        _ = Task.Run(startingRunner.Run);
+        using SslFileRestarter restarter = new(
+            Settings,
+            Logger.None,
+            startingRunner,
+            [(SampleKeyStore, "123456"),],
+            () => stopping,
+            () => failed = true,
+            time
+        );
+
+        // the node may have read the old files already
+        restarter.OnFilesChanged();
+        Assert.Equal(0, starting.Stops);
+        release.Set();
+        await FakeNodeLauncher.Eventually(() => startingRunner.Node != null);
+        await FakeNodeLauncher.Eventually(() =>
+            {
+                time.Advance(TimeSpan.FromSeconds(10));
+                return starting.Started == 2;
+            }
+        );
+
+        Assert.False(failed);
+    }
+
+    [Fact]
     public async Task ALaterRotation_WaitsTheWholeMaxDelayAgain()
     {
         using var restarter = CreateRestarter();
@@ -204,6 +259,30 @@ public sealed class SslFileRestarterTests : IDisposable
         {
             File.Delete(store);
         }
+    }
+
+    [Fact]
+    public async Task LastServerNode_IsNotDelayed_ByItsCatchUp()
+    {
+        // no other node is left that could send it partitions
+        launcher.ServerNodes = 1;
+        using IgniteServerRunner catchingUp = new(
+            new IgniteServerSettings
+            {
+                EnableAuthentication = false,
+                GracefulStopTimeoutInSeconds = 1,
+            },
+            Logger.None,
+            () => "127.0.0.1",
+            null,
+            launcher
+        );
+        _ = catchingUp.Run();
+        await FakeNodeLauncher.Eventually(() => catchingUp.CurrentPhase == IgniteServerRunner.Phase.Running);
+        // not in the baseline yet, and nobody of it is offline
+        launcher.Baseline = [];
+
+        Assert.Null(catchingUp.GetRestartBlocker());
     }
 
     [Fact]

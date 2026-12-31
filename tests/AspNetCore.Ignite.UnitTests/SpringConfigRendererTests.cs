@@ -136,4 +136,21 @@ public sealed class SpringConfigRendererTests
             rendered
         );
     }
+
+    /// <summary>E.g., a store password from a file that ends with a line break.</summary>
+    [Fact]
+    public void Render_KeepsLineBreaksAndTabs()
+    {
+        const string password = "a\tb\r\nc\n";
+
+        var rendered = SpringConfigRenderer.Render(
+            "<a pwd=\"{{SSL_KEY_STORE_PASSWORD}}\"/>",
+            new Dictionary<string, string?>
+            {
+                ["SSL_KEY_STORE_PASSWORD"] = password,
+            }
+        );
+
+        Assert.Equal(password, System.Xml.Linq.XElement.Parse(rendered).Attribute("pwd")!.Value);
+    }
 }

@@ -44,6 +44,7 @@ into one clear exit code, and a list setting comes from one source only, so sour
 * Good, because every key is documented, which a unit test enforces (`DocumentationTests`)
 * Good, because an empty setting counts as not set (`IgniteServerSettings.Load`): a variable passed through empty (e.g.,
   `SSL_PROTOCOL=${SSL_PROTOCOL}` in a Compose file) keeps the default
+* Bad, because such an empty value still hides the one of `appsettings.json`, except for a list
 * Good, because a value of the wrong type (e.g., `USE_SSL=1`) is listed with the other errors
 * Good, because the invalid settings that `IgniteServerSettings.Validate` covers fail fast, all listed at once
 * Bad, because the keys are a public contract: renaming or removing one breaks deployments and the chart
@@ -55,8 +56,6 @@ into one clear exit code, and a list setting comes from one source only, so sour
 * Bad, because the settings are applied after a `-ConfigFile`, so one with a default replaces what the file sets for the
   same property (e.g., heap and off-heap sizes, metrics frequencies, SQL history): such values belong in the settings,
   while the settings that apply only when set leave the file's value (Usage in `docs/configuration.md`)
-* Bad, because a file that only turns page eviction off gets no warning that `PAGE_EVICTION_MODE` replaces it: Ignite.NET
-  does not tell it from a file without the attribute. An in-memory cache then loses entries once the region is full
 * Good, because a configured file that is missing, or that the server's user may not read, is reported with its setting
   and path (`IgniteServerSettings.RequireReadableFile`); its content is not checked, so a wrong store password still
   fails later, with an error of Ignite or .NET
@@ -91,12 +90,19 @@ acceptance:
   not checked there, as that would refuse stores in a format that only Java reads.
 * An empty `-Cluster ""` (e.g., from an unset variable in a start script) overrides nothing, as the other options do
   (`EmptyOption_OverridesNothing`, 2026-12-31). It had removed the `CLUSTER_ENDPOINTS` of the environment: a node with
-  `CLUSTER_ENDPOINTS=other-node:47500` started alone, as a cluster of its own.
-* The server warns when `DEFAULT_OFF_HEAP_MEMORY` replaces the `maxSize` of a `-ConfigFile`
-  (`ConfigurationFile_DataRegionSize_IsReplacedWithAWarning`, 2026-12-31): a file with 4 GB and `pageEvictionMode`
-  `Disabled`, without persistence, gives a region of 2 GB with `Random2Lru`. Keeping the file's values instead would
-  change the documented precedence (Tier 1). The strongest argument against is that the guide already says so; but
-  nothing at run time showed it, and evicted entries are gone.
+  `CLUSTER_ENDPOINTS=other-node:47500` started alone, as a cluster of its own. An empty list in one source no longer
+  hides the list of a lower one, and a list of separators only (e.g., `CLUSTER_ENDPOINTS=$A,$B` without these
+  variables), which ended in the same way, is an error (`AnEmptyList_LeavesTheLowerSource_AndSeparatorsOnlyAreAnError`,
+  2026-12-31).
+* Values that Ignite or .NET refuses are listed before the start (`ValuesThatIgniteOrDotNetRefuses_AreInvalid`,
+  2026-12-31, tried on Ignite 2.18.0): an `SPI_PORT` below 1024 or above 65435, as Ignite's range of 100 ports must fit;
+  an off-heap size of 10 MB or less; and a shutdown timeout above 2,147,483 s, the longest wait of .NET.
+* The server warns when `DEFAULT_OFF_HEAP_MEMORY` or `PAGE_EVICTION_MODE` replaces the `maxSize` or `pageEvictionMode`
+  of a `-ConfigFile` (`ConfigurationFile_DataRegion_IsReplacedWithAWarning`, 2026-12-31). Ignite.NET fills in its
+  defaults, so the file itself is asked whether it sets them (`IgniteConfigurationFactory.ApplyStorage`): a file with 4
+  GB and `pageEvictionMode` `Disabled`, without persistence, gives a region of 2 GB with `Random2Lru`. Keeping the
+  file's values instead would change the documented precedence (Tier 1). The strongest argument against is that the
+  guide already says so; but nothing at run time showed it, and evicted entries are gone.
 
 ## Sources
 

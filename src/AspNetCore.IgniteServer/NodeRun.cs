@@ -21,7 +21,7 @@ internal sealed class NodeRun
     private readonly TaskCompletionSource stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource stopping = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private IIgnite? node;
-    private Task<bool>? stop;
+    private Task? stop;
     private bool stoppedOnItsOwn;
 
     /// <summary>Completes when Ignition.Start has returned or thrown.</summary>
@@ -90,10 +90,10 @@ internal sealed class NodeRun
     ///     Begins <paramref name="stopNode" /> on a thread pool thread, unless a stop began already, and returns the stop
     ///     in progress. Null while the node is still starting, and when its start failed.
     /// </summary>
-    public Task<bool>? BeginStop(Func<IIgnite, bool> stopNode) => BeginStop(stopNode, out _);
+    public Task? BeginStop(Action<IIgnite> stopNode) => BeginStop(stopNode, out _);
 
     /// <summary>Like <see cref="BeginStop" />, but null when a stop began already.</summary>
-    public Task<bool>? BeginStopIfNoneBegan(Func<IIgnite, bool> stopNode) =>
+    public Task? BeginStopIfNoneBegan(Action<IIgnite> stopNode) =>
         BeginStop(stopNode, out var began) is { } begun && began ? begun : null;
 
     /// <summary>
@@ -101,7 +101,7 @@ internal sealed class NodeRun
     ///     all within <paramref name="timeout" />. <paramref name="stopNode" /> gets the time that is left. Returns false when
     ///     the node did not stop in time.
     /// </summary>
-    public bool StopWithin(TimeSpan timeout, Func<IIgnite, TimeSpan, bool> stopNode)
+    public bool StopWithin(TimeSpan timeout, Action<IIgnite, TimeSpan> stopNode)
     {
         var elapsed = Stopwatch.StartNew();
         if (!Started.Wait(timeout))
@@ -114,7 +114,7 @@ internal sealed class NodeRun
         return stopInProgress?.Wait(Remaining(timeout, elapsed)) ?? true;
     }
 
-    private Task<bool>? BeginStop(Func<IIgnite, bool> stopNode, out bool began)
+    private Task? BeginStop(Action<IIgnite> stopNode, out bool began)
     {
         lock (gate)
         {
@@ -127,7 +127,7 @@ internal sealed class NodeRun
             if (stop == null)
             {
                 began = true;
-                stop = stopped.Task.IsCompleted ? Task.FromResult(true) : Task.Run(() => stopNode(startedNode));
+                stop = stopped.Task.IsCompleted ? Task.CompletedTask : Task.Run(() => stopNode(startedNode));
             }
 
             return stop;

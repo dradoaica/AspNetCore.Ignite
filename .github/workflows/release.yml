@@ -35,42 +35,22 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       image: ${{ steps.image.outputs.image }}
       ignite: ${{ steps.ignite.outputs.ignite }}
-      latest-tag: ${{ steps.tags.outputs.latest }}
-      major-tag: ${{ steps.tags.outputs.major }}
-      minor-tag: ${{ steps.tags.outputs.minor }}
     steps:
-      # The tag (or the input) becomes the version of the package and the image. It must be a version: a tag name may
-      # contain e.g. $(...), and the version reaches the commands of jobs that hold the publishing tokens.
-      - id: version
-        run: |
-          version="${TAG#v}"
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::The release tag is not a version (e.g., 2.19.0 or 2.19.0-rc.1)."
-            exit 1
-          fi
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-        env:
-          TAG: ${{ github.event.release.tag_name || inputs.version }}
-
       - name: Checkout Code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           sparse-checkout: |
             Directory.Packages.props
+            src/Directory.Build.props
             scripts/ci
           sparse-checkout-cone-mode: false
 
-      # latest, <major> and <major>.<minor> move only to the highest release of their line: a patch of an older line
-      # (e.g., 2.18.3 after 2.19.0) leaves them where they are, and a pre-release moves none
-      - id: tags
+      # the tag (or the input) becomes the version of the package and the image
+      - id: version
+        run: version="$(scripts/ci/release-version.sh "$TAG")" && echo "version=${version}" >> "$GITHUB_OUTPUT"
         env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-          # a release published as a pre-release moves no floating tag, whatever its version
-          PRERELEASE: ${{ github.event.release.prerelease == true }}
-        run: >-
-          gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1000
-          --json tagName --jq '.[].tagName' | scripts/ci/release-tags.sh "$VERSION" | tee -a "$GITHUB_OUTPUT"
+          TAG: ${{ github.event.release.tag_name || inputs.version }}
+          DRY_RUN: ${{ github.event_name != 'release' }}
 
       # the Apache Ignite version of the image, which the chart records
       - id: ignite
@@ -102,7 +82,6 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          fetch-depth: 0
           # the token of this job can push packages: not left on the disk for restore and pack
           persist-credentials: false
 
@@ -153,7 +132,6 @@ jobs:
     permissions:
       contents: read # checkout repository
       packages: write # to push the image to GHCR
-      actions: write # for BuildKit GHA cache
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout Code
@@ -214,6 +192,12 @@ jobs:
       packages: write # to push the image index to GHCR
     runs-on: ubuntu-24.04
     steps:
+      - name: Checkout Code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: scripts/ci
+          persist-credentials: false
+
       - name: Download Digests
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -230,19 +214,32 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # latest, <major> and <major>.<minor> move only to the highest release of their line: a patch of an older line
+      # (e.g., 2.18.3 after 2.19.0) leaves them where they are, and a pre-release moves none.
+      # Asked right before the tags move, so that a re-run of an older release does not move them back
+      - id: tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          # a release published as a pre-release moves no floating tag, whatever its version
+          PRERELEASE: ${{ github.event.release.prerelease == true }}
+        run: >-
+          gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1000
+          --json tagName --jq '.[].tagName' | scripts/ci/release-tags.sh "$VERSION" | tee -a "$GITHUB_OUTPUT"
+
       - name: Docker metadata (tags)
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ needs.version.outputs.image }}
-          # no automatic latest: the version job decides which floating tags this release moves
+          # no automatic latest: the step above decides which floating tags this release moves
           flavor: |
             latest=false
           tags: |
             type=raw,value=${{ needs.version.outputs.version }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.minor-tag == 'true' }}
-            type=semver,pattern={{major}},value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.major-tag == 'true' }}
-            type=raw,value=latest,enable=${{ needs.version.outputs.latest-tag == 'true' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.version.outputs.version }},enable=${{ steps.tags.outputs.minor == 'true' }}
+            type=semver,pattern={{major}},value=${{ needs.version.outputs.version }},enable=${{ steps.tags.outputs.major == 'true' }}
+            type=raw,value=latest,enable=${{ steps.tags.outputs.latest == 'true' }}
 
       - name: Create and Push the Multi-Platform Image
         working-directory: ${{ runner.temp }}/digests
@@ -314,6 +311,8 @@ jobs:
           case "$(grep -o '^result=.*' "$GITHUB_OUTPUT" | tail -n 1)" in
             result=up-to-date)
               echo "::notice::The chart of ${REF} already has appVersion ${VERSION}: no pull request." ;;
+            result=prerelease)
+              echo "::notice::A prerelease does not move the chart." ;;
             result=other-minor)
               echo "::warning::The chart of ${REF} is on another minor version: release the chart of ${VERSION%.*} (its release branch) with this image instead." ;;
           esac

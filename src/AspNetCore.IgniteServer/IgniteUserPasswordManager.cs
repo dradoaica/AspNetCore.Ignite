@@ -60,15 +60,9 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
         var ddlCacheName = GetDdlCacheName(node.GetCluster().GetLocalNode().ConsistentId);
         foreach (var currentPassword in GetCurrentPasswordCandidates(password, newCluster))
         {
-            if (!CanAuthenticate(endpoint, currentPassword))
-            {
-                continue;
-            }
-
-            // False: another node changed the password after this one was accepted.
             if (!TryChangePassword(endpoint, currentPassword, password, ddlCacheName))
             {
-                break;
+                continue;
             }
 
             logger.Information(
@@ -207,7 +201,7 @@ internal sealed class IgniteUserPasswordManager(IgniteServerSettings settings, I
             .Order(StringComparer.Ordinal),
     ];
 
-    /// <summary>False when <paramref name="currentPassword" /> is no longer accepted (another node changed it).</summary>
+    /// <summary>False when <paramref name="currentPassword" /> is not accepted.</summary>
     private bool TryChangePassword(string endpoint, string currentPassword, string password, string ddlCacheName)
     {
         IIgniteClient igniteClient;

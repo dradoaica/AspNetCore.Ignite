@@ -98,6 +98,11 @@ violations, which the server now sets (`IgniteConfigurationFactory.ConsistencyVi
 every node back, so the server does not run it, but names it in the log of a reset (Old values after several nodes
 failed in `docs/kubernetes.md`).
 
+The repair also works when the last node to fail returns late (2026-12-31, the same cluster): it was away for 8 minutes,
+longer than `BASELINE_AUTO_ADJUST_TIMEOUT_IN_SECONDS` (300 s), but Ignite kept it in the baseline ("auto-adjust is in
+progress"), and the newest values came back. With a timeout of 5 s, 302 of the 1,000 entries were missing once the first
+node had returned; the cause was not examined, but it is one more reason not to lower the default with persistence.
+
 **A counter for the alert** (Tier 1, as it adds to the public contract; in 2.19.0 on 2026-12-29, authorized by the
 maintainer before acceptance): in memory, the reset follows the loss after about a second, so
 `ignite_cluster_lost_partitions` was above 0 for only 0.9 to 2.1 s in three runs, while Prometheus usually scrapes every

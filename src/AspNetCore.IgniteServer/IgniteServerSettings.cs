@@ -178,7 +178,7 @@ internal sealed partial class IgniteServerSettings
 
         foreach (var (property, key) in ListSettings)
         {
-            var list = GetList(configuration, key);
+            var list = GetList(configuration, key, settings.bindingErrors);
             property.SetValue(settings, list);
             if (list.Count > 0)
             {
@@ -192,24 +192,35 @@ internal sealed partial class IgniteServerSettings
     /// <summary>
     ///     The list from the highest-priority source that sets <paramref name="key" />, and from that source only. Plain
     ///     binding would merge the sources index by index instead: with CLUSTER_ENDPOINTS__0=x and CLUSTER_ENDPOINTS__1=y in
-    ///     the environment, <c>-Cluster a</c> would give [a, y] rather than [a].
+    ///     the environment, <c>-Cluster a</c> would give [a, y] rather than [a]. An empty list is not set: the next source
+    ///     decides. One of separators only (e.g., <c>"$A,$B"</c> with both unset) is an error, as a node without the
+    ///     endpoints it was meant to have would start a cluster of its own.
     /// </summary>
-    private static List<string> GetList(IConfigurationRoot configuration, string key)
+    private static List<string> GetList(IConfigurationRoot configuration, string key, List<string> errors)
     {
         foreach (var provider in configuration.Providers.Reverse())
         {
-            var indexes = provider.GetChildKeys([], key).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            if (indexes.Count > 0)
+            var indexes = provider.GetChildKeys([], key)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(index => int.TryParse(index, out var number) ? number : int.MaxValue)
+                .Select(index => $"{key}:{index}")
+                .ToList();
+            var values = (indexes.Count > 0 ? indexes : [key,])
+                .Select(name => provider.TryGet(name, out var value) ? value : null)
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .ToList();
+            if (values.Count == 0)
             {
-                return indexes.OrderBy(index => int.TryParse(index, out var number) ? number : int.MaxValue)
-                    .SelectMany(index => SplitList(provider.TryGet($"{key}:{index}", out var item) ? item : null))
-                    .ToList();
+                continue;
             }
 
-            if (provider.TryGet(key, out var value) && value != null)
+            var list = values.SelectMany(SplitList).ToList();
+            if (list.Count == 0)
             {
-                return SplitList(value);
+                errors.Add($"{key} has separators only.");
             }
+
+            return list;
         }
 
         return [];
@@ -232,9 +243,10 @@ internal sealed partial class IgniteServerSettings
 
     private void ValidateCluster(List<string> errors)
     {
-        if (SpiPort is <= 0 or > 65535)
+        // Ignite takes the first free port of 100 from this one on, none of them a privileged one.
+        if (SpiPort is < 1024 or > 65435)
         {
-            errors.Add("SPI_PORT (-SpiPort) must be a valid port.");
+            errors.Add("SPI_PORT (-SpiPort) must be from 1024 to 65435.");
         }
 
         if (ActivationMinServerNodes < 1)

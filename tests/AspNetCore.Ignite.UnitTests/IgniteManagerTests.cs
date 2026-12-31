@@ -257,38 +257,19 @@ public sealed class IgniteManagerTests
     }
 
     [Fact]
-    public void Retry_RetriesTransientFailures_UpToTheRetryCount()
-    {
-        var calls = 0;
-        List<int> waits = [];
-
-        var result = IgniteManager.Retry(
-            3,
-            () => ++calls < 3 ? throw new SocketException() : calls,
-            retry =>
-            {
-                waits.Add(retry);
-                return TimeSpan.Zero;
-            }
-        );
-
-        Assert.Equal(3, result);
-        Assert.Equal([1, 2,], waits);
-    }
-
-    [Fact]
-    public void Retry_ThrowsTheLastFailure_OnceTheRetriesAreUsedUp()
+    public async Task RetryAsync_ThrowsTheLastFailure_OnceTheRetriesAreUsedUp()
     {
         var calls = 0;
 
-        Assert.Throws<SocketException>(() => IgniteManager.Retry<int>(
+        await Assert.ThrowsAsync<SocketException>(() => IgniteManager.RetryAsync<int>(
                 2,
                 () =>
                 {
                     calls++;
                     throw new SocketException();
                 },
-                _ => TimeSpan.Zero
+                _ => TimeSpan.Zero,
+                CancellationToken.None
             )
         );
         Assert.Equal(3, calls);
@@ -298,18 +279,19 @@ public sealed class IgniteManagerTests
     [InlineData(3)]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Retry_DoesNotRetryAFailureThatIsNotTransient(int retryCount)
+    public async Task RetryAsync_DoesNotRetryAFailureThatIsNotTransient(int retryCount)
     {
         var calls = 0;
 
-        Assert.Throws<InvalidOperationException>(() => IgniteManager.Retry<int>(
+        await Assert.ThrowsAsync<InvalidOperationException>(() => IgniteManager.RetryAsync<int>(
                 retryCount,
                 () =>
                 {
                     calls++;
                     throw new InvalidOperationException();
                 },
-                _ => TimeSpan.Zero
+                _ => TimeSpan.Zero,
+                CancellationToken.None
             )
         );
         Assert.Equal(1, calls);
@@ -319,15 +301,21 @@ public sealed class IgniteManagerTests
     public async Task RetryAsync_RetriesTransientFailures_UpToTheRetryCount()
     {
         var calls = 0;
+        List<int> waits = [];
 
         var result = await IgniteManager.RetryAsync(
             3,
             () => ++calls < 4 ? throw new TimeoutException() : calls,
-            _ => TimeSpan.Zero,
+            retry =>
+            {
+                waits.Add(retry);
+                return TimeSpan.Zero;
+            },
             CancellationToken.None
         );
 
         Assert.Equal(4, result);
+        Assert.Equal([1, 2, 3,], waits);
     }
 
     [Fact]

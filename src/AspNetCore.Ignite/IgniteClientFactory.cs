@@ -63,7 +63,8 @@ public static class IgniteClientFactory
         IgniteClientConfiguration igniteClientConfiguration = new()
         {
             Endpoints = endpoints.Count > 0 ? endpoints : [DefaultEndpoint,],
-            RetryPolicy = new ClientRetryReadPolicy(),
+            // Ignite.NET takes a limit of 0 for no limit: without a policy, nothing is retried
+            RetryPolicy = options.RetryLimit > 0 ? new ClientRetryReadPolicy() : null,
             RetryLimit = options.RetryLimit,
             SocketTimeout = options.SocketTimeout,
             EnablePartitionAwareness = true,

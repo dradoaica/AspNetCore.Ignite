@@ -135,8 +135,8 @@ last value of a series that is no longer measured (e.g., of a destroyed cache) f
   (Spring configuration, SQL, REST and code loading in `docs/configuration.md`).
 - Both are inserted verbatim and must make well-formed XML (`IgniteServerHostedService.EnsureWellFormed`). Values the
   server inserts are XML-escaped, and `#{` is refused in them (`IgniteServerSettings.ValidateSpringConfig`).
-- `-ConfigFile` (Ignite.NET XML): the root properties it names override the defaults; the server keeps its JVM options
-  and event types (Configuration file in `docs/configuration.md`).
+- `-ConfigFile` (Ignite.NET XML): the root properties it names override the defaults; the server adds the JVM options
+  and event types that it cannot do without (Configuration file in `docs/configuration.md`).
 
 ## 10. Control utility (`control.sh`)
 
@@ -173,7 +173,7 @@ of the flat key and may be a list or one comma-separated value (`IgniteExtension
 Behavior users rely on (`docs/client.md`):
 
 - Connection on first use, one shared attempt; retry waits 2, 4, 8, 16, then 30 seconds, by the library's own retry
-  helpers (`IgniteManager.Retry`, `IgniteManager.RetryAsync`), which log a warning before each wait.
+  helper (`IgniteManager.RetryAsync`), which logs a warning before each wait.
 - Only transient failures are retried: socket, IO and timeout errors, and a cluster not active yet
   (`IgniteManager.IsTransient`), when a cache is created or destroyed too.
 - With `EnableClusterDiscovery` off, the client connects to its endpoints only and sends no heartbeats

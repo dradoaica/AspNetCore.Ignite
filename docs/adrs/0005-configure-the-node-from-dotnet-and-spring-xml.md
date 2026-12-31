@@ -60,6 +60,14 @@ set, while keeping the settings an environment-variable contract.
   others at Ignite's defaults, which `IgniteConfigurationFactory.CreateDefault` must then set where they do not fit (the
   connection limits, More Information)
 
+* Bad, because the `jvmOptions` of a `-ConfigFile` replace the server's list, and only the options that it cannot do
+  without come back (`IgniteConfigurationFactory.ApplyJvmOptions`): the garbage collector's, the heap dump, IPv4 only
+  and the write-ahead log without memory mapping are lost. `EXTRA_JVM_OPTS` adds to the list instead
+* Bad, because the same holds for a `TcpDiscoverySpi`: with static discovery (the default), Ignite uses that SPI's own
+  timeouts of 5 seconds, and `FAILURE_DETECTION_TIMEOUT_MS` and `NETWORK_TIMEOUT_MS` reach the discovery only when it
+  comes from the Spring template (Kubernetes). Passing them on would change how soon every static cluster notices a lost
+  node, so the guide says it instead
+
 ### Confirmation
 
 Unit tests render the template, with and without `USE_CLIENT_SSL`, and check that every placeholder is filled
@@ -68,7 +76,9 @@ is refused (`SpringConfigRendererTests.Render_RefusesATemplateWithoutAPlaceForAF
 configures a node through the Spring sections
 (`ManagementAndLifecycleTests.SpringConfigurationSections_ConfigureTheNode`, the query engines of a `sqlConfiguration`
 included); `IgniteConfigurationFactoryTests.ConfigurationFile_SpringConfigUrl_IsReplacedWithAWarning` and
-`ConfigurationFile_WithAClientConnector_IsRefusedWithClientSsl`;
+`ConfigurationFile_WithAClientConnector_IsRefusedWithClientSsl`,
+`ConfigurationFile_KeepsTheJvmOptionsAndEventTypesTheServerNeeds`;
+`SpringConfigRendererTests.Render_KeepsLineBreaksAndTabs`;
 `IgniteConfigurationFactoryTests.DefaultConfiguration_GivesUpSoonOnANodeThatVanished` and the integration test
 `ClusterActivationTests.ANodeThatVanishesAfterAWrite_DoesNotStallTheOthers`.
 
@@ -93,6 +103,15 @@ Changed within this decision, in 2.19.0, authorized by the maintainer before acc
   nothing. The strongest argument against is that a slow node could be taken for a lost one: a node paused for up to 22
   s under load stayed in the cluster. A slow network was not tried; a `communicationSpi` of a `-ConfigFile` sets other
   limits.
+* Line breaks and tabs in an inserted value are kept (`SpringConfigRenderer.Render`): an XML parser reads them as spaces
+  in an attribute, so a store password that ends with a line break, as in a Secret made from a file, failed with
+  `USE_CLIENT_SSL` only (Tier 3, 2026-12-31).
+* A `-ConfigFile` with `jvmOptions` keeps `-XX:+ExitOnOutOfMemoryError`, unless the file or `EXTRA_JVM_OPTS` mentions it
+  (Tier 1, 2026-12-31): without it, a node whose heap is full stays in the cluster half-dead, and no container restart
+  helps. The strongest argument against is that a file is then not taken literally; but that already holds for the
+  `--add-opens`, and `-XX:-ExitOnOutOfMemoryError` still turns it off.
+* The guide says which timeouts static discovery ignores; Ignite's log confirms it for `TcpDiscoverySpi`, with 61 s set
+  and 5 s in effect (Tier 4, 2026-12-31, Ignite 2.18.0).
 
 ## Sources
 

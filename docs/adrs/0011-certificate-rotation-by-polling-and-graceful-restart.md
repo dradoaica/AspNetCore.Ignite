@@ -22,9 +22,9 @@ server polls the store and client-certificate files (polling sees Kubernetes Sec
 changes plus a random delay of up to `SSL_RESTART_MAX_JITTER_IN_SECONDS`, and restarts the node gracefully; if the stop
 times out, it exits with `1` so the container restarts (`SslFileRestarter.OnFilesChanged`, `FileChangeWatcher`). Since
 2.19.0 a restart first waits, for at most 10 minutes, while a node of the baseline is offline and other server nodes are
-online, or while this node is still catching up after its start (`IgniteServerRunner.GetRestartBlocker`,
-`SslFileRestarter.MaxRestartDelay`); the cluster's last server node does not wait. `RESTART_ON_SSL_FILE_CHANGE` turns it
-off.
+online, or while this node is still catching up after its start (not with `READY_WHEN_REBALANCED=false`, which turns
+that check off; `IgniteServerRunner.GetRestartBlocker`, `SslFileRestarter.MaxRestartDelay`); the cluster's last server
+node does not wait. `RESTART_ON_SSL_FILE_CHANGE` turns it off.
 
 This records an existing decision (existing-system map, D11); accepting it makes it binding.
 
@@ -69,7 +69,9 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 ### Confirmation
 
 `SslFileRestarterTests` (among them `OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay`,
-`LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`, `NodeCatchingUp_DelaysTheRestart` and
+`LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`, `LastServerNode_IsNotDelayed_ByItsCatchUp`,
+`NodeCatchingUp_DelaysTheRestart`, `ADelayedRestart_IsTriedAgainByTheWatcher`,
+`FilesThatChangeWhileTheNodeStarts_RestartItOnceItRuns` and
 `AStoreThatDoesNotOpen_KeepsTheNodeRunning_UntilItIsRepaired`), `SslStoreTests`, `FileChangeWatcherTests` (including
 Kubernetes symlink swaps); the integration tests of `SslScenarioTests` (a key store that is cut off, among them).
 
@@ -94,6 +96,8 @@ Fixed within this decision (Tier 3):
 * The stores that the `sslContextFactory` of a `-ConfigFile` names are watched too (2026-12-25).
 * The renewed files are opened with their passwords first (`SslStore.Opens`: JKS by its digest, PKCS12 with .NET): a
   store that no node could open had stopped a whole test cluster (2026-12-25).
+* The last server node does not wait for its catch-up either: no other node could send it partitions, so it had only
+  waited for the time limit (2026-12-31).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance: the wait on 2026-12-05, the fixes on the dates
 above.

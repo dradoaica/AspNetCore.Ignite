@@ -30,7 +30,12 @@ internal static class SpringConfigRenderer
         Dictionary<string, string> replacements = new(StringComparer.Ordinal);
         foreach (var (name, value) in placeholders)
         {
-            replacements[$"{{{{{name}}}}}"] = SecurityElement.Escape(value ?? string.Empty);
+            // the line breaks and tabs too: an XML parser reads them as spaces in an attribute (e.g., a store password
+            // that ends with a line break)
+            replacements[$"{{{{{name}}}}}"] = SecurityElement.Escape(value ?? string.Empty)
+                .Replace("\n", "&#10;", StringComparison.Ordinal)
+                .Replace("\r", "&#13;", StringComparison.Ordinal)
+                .Replace("\t", "&#9;", StringComparison.Ordinal);
         }
 
         foreach (var (token, xml) in xmlPlaceholders ?? new Dictionary<string, string?>())

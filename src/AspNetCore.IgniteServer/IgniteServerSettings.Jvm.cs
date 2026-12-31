@@ -66,7 +66,11 @@ internal sealed partial class IgniteServerSettings
     private void ValidateJvm(List<string> errors)
     {
         RequirePositive(errors, "DEFAULT_ON_HEAP_MEMORY (-OnHeap)", OnHeapMemory);
-        RequirePositive(errors, "DEFAULT_OFF_HEAP_MEMORY (-OffHeap)", OffHeapMemory);
+        if (OffHeapMemory <= 10)
+        {
+            errors.Add("DEFAULT_OFF_HEAP_MEMORY (-OffHeap) must be more than 10 (MB; Ignite requires it).");
+        }
+
         RequirePositive(errors, "JVM_MAX_METASPACE_MB", JvmMaxMetaspaceMb);
         RequirePositive(errors, "JVM_RESERVED_CODE_CACHE_MB", JvmReservedCodeCacheMb);
         RequirePositive(errors, "JVM_MAX_DIRECT_MEMORY_MB", JvmMaxDirectMemoryMb);

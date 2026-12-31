@@ -195,6 +195,12 @@ jobs:
       - name: Build
         run: dotnet build AspNetCore.Ignite.slnx -c Release
 
+      # as the Release workflow does only once the image is public
+      - name: Pack NuGet Package
+        run: >-
+          dotnet pack src/AspNetCore.Ignite/AspNetCore.Ignite.csproj -c Release --no-build
+          -o "${RUNNER_TEMP}/package"
+
       - name: Unit Tests
         run: >-
           dotnet test tests/AspNetCore.Ignite.UnitTests -c Release --no-build
@@ -285,6 +291,8 @@ jobs:
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
       # installs a two-node persistent cluster, waits for the probes, runs helm test, and prints diagnostics on failure
       - name: Test Chart
         run: scripts/test-chart.sh helm-charts/charts/aspnetcore-ignite-server
@@ -351,6 +359,8 @@ jobs:
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
       - name: Install Chart 2.18.2
         run: >-
           helm install "$RELEASE" helm-charts-old/charts/aspnetcore-ignite-server

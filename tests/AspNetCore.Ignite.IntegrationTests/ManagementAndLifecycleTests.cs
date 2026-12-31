@@ -379,7 +379,7 @@ public sealed class ManagementAndLifecycleTests(IgniteServerFixture fixture)
         // waits until the container exits
         Assert.Equal(1, await node.GetExitCodeAsync(timeout.Token));
         var (_, stderr) = await node.GetLogsAsync();
-        Assert.Contains("DEFAULT_OFF_HEAP_MEMORY (-OffHeap) must be positive.", stderr);
+        Assert.Contains("DEFAULT_OFF_HEAP_MEMORY (-OffHeap) must be more than 10", stderr);
     }
 
     private static int FreePort()

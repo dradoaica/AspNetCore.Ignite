@@ -61,11 +61,12 @@ set.
 
 ### Confirmation
 
-`helm lint`, and `helm template` of the default, of REST with restricted egress, of custom ingress rules and of the
-policy off. The chart job (`.github/workflows/tests.yml`, chart) installs with the policy on and passes `helm test`; a
-test pod outside the release cannot reach 47500. kind enforces NetworkPolicies from v0.24.0 on (release notes:
-"Out-of-the-box support for network policy via sigs.k8s.io/kube-network-policies"), so the job exercises the policy
-where the runner's kind is that recent (its version is not checked).
+The chart job (`.github/workflows/tests.yml`, chart) runs `scripts/test-chart.sh`: it installs with the policy on,
+passes `helm test`, and checks that a pod outside the release reaches 9464 but neither 47500 nor 47100 (since
+2026-12-31; tried on MicroK8s, where it fails once the policy is deleted). By hand only: `helm template` with restricted
+egress, with custom ingress rules and with the policy off. kind enforces NetworkPolicies from v0.24.0 on (release notes:
+"Out-of-the-box support for network policy via sigs.k8s.io/kube-network-policies"), so the job fails where the runner's
+kind is older.
 
 ## More Information
 
@@ -82,6 +83,7 @@ Implemented in 2.19.0, authorized by the maintainer on 2026-11-30, before accept
 - `docs/configuration.md` (Network security)
 - `docs/kubernetes.md` (NetworkPolicy example)
 - `.github/workflows/tests.yml` (chart job)
+- `scripts/test-chart.sh`
 - ADR-0019
 - ADR-0023
 - ADR-0024

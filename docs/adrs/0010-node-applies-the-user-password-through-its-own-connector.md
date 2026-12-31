@@ -84,6 +84,9 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
   `ACTIVATION_MIN_SERVER_NODES` server nodes. A client that reaches the port in that window can activate the cluster
   early, and create a user that the password change does not remove. Nothing enforces the documented advice to keep the
   port closed meanwhile
+* Bad, because Ignite checks a password at the login only: a client that logged in before the change stays connected,
+  with all of its rights, and can create a user that no log names. Only a restart of its node closes the connection,
+  which `docs/configuration.md` (Authentication) advises where the port was reachable or the old password has leaked
 * Bad, because such a user is only named in one error in the log of the node that changed the password: no metric counts
   it, and a user that an operator created with the default password is reported too
 
@@ -94,8 +97,8 @@ retries, the pod never becomes ready, and a rolling update stops at that pod whi
 `PasswordThatCannotBeApplied_FailsTheRun_AndTheNodeIsStopped` and
 `WaitingForServerNodes_WarnsAboutTheDefaultPassword_OfANewCluster`; the integration tests
 `DefaultUserPassword_IsChangedOnStartup`, `PersistentCluster_IsActivatedOnceTheMinimumServerNodesJoined` (no node's
-client logs in to the other one), `PasswordRotation_ReplacesThePreviousPassword`, and
-`PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` and
+client logs in to the other one, and a connection made with the default password outlives its change),
+`PasswordRotation_ReplacesThePreviousPassword`, and `PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne` and
 `UsersCreatedWithTheDefaultPassword_AreReported_WhenItIsChanged`, which also check that the password is not in the log;
 the TLA+ spec, whose `Configure` action fails the run.
 
@@ -128,6 +131,10 @@ Fixed within this decision (Tier 3):
 * The server warns while a new cluster waits for its nodes (2026-12-30).
 * The Compose example of `docs/configuration.md` passes `IGNITE_USER_PREVIOUS_PASSWORD`: without it, a new password had
   stopped both nodes (2026-12-30).
+* Each candidate password is tried once, with the change itself, rather than logged in with first (2026-12-31).
+
+An error naming the connections that are open at the change (`SYS.CLIENT_CONNECTIONS`) was left out (2026-12-31): they
+include every application that waited for the cluster, so it would mostly name those.
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance: the stop on failure on 2026-11-30, the
 documentation and the detection on 2026-12-05 and 2026-12-06, the fixes on the dates above.

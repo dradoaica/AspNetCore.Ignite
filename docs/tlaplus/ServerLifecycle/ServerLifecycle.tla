@@ -4,7 +4,7 @@
 (* NodeRun and ClusterActivator (src/AspNetCore.IgniteServer).              *)
 (*                                                                         *)
 (* Threads: the Run thread, the Stop caller (the hosted service's          *)
-(* StopAsync), Restart callers (SslFileRestarter, whose timer callbacks    *)
+(* StoppingAsync), Restart callers (SslFileRestarter, whose timer callbacks*)
 (* can overlap), the Dispose caller, one stop task per start of the node   *)
 (* (NodeRun.BeginStop), and Ignite (the node stopping on its own, and the  *)
 (* AfterNodeStop callback). Each action is one lock(gate) block of the     *)
@@ -20,7 +20,7 @@ CONSTANTS
     Restarters,     \* the Restart callers (SslFileRestarter callbacks)
     LastServer,     \* TRUE: the node is its cluster's only server node
     MaxEnvEvents,   \* how many times a node may stop on its own
-    Timeouts,       \* FALSE: no caller's timeout runs out (and the host waits for StopAsync before Dispose)
+    Timeouts,       \* FALSE: no caller's timeout runs out (and the host waits for StoppingAsync before Dispose)
     StopThrows      \* TRUE: Ignition.Stop may throw, before the node stopped or after its stop began
 
 MaxRuns == 1 + Cardinality(Restarters)
@@ -277,7 +277,7 @@ RunFinally ==
                    callerVars, ghostVars>>
 
 -----------------------------------------------------------------------------
-(* Stop(timeout), from the hosted service's StopAsync *)
+(* Stop(timeout), from the hosted service's StoppingAsync *)
 
 StopCall ==
     /\ stopPc = "init"
@@ -368,7 +368,7 @@ RestartLate(r) ==
                    stopVars, rsRun, disposeVars, stopReqRuns, wrongRun, undoneDeactivation>>
 
 -----------------------------------------------------------------------------
-(* Dispose, which the host calls after StopAsync; with a timeout, StopAsync may have given up while Stop goes on *)
+(* Dispose, which the host calls after StoppingAsync; with a timeout, StoppingAsync may have given up while Stop goes on *)
 
 DisposeCall ==
     /\ dPc = "init" /\ (stopPc = "done" \/ (Timeouts /\ stopPc # "init"))
@@ -421,7 +421,8 @@ TaskFlag(i) ==
     /\ UNCHANGED <<phaseVars, disposed, current, nruns, nodeRunVars, rstop, tres, taskVars, clusterVars,
                    igniteVars, runThreadVars, callerVars, ghostVars>>
 
-\* launcher.Stop: the GRACEFUL policy holds the last server node of an active cluster; an unknown node returns false
+\* launcher.Stop: the GRACEFUL policy holds the last server node of an active cluster. Nothing happens when the node
+\* is down already (it stopped on its own): the task ends as one whose node stopped
 Blocked(i) == LastServer /\ active
 
 \* The cluster of the only server node ends with it
@@ -437,14 +438,14 @@ TaskStop(i) ==
             /\ ClusterGoesWith(i)
             /\ UNCHANGED tres
        ELSE /\ tpc' = [tpc EXCEPT ![i] = "done"]
-            /\ tres' = [tres EXCEPT ![i] = FALSE]
+            /\ tres' = [tres EXCEPT ![i] = TRUE]
             /\ UNCHANGED <<jvm, active>>
     /\ UNCHANGED <<phaseVars, runnerVars, nodeRunVars, rstop, tdeact, stateLock, ownStop, runThreadVars,
                    callerVars, ghostVars>>
 
 \* Ignition.Stop throws (StopThrows): before the node stopped, or once its stop began. The stop task fails, which its
 \* callers handle as a stop that did not end in time: Restart as a timeout, Stop as a stop that was not graceful
-\* (StopAsync catches it), Dispose by logging it
+\* (StoppingAsync catches it), Dispose by logging it
 TaskStopThrows(i) ==
     /\ StopThrows /\ tpc[i] \in {"stop", "waitCb"}
     /\ stopCalls' = IF tpc[i] = "stop" THEN [stopCalls EXCEPT ![i] = @ + 1] ELSE stopCalls

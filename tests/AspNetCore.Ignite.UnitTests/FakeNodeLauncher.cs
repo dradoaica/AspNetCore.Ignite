@@ -129,13 +129,12 @@ internal sealed class FakeNodeLauncher : INodeLauncher
         );
     }
 
-    public bool Stop(string name, bool cancel)
+    public void Stop(string name, bool cancel)
     {
         Interlocked.Increment(ref stops);
         BeforeStopped();
         NotifyStopped(name);
         AfterStopped();
-        return true;
     }
 
     private void NotifyStopped(string name)

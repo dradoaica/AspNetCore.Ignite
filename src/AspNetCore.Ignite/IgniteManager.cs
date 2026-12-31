@@ -87,18 +87,7 @@ public partial class IgniteManager : IIgniteManager, IDisposable
     public ICacheClient<TKey, TData> GetOrCreateCacheClient<TKey, TData>(
         string cacheName,
         Action<CacheClientConfiguration>? extendConfigurationAction = null
-    )
-    {
-        // Connected first, outside the operation retries: a connection that failed after its own retries is not
-        // retried again by each of them.
-        var client = GetIgniteClient();
-        return Retry(
-            options.OperationRetryCount,
-            () => CreateCacheClient<TKey, TData>(client, cacheName, extendConfigurationAction),
-            RetryDelay,
-            LogRetry($"create the cache {cacheName}")
-        );
-    }
+    ) => GetOrCreateCacheClientAsync<TKey, TData>(cacheName, extendConfigurationAction).GetAwaiter().GetResult();
 
     /// <inheritdoc />
     public async Task<ICacheClient<TKey, TData>> GetOrCreateCacheClientAsync<TKey, TData>(
@@ -107,6 +96,8 @@ public partial class IgniteManager : IIgniteManager, IDisposable
         CancellationToken cancellationToken = default
     )
     {
+        // Connected first, outside the operation retries: a connection that failed after its own retries is not
+        // retried again by each of them.
         var client = await GetClientAsync(cancellationToken).ConfigureAwait(false);
         // The thin client creates a cache with one short synchronous request; the waits between retries are the
         // part that must not block a thread.
@@ -122,16 +113,7 @@ public partial class IgniteManager : IIgniteManager, IDisposable
 
     /// <inheritdoc />
     [Obsolete(BlockingDestroyCacheObsolete)]
-    public void DestroyCache(string cacheName)
-    {
-        var client = GetIgniteClient();
-        _ = Retry(
-            options.OperationRetryCount,
-            () => DestroyCache(client, cacheName),
-            RetryDelay,
-            LogRetry($"destroy the cache {cacheName}")
-        );
-    }
+    public void DestroyCache(string cacheName) => DestroyCacheAsync(cacheName).GetAwaiter().GetResult();
 
     /// <inheritdoc />
     public async Task DestroyCacheAsync(string cacheName, CancellationToken cancellationToken = default)
@@ -194,8 +176,6 @@ public partial class IgniteManager : IIgniteManager, IDisposable
     ///     Connects on first use (not during DI resolution); concurrent callers share one connection attempt, and a
     ///     failed attempt is retried by the next call.
     /// </summary>
-    private IIgniteClient GetIgniteClient() => GetOrStartConnecting().GetAwaiter().GetResult();
-
     private Task<IIgniteClient> GetOrStartConnecting()
     {
         lock (syncRoot)
@@ -292,31 +272,8 @@ public partial class IgniteManager : IIgniteManager, IDisposable
     ///     Runs <paramref name="action" />, and again after each transient failure (<see cref="IsTransient" />), at most
     ///     <paramref name="retryCount" /> more times, waiting <paramref name="delay" />(n) before the n-th retry. The last
     ///     failure, or one that is not transient, is thrown. <paramref name="onRetry" /> gets each other failure, with the
-    ///     retries left and the wait before the next one.
+    ///     retries left and the wait before the next one. No thread is blocked while it waits; cancelling ends the waits.
     /// </summary>
-    internal static T Retry<T>(
-        int retryCount,
-        Func<T> action,
-        Func<int, TimeSpan> delay,
-        Action<Exception, int, TimeSpan>? onRetry = null
-    )
-    {
-        for (var retry = 1; ; retry++)
-        {
-            try
-            {
-                return action();
-            }
-            catch (Exception ex) when (retry <= retryCount && IsTransient(ex))
-            {
-                var wait = delay(retry);
-                onRetry?.Invoke(ex, retryCount - retry + 1, wait);
-                Thread.Sleep(wait);
-            }
-        }
-    }
-
-    /// <summary><see cref="Retry{T}" /> without blocking a thread while it waits; cancelling ends the waits.</summary>
     internal static async Task<T> RetryAsync<T>(
         int retryCount,
         Func<T> action,

@@ -56,7 +56,7 @@ internal sealed class SslFileRestarter : IDisposable
     /// </param>
     /// <param name="isStopping">Whether the host is stopping: the node is then not restarted.</param>
     /// <param name="fail">Stops the server as failed, when the node cannot be restarted.</param>
-    /// <param name="timeProvider">The clock of <see cref="MaxRestartDelay" />.</param>
+    /// <param name="timeProvider">The clock of <see cref="MaxRestartDelay" /> and of the watcher.</param>
     internal SslFileRestarter(
         IgniteServerSettings settings,
         ILogger logger,
@@ -80,7 +80,8 @@ internal sealed class SslFileRestarter : IDisposable
                 files.Select(file => file.Path).Distinct(),
                 OnFilesChanged,
                 Debounce,
-                TimeSpan.FromSeconds(settings.SslRestartMaxJitterInSeconds)
+                TimeSpan.FromSeconds(settings.SslRestartMaxJitterInSeconds),
+                this.timeProvider
             );
         }
     }

@@ -21,14 +21,13 @@ public sealed class NodeRunTests
             {
                 Interlocked.Increment(ref stops);
                 release.Wait();
-                return true;
             }
         );
         var second = run.BeginStop(_ => throw new InvalidOperationException("a second stop"));
         release.Set();
 
         Assert.Same(first, second);
-        Assert.True(await first!.WaitAsync(Timeout));
+        await first!.WaitAsync(Timeout);
         Assert.Equal(1, stops);
     }
 
@@ -37,7 +36,7 @@ public sealed class NodeRunTests
     {
         NodeRun run = new();
         run.OnStarted(Node);
-        Assert.NotNull(run.BeginStop(_ => true));
+        Assert.NotNull(run.BeginStop(_ => { }));
 
         Assert.Null(run.BeginStopIfNoneBegan(_ => throw new InvalidOperationException("a second stop")));
     }
@@ -47,7 +46,7 @@ public sealed class NodeRunTests
     {
         NodeRun run = new();
 
-        Assert.Null(run.BeginStop(_ => true));
+        Assert.Null(run.BeginStop(_ => { }));
     }
 
     [Fact]
@@ -75,7 +74,7 @@ public sealed class NodeRunTests
     {
         NodeRun run = new();
 
-        Assert.False(run.StopWithin(TimeSpan.FromMilliseconds(50), (_, _) => true));
+        Assert.False(run.StopWithin(TimeSpan.FromMilliseconds(50), (_, _) => { }));
     }
 
     [Fact]
@@ -88,11 +87,7 @@ public sealed class NodeRunTests
         Assert.True(
             run.StopWithin(
                 Timeout,
-                (_, left) =>
-                {
-                    timeLeft = left;
-                    return true;
-                }
+                (_, left) => timeLeft = left
             )
         );
         Assert.InRange(timeLeft, TimeSpan.Zero, Timeout);

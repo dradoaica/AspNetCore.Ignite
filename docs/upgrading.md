@@ -32,6 +32,9 @@ The server stops with exit code `1` on:
   `K8S_NAMESPACE` and `K8S_SERVICE_NAME` (as the chart does), or a `-ConfigFile` whose `discoverySpi` has an `ipFinder`.
   `SPI_PORT` is refused with it too, unless a `-ConfigFile` is given. The node used to fall back to multicast discovery
   or to fail in Java;
+* values that Ignite refuses, or that did not work: an `SPI_PORT` outside `1024` to `65435`, a `DEFAULT_OFF_HEAP_MEMORY`
+  of `10` or less, a `SHUTDOWN_TIMEOUT_IN_SECONDS` above `2147483`, and a `CLUSTER_ENDPOINTS` or `SQL_SCHEMAS` of
+  separators only (e.g., `$A,$B` without these variables);
 * `USE_CLIENT_SSL` with a `-ConfigFile` that sets a `clientConnectorConfiguration`, which replaced the connector with
   SSL, so that the thin client port served plaintext: remove the element from the file.
 
@@ -57,7 +60,9 @@ The server stops with exit code `1` on:
 * The server warns about what it replaces in a `-ConfigFile`, as it always did: `springConfigUrl` (use
   `SPRING_EXTRA_BEANS_FILE` and `SPRING_EXTRA_PROPERTIES_FILE`), and `ipFinder` (set
   `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`).
-* It also warns when `DEFAULT_OFF_HEAP_MEMORY` replaces the `maxSize` of the default data region.
+* It also warns when `DEFAULT_OFF_HEAP_MEMORY` or `PAGE_EVICTION_MODE` replaces the `maxSize` or `pageEvictionMode` of
+  the default data region.
+* A `-ConfigFile` with `jvmOptions` keeps `-XX:+ExitOnOutOfMemoryError`; `-XX:-ExitOnOutOfMemoryError` turns it off.
 * Logs go to the console only (JSON in the image); the file sink is opt-in.
 * `EXTRA_JVM_OPTS` is split as a shell would: quotes are removed
   ([rules](configuration.md#jvm-timeouts-thread-pools-and-storage-paths)).

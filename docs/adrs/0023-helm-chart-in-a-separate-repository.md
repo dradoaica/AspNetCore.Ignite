@@ -54,7 +54,8 @@ alone, and which versions `scripts/ci/check-paired-versions.sh` refuses.
 
 Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer before acceptance:
 
-* A prerelease skips the chart (2026-11-30).
+* A prerelease skips the chart (2026-11-30), also when it is known only by its version (`2.19.1-rc.1`), not by the
+  release's own mark, and its tests take the chart branch of its final version (2026-12-31).
 * In `scripts/ci/resolve-chart-ref.sh`, only a missing branch means `main`: any other failed lookup fails the job, as CI
   would test the wrong chart (2026-12-24). It also holds the rule that a release tests the chart branch of its version,
   of which two jobs had untested copies (2026-12-29).

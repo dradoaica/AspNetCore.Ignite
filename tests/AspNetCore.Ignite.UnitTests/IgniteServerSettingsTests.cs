@@ -746,4 +746,54 @@ public sealed class IgniteServerSettingsTests
         Assert.Equal(defaults.SslTrustStoreType, settings.SslTrustStoreType);
         Assert.Equal(defaults.SslKeyAlgorithm, settings.SslKeyAlgorithm);
     }
+
+    [Theory]
+    [InlineData("SPI_PORT", "1023", true)]
+    [InlineData("SPI_PORT", "1024", false)]
+    // Ignite's port range ends 100 above it
+    [InlineData("SPI_PORT", "65435", false)]
+    [InlineData("SPI_PORT", "65436", true)]
+    [InlineData("DEFAULT_OFF_HEAP_MEMORY", "10", true)]
+    [InlineData("DEFAULT_OFF_HEAP_MEMORY", "11", false)]
+    [InlineData("SHUTDOWN_TIMEOUT_IN_SECONDS", "2147483", false)]
+    [InlineData("SHUTDOWN_TIMEOUT_IN_SECONDS", "2147484", true)]
+    public void ValuesThatIgniteOrDotNetRefuses_AreInvalid(string key, string value, bool invalid) => Assert.Equal(
+        invalid,
+        Load(
+                new Dictionary<string, string?>
+                {
+                    [key] = value,
+                }
+            )
+            .Validate()
+            .Any(error => error.StartsWith(key, StringComparison.Ordinal))
+    );
+
+    [Theory]
+    [InlineData("CLUSTER_ENDPOINTS", "", false)]
+    [InlineData("CLUSTER_ENDPOINTS:0", "", false)]
+    // e.g., CLUSTER_ENDPOINTS=$A,$B without these variables: the node would start a cluster of its own
+    [InlineData("CLUSTER_ENDPOINTS", ",", true)]
+    [InlineData("CLUSTER_ENDPOINTS:0", " , ", true)]
+    public void AnEmptyList_LeavesTheLowerSource_AndSeparatorsOnlyAreAnError(string key, string value, bool invalid)
+    {
+        var settings = IgniteServerSettings.Load(
+            new ConfigurationBuilder().AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        ["CLUSTER_ENDPOINTS:0"] = "file:47500",
+                    }
+                )
+                .AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        [key] = value,
+                    }
+                )
+                .Build()
+        );
+
+        Assert.Equal(invalid ? [] : ["file:47500",], settings.ClusterEndpoints);
+        Assert.Equal(invalid ? ["CLUSTER_ENDPOINTS has separators only.",] : [], settings.Validate());
+    }
 }

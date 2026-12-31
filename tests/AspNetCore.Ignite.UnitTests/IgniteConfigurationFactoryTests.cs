@@ -249,6 +249,7 @@ public sealed class IgniteConfigurationFactoryTests
                 option => Assert.Contains(option, configuration.JvmOptions)
             );
             Assert.Contains(IgniteConfigurationFactory.ReduceSignalUsageJvmOption, configuration.JvmOptions);
+            Assert.Contains("-XX:+ExitOnOutOfMemoryError", configuration.JvmOptions);
             Assert.Contains(EventType.CacheObjectPut, configuration.IncludedEventTypes);
             // without these, readiness stops waiting for rebalancing and lost partitions are never reset
             Assert.All(
@@ -689,10 +690,18 @@ public sealed class IgniteConfigurationFactoryTests
     }
 
     [Theory]
-    [InlineData("maxSize='4294967296' pageEvictionMode='Disabled'", true)]
-    [InlineData("maxSize='2147483648'", false)]
-    [InlineData("name='default'", false)]
-    public void ConfigurationFile_DataRegionSize_IsReplacedWithAWarning(string attributes, bool warned)
+    [InlineData("maxSize='4294967296' pageEvictionMode='Disabled'", true, true)]
+    [InlineData("maxSize='2147483648' pageEvictionMode='Disabled'", false, true)]
+    [InlineData("maxSize='2147483648' pageEvictionMode='Random2Lru'", false, false)]
+    [InlineData("maxSize='2147483648'", false, false)]
+    [InlineData("name='default'", false, false)]
+    // stored data keeps its page layout, whatever the mode
+    [InlineData("persistenceEnabled='true' pageEvictionMode='Disabled'", false, false)]
+    public void ConfigurationFile_DataRegion_IsReplacedWithAWarning(
+        string attributes,
+        bool sizeWarned,
+        bool modeWarned
+    )
     {
         var file = Path.GetTempFileName();
         try
@@ -723,11 +732,27 @@ public sealed class IgniteConfigurationFactoryTests
 
             Assert.Equal(2048L * 1024 * 1024, region.MaxSize);
             Assert.Equal(DataPageEvictionMode.Random2Lru, region.PageEvictionMode);
-            Assert.Equal(warned, logs.Logged("DEFAULT_OFF_HEAP_MEMORY"));
+            Assert.Equal(sizeWarned, logs.Logged("DEFAULT_OFF_HEAP_MEMORY"));
+            Assert.Equal(modeWarned, logs.Logged("PAGE_EVICTION_MODE"));
         }
         finally
         {
             File.Delete(file);
         }
     }
+
+    [Fact]
+    public void ExtraJvmOptions_CanTurnOffTheExitOnOutOfMemory() => Assert.Equal(
+        ["-XX:+ExitOnOutOfMemoryError", "-XX:-ExitOnOutOfMemoryError",],
+        IgniteConfigurationFactory.Create(
+                new IgniteServerSettings
+                {
+                    EnableAuthentication = false,
+                    ExtraJvmOpts = "-XX:-ExitOnOutOfMemoryError",
+                },
+                Logger.None,
+                LocalAddress.Resolve
+            )
+            .JvmOptions.Where(option => option.Contains("ExitOnOutOfMemoryError", StringComparison.Ordinal))
+    );
 }

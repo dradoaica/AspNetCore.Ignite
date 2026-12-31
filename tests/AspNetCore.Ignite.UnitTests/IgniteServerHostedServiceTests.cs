@@ -26,7 +26,7 @@ public sealed class IgniteServerHostedServiceTests
     {
         using var service = await StartAsync();
 
-        await service.StopAsync(CancellationToken.None).WaitAsync(Timeout);
+        await StopAsync(service).WaitAsync(Timeout);
 
         Assert.False(nodeState.IsStarted);
         Assert.False(lifetime.StopRequested);
@@ -43,7 +43,7 @@ public sealed class IgniteServerHostedServiceTests
         launcher.BeforeStopped = release.Wait;
 
         // GRACEFUL_STOP_TIMEOUT_IN_SECONDS is 1
-        await service.StopAsync(CancellationToken.None).WaitAsync(Timeout);
+        await StopAsync(service).WaitAsync(Timeout);
         release.Set();
 
         Assert.Equal(ServerExit.NotGraceful, exit.Code);
@@ -56,7 +56,7 @@ public sealed class IgniteServerHostedServiceTests
         launcher.BeforeStopped = () => throw new InvalidOperationException("The stop failed.");
 
         // the host would report the exception as a failed start
-        await service.StopAsync(CancellationToken.None).WaitAsync(Timeout);
+        await StopAsync(service).WaitAsync(Timeout);
 
         Assert.Equal(ServerExit.NotGraceful, exit.Code);
     }
@@ -71,7 +71,7 @@ public sealed class IgniteServerHostedServiceTests
         await FakeNodeLauncher.Eventually(() => lifetime.StopRequested);
         Assert.Equal(ServerExit.Failure, exit.Code);
         // the failure is the cause: the stop that follows does not change the exit code
-        await service.StopAsync(CancellationToken.None).WaitAsync(Timeout);
+        await StopAsync(service).WaitAsync(Timeout);
         Assert.Equal(ServerExit.Failure, exit.Code);
     }
 
@@ -109,7 +109,7 @@ public sealed class IgniteServerHostedServiceTests
     {
         using var service = CreateService();
 
-        await service.StopAsync(CancellationToken.None);
+        await StopAsync(service);
         await service.StartAsync(CancellationToken.None);
         await service.ExecuteTask!.WaitAsync(Timeout);
 
@@ -153,7 +153,7 @@ public sealed class IgniteServerHostedServiceTests
     }
 
     [Fact]
-    public async Task StopAsync_StopsWaitingForTheNode_AtTheHostsTimeout()
+    public async Task Stop_StopsWaitingForTheNode_AtTheHostsTimeout()
     {
         // Declared first, so disposed last: the stop that the host stopped waiting for goes on, and the service's
         // Dispose may begin it instead when it has not taken the node yet.
@@ -163,7 +163,7 @@ public sealed class IgniteServerHostedServiceTests
         using CancellationTokenSource hostTimeout = new(TimeSpan.FromMilliseconds(200));
         var stopwatch = Stopwatch.StartNew();
 
-        await service.StopAsync(hostTimeout.Token).WaitAsync(Timeout);
+        await StopAsync(service, hostTimeout.Token).WaitAsync(Timeout);
 
         // far below the graceful stop timeout, which it would otherwise wait for
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"took {stopwatch.Elapsed}");
@@ -360,5 +360,15 @@ public sealed class IgniteServerHostedServiceTests
             StopRequested = true;
             stopping.Cancel();
         }
+    }
+
+    // as the host does
+    private static async Task StopAsync(
+        IgniteServerHostedService service,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await service.StoppingAsync(cancellationToken);
+        await service.StopAsync(cancellationToken);
     }
 }

@@ -57,6 +57,12 @@ internal sealed partial class IgniteServerSettings
             );
         }
 
+        // the longest wait of .NET in milliseconds: a longer one throws, and nothing would be waited for
+        if (ShutdownTimeoutInSeconds > int.MaxValue / 1000)
+        {
+            errors.Add($"SHUTDOWN_TIMEOUT_IN_SECONDS must not be more than {int.MaxValue / 1000}.");
+        }
+
         if (ManagementPort is <= 0 or > 65535)
         {
             errors.Add("MANAGEMENT_PORT must be a valid port.");

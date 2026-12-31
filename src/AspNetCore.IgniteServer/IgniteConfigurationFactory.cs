@@ -27,6 +27,8 @@ internal static class IgniteConfigurationFactory
     /// </summary>
     internal const string ReduceSignalUsageJvmOption = "-Xrs";
 
+    private const string ExitOnOutOfMemoryErrorFlag = "ExitOnOutOfMemoryError";
+
     private const int WalSegmentSize = 256 * 1024 * 1024;
 
     /// <summary>
@@ -64,9 +66,18 @@ internal static class IgniteConfigurationFactory
     )
     {
         var igniteConfiguration = CreateDefault();
+        XElement? fileRegion = null;
         if (!string.IsNullOrWhiteSpace(settings.ConfigFile))
         {
-            ApplyConfigurationFile(igniteConfiguration, File.ReadAllText(settings.ConfigFile), logger);
+            var xml = File.ReadAllText(settings.ConfigFile);
+            ApplyConfigurationFile(igniteConfiguration, xml, logger);
+            fileRegion = XElement.Parse(xml)
+                .Descendants()
+                .FirstOrDefault(element => element.Name.LocalName.Equals(
+                        nameof(DataStorageConfiguration.DefaultDataRegionConfiguration),
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                );
             // Ignite.NET's connector has no SSL properties, and it replaces the one of the Spring configuration.
             if (settings.UseClientSsl && igniteConfiguration.ClientConnectorConfiguration != null)
             {
@@ -92,7 +103,7 @@ internal static class IgniteConfigurationFactory
         igniteConfiguration.MetricsLogFrequency = TimeSpan.FromMinutes(settings.MetricsLogFrequencyInMinutes);
         igniteConfiguration.MetricsUpdateFrequency = TimeSpan.FromSeconds(settings.MetricsUpdateFrequencyInSeconds);
         EnsureConsistentTimeouts(igniteConfiguration, logger);
-        ApplyStorage(igniteConfiguration, settings, logger);
+        ApplyStorage(igniteConfiguration, settings, fileRegion, logger);
         ApplyDiscovery(igniteConfiguration, settings, getLocalIpAddress, logger);
         if (!string.IsNullOrWhiteSpace(settings.ConsistentId))
         {
@@ -146,7 +157,7 @@ internal static class IgniteConfigurationFactory
             "-XX:+DisableExplicitGC", "-XX:-OmitStackTraceInFastThrow",
             // As in the Ignite chart: a JVM that runs out of memory exits (and the pod restarts) instead of staying
             // half-dead in the process. It leaves a heap dump in /tmp.
-            "-XX:+ExitOnOutOfMemoryError", "-XX:+HeapDumpOnOutOfMemoryError",
+            $"-XX:+{ExitOnOutOfMemoryErrorFlag}", "-XX:+HeapDumpOnOutOfMemoryError",
             "-XX:HeapDumpPath=/tmp/heapdump.hprof",
             .. ReadAddOpensJvmOptions(),
         ],
@@ -258,7 +269,14 @@ internal static class IgniteConfigurationFactory
             SplitJvmOptions(settings.ExtraJvmOpts) ??
             throw new InvalidOperationException("EXTRA_JVM_OPTS has an unclosed quote (see Validate).")
         );
-        // Also when a -ConfigFile replaced the JVM options: without the add-opens, Ignite fails to start on Java 17.
+        // The next three also when a -ConfigFile replaced the JVM options. A JVM without memory must exit, unless the
+        // file or EXTRA_JVM_OPTS says otherwise (-XX:-ExitOnOutOfMemoryError).
+        if (!jvmOptions.Any(option => option.EndsWith(ExitOnOutOfMemoryErrorFlag, StringComparison.Ordinal)))
+        {
+            jvmOptions.Add($"-XX:+{ExitOnOutOfMemoryErrorFlag}");
+        }
+
+        // without the add-opens, Ignite fails to start on Java 17
         foreach (var option in ReadAddOpensJvmOptions().Append(ReduceSignalUsageJvmOption))
         {
             if (!jvmOptions.Contains(option))
@@ -401,26 +419,13 @@ internal static class IgniteConfigurationFactory
     private static void ApplyStorage(
         IgniteConfiguration igniteConfiguration,
         IgniteServerSettings settings,
+        XElement? fileRegion,
         ILogger logger
     )
     {
         var region = GetDefaultDataRegion(igniteConfiguration);
-        var fileMaxSize = region.MaxSize;
+        var (fileMaxSize, filePageEvictionMode) = (region.MaxSize, region.PageEvictionMode);
         region.MaxSize = (long)settings.OffHeapMemory * 1024 * 1024;
-        // Ignite.NET fills in its defaults, so a pageEvictionMode of Disabled in the file looks like none
-        if (!string.IsNullOrWhiteSpace(settings.ConfigFile) &&
-            fileMaxSize != region.MaxSize &&
-            fileMaxSize != new DataRegionConfiguration().MaxSize)
-        {
-            logger.Warning(
-                "The configuration file sets maxSize={FileMaxSize} for the default data region, but the settings decide " +
-                "its size and its pageEvictionMode: it has {MaxSize} bytes. Set DEFAULT_OFF_HEAP_MEMORY and " +
-                "PAGE_EVICTION_MODE instead",
-                fileMaxSize,
-                region.MaxSize
-            );
-        }
-
         region.MetricsEnabled = settings.EnableOffHeapMetrics;
         // Persistence is only ever turned on here, so a -ConfigFile that enables it keeps it. Authentication needs
         // it, because Ignite stores its users on disk.
@@ -435,6 +440,16 @@ internal static class IgniteConfigurationFactory
         region.PageEvictionMode = !region.PersistenceEnabled && settings.PageEvictionMode is { } mode
             ? IgniteServerSettings.ParseValidEnum<DataPageEvictionMode>("PAGE_EVICTION_MODE", mode)
             : DataPageEvictionMode.Random2Lru;
+        WarnIfReplaced(nameof(region.MaxSize), fileMaxSize, region.MaxSize, "DEFAULT_OFF_HEAP_MEMORY");
+        if (!region.PersistenceEnabled)
+        {
+            WarnIfReplaced(
+                nameof(region.PageEvictionMode),
+                filePageEvictionMode,
+                region.PageEvictionMode,
+                "PAGE_EVICTION_MODE"
+            );
+        }
 
         var dataStorage = igniteConfiguration.DataStorageConfiguration;
         dataStorage.MetricsEnabled = settings.EnableOffHeapMetrics;
@@ -444,6 +459,28 @@ internal static class IgniteConfigurationFactory
         dataStorage.WalCompactionEnabled = settings.WalCompactionEnabled ?? dataStorage.WalCompactionEnabled;
         dataStorage.WalMode = settings.WalMode is { } walMode
             ? IgniteServerSettings.ParseValidEnum<WalMode>("WAL_MODE", walMode) : dataStorage.WalMode;
+        return;
+
+        // From the XML, because Ignite.NET fills in its defaults: a property that the file leaves out looks set too.
+        void WarnIfReplaced<T>(string property, T fileValue, T value, string setting)
+        {
+            var isInFile = fileRegion != null &&
+                           fileRegion.Attributes()
+                               .Select(attribute => attribute.Name.LocalName)
+                               .Concat(fileRegion.Elements().Select(element => element.Name.LocalName))
+                               .Contains(property, StringComparer.OrdinalIgnoreCase);
+            if (isInFile && !EqualityComparer<T>.Default.Equals(fileValue, value))
+            {
+                logger.Warning(
+                    "The configuration file sets {Property}={FileValue} for the default data region, but {Setting:l} " +
+                    "decides it: {Value}",
+                    property,
+                    fileValue,
+                    setting,
+                    value
+                );
+            }
+        }
     }
 
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;

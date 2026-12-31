@@ -43,7 +43,7 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         // alone, the first node waits instead of activating a one-node baseline
         await node1.StartAsync();
         // a client that asks for a cache meanwhile waits for the activation (docs/adrs/0020); the default password is the
-        // valid one until then, and its connection outlives the change
+        // valid one until then
         using (IgniteManager igniteManager = new(
                    new IgniteClientOptions
                    {
@@ -59,9 +59,23 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
             var creation = igniteManager.GetOrCreateCacheClientAsync<int, string>("waits-for-activation");
             await node2.StartAsync();
             Assert.Equal("waits-for-activation", (await creation).Name);
-        }
+            await TestContainerLogs.WaitForMessageAsync(node1, ServerLog.Running, 1, TimeSpan.FromSeconds(60));
 
-        await TestContainerLogs.WaitForMessageAsync(node1, ServerLog.Running, 1, TimeSpan.FromSeconds(60));
+            // Ignite checks the password at the login only: a connection made with the default one outlives its change,
+            // with all of its rights (docs/adrs/0010)
+            var openClient = await igniteManager.GetClientAsync();
+            foreach (var sql in new[] { "CREATE USER \"late\" WITH PASSWORD 'late'", "DROP USER \"late\"", })
+            {
+                openClient.GetCache<int, string>("waits-for-activation")
+                    .Query(
+                        new SqlFieldsQuery(sql)
+                        {
+                            Schema = "PUBLIC",
+                        }
+                    )
+                    .GetAll();
+            }
+        }
 
         using var igniteClient = IgniteClientFactory.ConnectAsClient(
             IgniteServerFixture.ClientConfiguration(
@@ -243,6 +257,46 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
         cache.PutAll(entries);
         Assert.Equal(entries.Count, cache.GetAll(entries.Select(entry => entry.Key)).Count);
         Assert.InRange(stopwatch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(20));
+    }
+
+    [SkippableFact]
+    public async Task AStoppingNodeThatWaitsForItsPartitions_AnswersThatItIsNotReady()
+    {
+        Skip.IfNot(fixture.IsDockerAvailable, "Docker is not available.");
+        await using var network = new NetworkBuilder().WithName($"ignite-{Guid.NewGuid():N}").Build();
+        await network.CreateAsync();
+        const string clusterEndpoints = "ignite-1:47500,ignite-2:47500,ignite-3:47500";
+        await using var node1 = InMemoryNode(network, "ignite-1", clusterEndpoints, "300");
+        await node1.StartAsync();
+        await using var node2 = InMemoryNode(network, "ignite-2", clusterEndpoints, "300");
+        await node2.StartAsync();
+        await using var node3 = InMemoryNode(network, "ignite-3", clusterEndpoints, "300");
+        await node3.StartAsync();
+        var baseline = await node1.ExecAsync(
+            ["sh", "-c", "control.sh --baseline auto_adjust disable --yes && control.sh --baseline version 3 --yes",]
+        );
+        Assert.True(baseline.ExitCode == 0, baseline.Stdout + baseline.Stderr);
+        using (var igniteClient = IgniteClientFactory.ConnectAsClient(
+                   IgniteServerFixture.ClientConfiguration(IgniteServerFixture.GetEndpoint(node1))
+               ))
+        {
+            CacheFactory.GetOrCreateCacheClient<int, int>(igniteClient, "backed")
+                .PutAll(Enumerable.Range(0, 1000).Select(i => new KeyValuePair<int, int>(i, i)));
+        }
+
+        // node 1 now holds the only copy of some partitions, which stays so while node 3 is in the baseline
+        await node3.DisposeAsync();
+        var stopping = await node1.ExecAsync(["kill", "-TERM", "1",]);
+        Assert.True(stopping.ExitCode == 0, stopping.Stderr);
+        await Task.Delay(TimeSpan.FromSeconds(5));
+
+        using HttpClient http = new();
+        using var readiness = await http.GetAsync(IgniteServerFixture.GetManagementUri(node1, "/health/readiness"));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, readiness.StatusCode);
+        Assert.Contains(
+            "ignite_node_ready 0",
+            await http.GetStringAsync(IgniteServerFixture.GetManagementUri(node1, "/metrics"))
+        );
     }
 
     [SkippableFact]

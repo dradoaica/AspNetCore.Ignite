@@ -37,6 +37,7 @@ check "the chart branch of the same name"     release/2.19.0 0 "$resolve" "" rel
 check "main without such a branch"            main           0 "$resolve" "" release/2.20.0
 check "a release takes its version's branch"  release/2.19.0 0 "$resolve" "" v2.19.0 v2.19.0
 check "main for a release without a branch"   main           0 "$resolve" "" v2.20.0 v2.20.0
+check "a prerelease takes the final version's" release/2.19.0 0 "$resolve" "" 2.19.0-rc.1 2.19.0-rc.1
 check "no release: an empty tag"              release/2.19.0 0 "$resolve" "" release/2.19.0 ""
 check "a branch that only ends with the name" main           0 "$resolve" "" 2.19.0
 export HELM_CHARTS_REPOSITORY="$work/missing"
@@ -56,14 +57,22 @@ check "with its version and the Ignite version" \
   $'appVersion: "2.19.1"\nversion: 2.19.5\nannotations:\n  ignite.apache.org/version: "2.19.1"' 0 cat "$chart"
 check "a chart that has the release stays" "result=up-to-date" 0 "$bump" "$chart" 2.19.1 2.19.1
 check "but not with another Ignite version" "" 1 "$bump" "$chart" 2.19.1 2.18.0
+check "a prerelease does not move the chart" "result=prerelease" 0 "$bump" "$chart" 2.19.2-rc.1 2.19.1
 check "another minor version stays" "result=other-minor" 0 "$bump" "$chart" 2.20.0 2.20.0
 write_chart 2.19.0 2.18.0
 check "a move to another Ignite minor version is noted" "result=bumped
 notes= It moves from Ignite 2.18.0 to 2.19.0, whose nodes cannot form one cluster: upgrading a running release needs \
 a full stop." 0 "$bump" "$chart" 2.19.1 2.19.0
 
-paired="$scripts/check-paired-versions.sh"
 server="$(sed -n -E 's/.*<Version>(.*)<\/Version>.*/\1/p' "$scripts/../../src/Directory.Build.props")"
+release="$scripts/release-version.sh"
+check "the tag of the built version" "$server" 0 "$release" "v$server"
+check "a prerelease of it" "$server-rc.1" 0 "$release" "$server-rc.1"
+check "a mistyped tag is an error" "" 1 "$release" 0.91.0
+check "but not in a dry run" 0.0.0-dryrun 0 env DRY_RUN=true "$release" 0.0.0-dryrun
+check "a tag that is no version is an error" "" 1 env DRY_RUN=true "$release" '1.0.0$(id)'
+
+paired="$scripts/check-paired-versions.sh"
 write_chart "$server" 2.19.0
 check "the chart of a release branch has the server's version" \
   "server $server, chart appVersion $server (helm-charts@release/$server)" 0 "$paired" "$work/chart" "release/$server"

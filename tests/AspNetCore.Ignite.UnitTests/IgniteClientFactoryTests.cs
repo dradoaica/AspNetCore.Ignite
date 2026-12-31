@@ -162,4 +162,19 @@ public sealed class IgniteClientFactoryTests
         );
 #pragma warning restore CS0618
     }
+
+    [Theory]
+    [InlineData(5, true)]
+    // Ignite.NET would retry without a limit, forever while the server is away
+    [InlineData(0, false)]
+    public void RetryLimit_Zero_RetriesNothing(int retryLimit, bool retries) => Assert.Equal(
+        retries,
+        IgniteClientFactory.GetIgniteClientConfiguration(
+                new IgniteClientOptions
+                {
+                    RetryLimit = retryLimit,
+                }
+            )
+            .RetryPolicy != null
+    );
 }

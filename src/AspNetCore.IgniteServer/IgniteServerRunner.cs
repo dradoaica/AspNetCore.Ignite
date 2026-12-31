@@ -252,8 +252,14 @@ internal sealed class IgniteServerRunner : IDisposable
                 var online = cluster.ForServers().GetNodes().Select(serverNode => serverNode.ConsistentId).ToHashSet();
                 var offline = baseline.Count(baselineNode => !online.Contains(baselineNode.ConsistentId));
                 // The cluster's last server node does not wait: it deactivates the cluster and stops at once (
-                // ClusterActivator.DeactivateIfLastServerNode), and the offline nodes may need it to come back.
-                if (offline > 0 && online.Count > 1)
+                // ClusterActivator.DeactivateIfLastServerNode), no other node can send it partitions, and the offline
+                // nodes may need it to come back.
+                if (online.Count == 1)
+                {
+                    return null;
+                }
+
+                if (offline > 0)
                 {
                     return $"{offline} node(s) of the baseline are offline";
                 }
@@ -561,7 +567,7 @@ internal sealed class IgniteServerRunner : IDisposable
     ///         When <paramref name="restarting" />, the next run then activates it again.
     ///     </para>
     /// </summary>
-    private bool StopGracefully(IIgnite node, TimeSpan deactivationTimeout, bool restarting)
+    private void StopGracefully(IIgnite node, TimeSpan deactivationTimeout, bool restarting)
     {
         if (activator.DeactivateIfLastServerNode(node, deactivationTimeout) && restarting)
         {
@@ -571,7 +577,7 @@ internal sealed class IgniteServerRunner : IDisposable
             }
         }
 
-        return launcher.Stop(node.Name, false);
+        launcher.Stop(node.Name, false);
     }
 
     /// <summary>Called by Ignite (<see cref="NodeStopHandler" />) once the node has stopped, however it stopped.</summary>

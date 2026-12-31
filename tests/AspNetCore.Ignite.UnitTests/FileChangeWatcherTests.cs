@@ -48,6 +48,23 @@ public sealed class FileChangeWatcherTests
     }
 
     [Fact]
+    public void Jitter_SpreadsTheNodes()
+    {
+        FakeTimeProvider time = new();
+        var invocations = 0;
+        var watchers = Enumerable.Range(0, 20)
+            .Select(_ => new FileChangeWatcher([], () => invocations++, Debounce, TimeSpan.FromSeconds(60), time))
+            .ToList();
+
+        watchers.ForEach(watcher => watcher.NotifyChanged());
+        time.Advance(Debounce + TimeSpan.FromSeconds(30));
+
+        // all or none of them in the first half would have a chance of 1 in 500,000
+        Assert.InRange(invocations, 1, 19);
+        watchers.ForEach(watcher => watcher.Dispose());
+    }
+
+    [Fact]
     public void Dispose_StopsPendingNotifications()
     {
         FakeTimeProvider time = new();

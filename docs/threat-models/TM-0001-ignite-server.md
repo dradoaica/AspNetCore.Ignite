@@ -277,7 +277,7 @@ are rated apart where they differ.
 
 | Threat / Risk | Control (design or runtime) | Evidence / Reference |
 |---|---|---|
-| T1, T8 | NetworkPolicy for the cluster ports in the chart; warning without `USE_SSL` | ADR-0027; job `chart` of `.github/workflows/tests.yml`; `IgniteServerHostedServiceTests` |
+| T1, T8 | NetworkPolicy for the cluster ports in the chart; warning without `USE_SSL` | ADR-0027; job `chart` of `.github/workflows/tests.yml` (`scripts/test-chart.sh`: a pod outside the release cannot reach them); `IgniteServerHostedServiceTests` |
 | T1, T3, T5, T8 | TLS between nodes and for clients, with client certificates; rotation | ADR-0011, ADR-0019; `SslScenarioTests` |
 | T2 | The password is applied at every start, or the server stops; foreign users are reported | ADR-0010; `DefaultUserPassword_IsChangedOnStartup`, `PasswordThatCannotBeApplied_StopsTheServerWithExitCodeOne`, `UsersCreatedWithTheDefaultPassword_AreReported_WhenItIsChanged` |
 | T3 | Authentication on by default | ADR-0009; `Defaults_SecureAndObservable` |

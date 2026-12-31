@@ -8,6 +8,7 @@
 #   result=bumped       the file was changed; notes= holds a sentence for the pull request when Ignite's minor
 #                       version changes
 #   result=up-to-date   the chart already has this appVersion (e.g., both release branches were prepared together)
+#   result=prerelease   the chart follows final releases only
 #   result=other-minor  the chart is on another minor version: it needs its own release, not a patch bump
 # Fails when the chart already has this appVersion but records another Ignite version.
 set -euo pipefail
@@ -15,6 +16,11 @@ set -euo pipefail
 chart="${1:?usage: bump-chart.sh <Chart.yaml> <server-version> <ignite-version>}"
 version="${2:?usage: bump-chart.sh <Chart.yaml> <server-version> <ignite-version>}"
 ignite_version="${3:?usage: bump-chart.sh <Chart.yaml> <server-version> <ignite-version>}"
+
+if [[ "$version" == *-* ]]; then
+  echo "result=prerelease"
+  exit 0
+fi
 
 app="$(sed -n -E 's/^appVersion: "?([^"]*)"?$/\1/p' "$chart")"
 # the chart refuses rolling upgrades across Ignite minor versions, so it records the Ignite version of its image

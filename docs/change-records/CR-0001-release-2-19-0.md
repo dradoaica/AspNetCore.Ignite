@@ -109,9 +109,11 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 ## Rollback plan
 
 **A.** Before step 4, nothing is published: revert the bump. After it: unlist the package on nuget.org (it cannot be
-deleted) and delete it from GitHub Packages; point `latest`, `2` and `2.19` back to the 2.18.0 image
-(`docker buildx imagetools create`); revert the chart on dradoaica/helm-charts (whether its version leaves the chart
-index is unverified – please confirm); open a problem record, and fix forward in 2.19.1.
+deleted) and delete it from GitHub Packages; mark the GitHub release as a pre-release, so that later releases do not
+count it; point `latest` and `2` back to the 2.18.0 image (`docker buildx imagetools create`), but not `2.19`, which
+must never name an image that cannot read 2.19 data. Clusters that already run 2.19 on `latest` or `2` must be set to
+`2.19.0` first, or follow part B; revert the chart on dradoaica/helm-charts (whether its version leaves the chart index
+is unverified – please confirm); open a problem record, and fix forward in 2.19.1.
 
 **B.** Stop the cluster and delete its StatefulSet, restore the volumes from step B1 (or the snapshot into an empty
 2.18 cluster), `helm rollback` to the 2.18 revision, and give the clients the previous password. Writes since the
