@@ -22,6 +22,8 @@ FOREIGN = {"ClassCastException", "MemoryConfiguration", "NoClassDefFoundError", 
            "SourceContext", "TrimEnd"}
 # what stands before a dot without being a class here: namespaces, options, Ignite's system schema, this convention
 NO_CLASS = {"Apache", "AspNetCore", "Cache", "Class", "SYS"}
+# files that a repository may have, but need not
+OPTIONAL = {".agents/approvers"}
 
 
 def read(path):
@@ -86,7 +88,7 @@ def main():
             if not re.search(rf"\b{test}\b", tests):
                 errors.append((path, f"`{test}`: no test has that name"))
         for cited in re.findall(r"`((?:src|scripts|docs|tests|\.github|\.agents)/[\w./-]+)`", text):
-            if "/bin/" not in cited and not os.path.exists(cited):
+            if "/bin/" not in cited and cited not in OPTIONAL and not os.path.exists(cited):
                 errors.append((path, f"`{cited}`: no such file"))
         for link in re.findall(r"\]\(([^)\s]+)\)", text):
             if re.match(r"[a-z]+:", link):
