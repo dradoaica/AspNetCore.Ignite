@@ -96,7 +96,6 @@ options are first read, naming the key, as an invalid server setting does.
   created: once every address that it knows has changed, it stays disconnected until the application restarts
 * Bad, because `GetOrCreateCacheClientAsync` asks the server on every call and holds the calling thread meanwhile: an
   application that calls it on every request, rather than keeping the cache it returns, waits longer for each read
-
 * Bad, because with TLS, cluster discovery (on by default) needs certificates that name every node's address. On
   Kubernetes, the client reaches the other nodes by the IP addresses of their pods, so with a certificate for the
   Service, Ignite.NET logs "Failed to update topology information" as an error and stays on one node, where it works

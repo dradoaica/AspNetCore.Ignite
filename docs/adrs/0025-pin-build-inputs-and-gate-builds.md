@@ -44,6 +44,9 @@ run other code with the release secrets, and updates arrive as reviewable pull r
   status) fail the build, whoever opened the pull request
 * Bad, because Dependabot pull requests to review weekly, and accepted findings need expiring exceptions
   (`.trivyignore`)
+* Bad, because a pin also keeps out security fixes until somebody moves it: GitHub runs Dependabot from the default
+  branch only, so no pull request comes while `.github/dependabot.yml` is not on `main` (More Information)
+* Bad, because high image vulnerabilities with a fix are listed in the job's summary but do not fail it
 * Bad, because CI sets up Python 3.13 for the checker (the runner has 3.12): one more pinned action
 * Bad, because one input is not pinned: the chart job tests the head of the paired branch of the helm-charts repository
   (`scripts/ci/resolve-chart-ref.sh`), so a re-run of the same commit can test another chart. Pinning a commit would
@@ -74,13 +77,22 @@ Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer b
   subdirectory of `docs/` is broken (2026-12-29).
 * The documentation tests with `-c Release`, as CI does; the unit test project copies the sample keystores itself, which
   the server project has in Debug builds only (2026-12-25).
-
 * What the documentation cites is checked (2026-12-30; `scripts/ci/test-scripts.sh` has the cases). The strongest
   argument against is one more script to maintain; but nearly 400 citations were kept right by hand until then.
 
 The specs in `docs/initial-product-specs` cite symbols, test names and headings since 2026-12-30, as the decision
 records do, instead of line numbers, which every added line made wrong without failing a check. The framework's command
 for mapping existing code (`.agents/commands/cmd-map-existing-code.md`) still asks for line numbers.
+
+**Outdated base images** (Tier 3, 2026-12-31, authorized by the maintainer before acceptance). `.github/dependabot.yml`
+is not on `main` yet, and Dependabot has never opened a pull request here. The three digests of the `Dockerfile` dated
+from the beginning of November (.NET 10.0.14), and the `image` job listed 21 high vulnerabilities with a fix. They are
+now those of 2026-12-31 (.NET 10.0.16), and Trivy lists 4: Jetty 11 and Spring 5.3, which come with Ignite 2.18.
+
+* The digests are moved again right before the release (`docs/change-records/CR-0001-release-2-19-0.md`,
+  Implementation plan): the image is published with what they hold
+* Open: fail the `image` job on high vulnerabilities too. Not before Ignite 2.19, as the 4 would need exceptions in
+  `.trivyignore`; to decide once the image runs it
 
 ## Sources
 

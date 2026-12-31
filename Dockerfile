@@ -3,7 +3,7 @@
 # --build-arg BUILDPLATFORM=linux/amd64 (or linux/arm64). The base images are pinned by digest, so that a build is
 # reproducible; Dependabot updates the digests.
 ARG BUILDPLATFORM
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:212fe4cb74627d5adf9817a4088906ae3edff1bd853bb27565d4b46731efe61e AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS build
 WORKDIR /src
 COPY ["NuGet.Config", "global.json", "Directory.Build.props", "Directory.Packages.props", "./"]
 COPY ["src/Directory.Build.props", "src/"]
@@ -20,7 +20,7 @@ RUN dotnet publish "src/AspNetCore.IgniteServer/AspNetCore.IgniteServer.csproj" 
 
 # A Java 17 runtime with just the modules Ignite needs (jlink): the standard java.* modules (java.se) and the JDK
 # modules for Unsafe (jdk.unsupported), management/metrics, TLS (jdk.crypto.ec) and DNS (Kubernetes discovery)
-FROM eclipse-temurin:17-jdk-noble@sha256:ec2c8050c856a00986776ddd94d4facc9e872430c27799108ca318a26f9f1887 AS jre
+FROM eclipse-temurin:17-jdk-noble@sha256:e1023fefc4dc08fe5d48911edd23a43534c131cd06565857761a6485c59066c4 AS jre
 RUN jlink \
         --add-modules java.se,jdk.unsupported,jdk.management,jdk.management.agent,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.naming.dns,jdk.zipfs,jdk.httpserver,jdk.jfr \
         --strip-debug --no-man-pages --no-header-files --compress=2 \
@@ -28,7 +28,7 @@ RUN jlink \
 
 # Runtime image: ASP.NET Core runtime (Kestrel for the management endpoints) + the Java runtime above; the Ignite jars
 # come with the application (/app/libs)
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble@sha256:1a48394b6f29d3a32c79d9edecd4abda0ecbe8776d567dbfc4590ed6979c740c AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble@sha256:482bca7e7729e4a3231f67968b91a9ae167943e8d9f1c9b3e8f4ec0216c3afeb AS runtime
 
 COPY --from=jre /jre /usr/lib/jvm/java-17
 ENV JAVA_HOME=/usr/lib/jvm/java-17

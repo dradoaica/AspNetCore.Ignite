@@ -687,4 +687,47 @@ public sealed class IgniteConfigurationFactoryTests
             File.Delete(file);
         }
     }
+
+    [Theory]
+    [InlineData("maxSize='4294967296' pageEvictionMode='Disabled'", true)]
+    [InlineData("maxSize='2147483648'", false)]
+    [InlineData("name='default'", false)]
+    public void ConfigurationFile_DataRegionSize_IsReplacedWithAWarning(string attributes, bool warned)
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(
+                file,
+                $"""
+                 <igniteConfiguration xmlns="http://ignite.apache.org/schema/dotnet/IgniteConfigurationSection">
+                   <dataStorageConfiguration>
+                     <defaultDataRegionConfiguration {attributes} />
+                   </dataStorageConfiguration>
+                 </igniteConfiguration>
+                 """
+            );
+            CollectingSink logs = new();
+            using var logger = logs.CreateLogger();
+
+            var region = IgniteConfigurationFactory.Create(
+                    new IgniteServerSettings
+                    {
+                        ConfigFile = file,
+                        EnableAuthentication = false,
+                    },
+                    logger,
+                    LocalAddress.Resolve
+                )
+                .DataStorageConfiguration.DefaultDataRegionConfiguration;
+
+            Assert.Equal(2048L * 1024 * 1024, region.MaxSize);
+            Assert.Equal(DataPageEvictionMode.Random2Lru, region.PageEvictionMode);
+            Assert.Equal(warned, logs.Logged("DEFAULT_OFF_HEAP_MEMORY"));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
 }

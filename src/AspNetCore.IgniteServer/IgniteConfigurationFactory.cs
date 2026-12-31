@@ -92,7 +92,7 @@ internal static class IgniteConfigurationFactory
         igniteConfiguration.MetricsLogFrequency = TimeSpan.FromMinutes(settings.MetricsLogFrequencyInMinutes);
         igniteConfiguration.MetricsUpdateFrequency = TimeSpan.FromSeconds(settings.MetricsUpdateFrequencyInSeconds);
         EnsureConsistentTimeouts(igniteConfiguration, logger);
-        ApplyStorage(igniteConfiguration, settings);
+        ApplyStorage(igniteConfiguration, settings, logger);
         ApplyDiscovery(igniteConfiguration, settings, getLocalIpAddress, logger);
         if (!string.IsNullOrWhiteSpace(settings.ConsistentId))
         {
@@ -398,10 +398,29 @@ internal static class IgniteConfigurationFactory
     );
 
     /// <summary>The default data region (off-heap memory, persistence, page eviction), the data and WAL storage.</summary>
-    private static void ApplyStorage(IgniteConfiguration igniteConfiguration, IgniteServerSettings settings)
+    private static void ApplyStorage(
+        IgniteConfiguration igniteConfiguration,
+        IgniteServerSettings settings,
+        ILogger logger
+    )
     {
         var region = GetDefaultDataRegion(igniteConfiguration);
+        var fileMaxSize = region.MaxSize;
         region.MaxSize = (long)settings.OffHeapMemory * 1024 * 1024;
+        // Ignite.NET fills in its defaults, so a pageEvictionMode of Disabled in the file looks like none
+        if (!string.IsNullOrWhiteSpace(settings.ConfigFile) &&
+            fileMaxSize != region.MaxSize &&
+            fileMaxSize != new DataRegionConfiguration().MaxSize)
+        {
+            logger.Warning(
+                "The configuration file sets maxSize={FileMaxSize} for the default data region, but the settings decide " +
+                "its size and its pageEvictionMode: it has {MaxSize} bytes. Set DEFAULT_OFF_HEAP_MEMORY and " +
+                "PAGE_EVICTION_MODE instead",
+                fileMaxSize,
+                region.MaxSize
+            );
+        }
+
         region.MetricsEnabled = settings.EnableOffHeapMetrics;
         // Persistence is only ever turned on here, so a -ConfigFile that enables it keeps it. Authentication needs
         // it, because Ignite stores its users on disk.

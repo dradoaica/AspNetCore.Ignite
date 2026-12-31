@@ -82,7 +82,7 @@ internal sealed class ServerCommandLine
         var clusterEndpoints = parseResult.GetValue(clusterOption) ?? [];
         for (var i = 0; i < clusterEndpoints.Length; i++)
         {
-            overrides[$"CLUSTER_ENDPOINTS:{i}"] = clusterEndpoints[i];
+            AddOverride(overrides, $"CLUSTER_ENDPOINTS:{i}", clusterEndpoints[i]);
         }
 
         return overrides;

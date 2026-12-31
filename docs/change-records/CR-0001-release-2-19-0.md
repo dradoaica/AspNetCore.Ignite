@@ -83,6 +83,7 @@ checks of the Java modules (ADR-0007, open item); the 2.18 line; operators' own 
 1. Bump `IgniteVersion` to 2.19.0 by hand and run `scripts/update-java-libs.py`; review the `JavaLibs.props` diff. Not
    through Dependabot: its pull requests target `main`, which has this layout and script only after step 3.
 2. Check the preconditions above, and update what waited for 2.19 (existing-system map Risk 1, the ADR-0007 note).
+   Move the base image digests of the `Dockerfile` to the current ones, as Dependabot does not run before step 3.
 3. Bring the changes to `main` as one squashed commit, once their head's CI is green.
 4. Publish the GitHub release `2.19.0`: the Release workflow publishes the image (`2.19.0`, `2.19`, `2`, `latest`), then
    the package.

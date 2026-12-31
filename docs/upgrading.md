@@ -57,6 +57,7 @@ The server stops with exit code `1` on:
 * The server warns about what it replaces in a `-ConfigFile`, as it always did: `springConfigUrl` (use
   `SPRING_EXTRA_BEANS_FILE` and `SPRING_EXTRA_PROPERTIES_FILE`), and `ipFinder` (set
   `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false`).
+* It also warns when `DEFAULT_OFF_HEAP_MEMORY` replaces the `maxSize` of the default data region.
 * Logs go to the console only (JSON in the image); the file sink is opt-in.
 * `EXTRA_JVM_OPTS` is split as a shell would: quotes are removed
   ([rules](configuration.md#jvm-timeouts-thread-pools-and-storage-paths)).

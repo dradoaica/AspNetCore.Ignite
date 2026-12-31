@@ -38,11 +38,11 @@ folder has two minimal ones: `default-config.xml` (in memory) and `persistent-co
 * The properties that the file sets override the defaults, and the others stay. A nested element (e.g.,
   `dataStorageConfiguration`) replaces the default one as a whole.
 * The settings are applied after the file. Those that apply only when set (e.g., timeouts and thread pools) leave the
-  file's value; those with a default replace it, so set these as settings, not in the file:
-  `DEFAULT_ON_HEAP_MEMORY` (`jvmInitialMemoryMb`, `jvmMaxMemoryMb`), `DEFAULT_OFF_HEAP_MEMORY` and `PAGE_EVICTION_MODE`
-  (the default data region), `ENABLE_OFF_HEAP_METRICS`, the `METRICS_*` frequencies, `SQL_QUERY_HISTORY_SIZE` (empty
-  keeps the file's value), `ENABLE_AUTHENTICATION` (it only ever turns authentication, and with it persistence, on),
-  `PEER_ASSEMBLY_LOADING` and `USE_SSL` (when on).
+  file's value; those with a default replace it, so set these as settings, not in the file: `DEFAULT_ON_HEAP_MEMORY`
+  (`jvmInitialMemoryMb`, `jvmMaxMemoryMb`), `DEFAULT_OFF_HEAP_MEMORY` and `PAGE_EVICTION_MODE` (the default data region;
+  the server warns when it replaces a `maxSize`), `ENABLE_OFF_HEAP_METRICS`, the `METRICS_*` frequencies,
+  `SQL_QUERY_HISTORY_SIZE` (empty keeps the file's value), `ENABLE_AUTHENTICATION` (it only ever turns authentication,
+  and with it persistence, on), `PEER_ASSEMBLY_LOADING` and `USE_SSL` (when on).
 * An `ipFinder` is used only with `USE_TCP_DISCOVERY_STATIC_IP_FINDER=false` and no `CLUSTER_ENDPOINTS`. Otherwise the
   node uses its own address, so nodes that share the file do not find each other; the server warns about it. The
   discovery's port and address (`localPort`, `localAddress`, `localhost`) stay.

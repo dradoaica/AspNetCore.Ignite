@@ -71,6 +71,19 @@ public sealed class ServerCommandLineTests
         Assert.Equal(expected, Assert.Contains("PERSISTENCE_ENABLED", overrides!));
     }
 
+    // e.g., from an unset variable in a start script: the settings of the environment stay
+    [Theory]
+    [InlineData("-Cluster", "")]
+    [InlineData("-ConsistentId", "")]
+    [InlineData("-ConfigFile", "")]
+    public async Task EmptyOption_OverridesNothing(params string[] args)
+    {
+        var (exitCode, overrides) = await InvokeAsync(args);
+
+        Assert.Equal(0, exitCode);
+        Assert.Empty(overrides!);
+    }
+
     [Fact]
     public async Task NoOptions_NoOverrides()
     {

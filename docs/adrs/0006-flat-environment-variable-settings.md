@@ -55,6 +55,8 @@ into one clear exit code, and a list setting comes from one source only, so sour
 * Bad, because the settings are applied after a `-ConfigFile`, so one with a default replaces what the file sets for the
   same property (e.g., heap and off-heap sizes, metrics frequencies, SQL history): such values belong in the settings,
   while the settings that apply only when set leave the file's value (Usage in `docs/configuration.md`)
+* Bad, because a file that only turns page eviction off gets no warning that `PAGE_EVICTION_MODE` replaces it: Ignite.NET
+  does not tell it from a file without the attribute. An in-memory cache then loses entries once the region is full
 * Good, because a configured file that is missing, or that the server's user may not read, is reported with its setting
   and path (`IgniteServerSettings.RequireReadableFile`); its content is not checked, so a wrong store password still
   fails later, with an error of Ignite or .NET
@@ -74,7 +76,7 @@ On 2026-11-27 the maintainer decided to keep all 71 settings, including those th
 could replace (thread pools, `JVM_*` sizes, metrics frequencies): the chart passes `env` through, so removing one would
 break chart users. That decision is recorded only here; accepting this record confirms it.
 
-Fixed within this decision (Tier 3), in 2.19.0 between 2026-12-21 and 2026-12-30, authorized by the maintainer before
+Fixed within this decision (Tier 3), in 2.19.0 between 2026-12-21 and 2026-12-31, authorized by the maintainer before
 acceptance:
 
 * Listed as errors before the start: metrics times of `0`, values of the wrong type, missing SSL files, and numbers for
@@ -87,6 +89,14 @@ acceptance:
 * Each configured file is opened (`AFileWithoutReadPermission_IsAnError_ThatNamesItsSetting`): an unreadable client
   certificate had stopped the server with an error that named neither the file nor the setting. The store passwords are
   not checked there, as that would refuse stores in a format that only Java reads.
+* An empty `-Cluster ""` (e.g., from an unset variable in a start script) overrides nothing, as the other options do
+  (`EmptyOption_OverridesNothing`, 2026-12-31). It had removed the `CLUSTER_ENDPOINTS` of the environment: a node with
+  `CLUSTER_ENDPOINTS=other-node:47500` started alone, as a cluster of its own.
+* The server warns when `DEFAULT_OFF_HEAP_MEMORY` replaces the `maxSize` of a `-ConfigFile`
+  (`ConfigurationFile_DataRegionSize_IsReplacedWithAWarning`, 2026-12-31): a file with 4 GB and `pageEvictionMode`
+  `Disabled`, without persistence, gives a region of 2 GB with `Random2Lru`. Keeping the file's values instead would
+  change the documented precedence (Tier 1). The strongest argument against is that the guide already says so; but
+  nothing at run time showed it, and evicted entries are gone.
 
 ## Sources
 
