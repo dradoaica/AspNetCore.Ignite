@@ -37,6 +37,8 @@ folder has two minimal ones: `default-config.xml` (in memory) and `persistent-co
 
 * The properties that the file sets override the defaults, and the others stay. A nested element (e.g.,
   `dataStorageConfiguration`) replaces the default one as a whole.
+* A relative path, here and in the settings, starts at the directory of the server, not at the current one (an error
+  names the full path).
 * The settings are applied after the file. Those that apply only when set (e.g., timeouts and thread pools) leave the
   file's value; those with a default replace it, so set these as settings, not in the file: `DEFAULT_ON_HEAP_MEMORY`
   (`jvmInitialMemoryMb`, `jvmMaxMemoryMb`), `DEFAULT_OFF_HEAP_MEMORY` and `PAGE_EVICTION_MODE` (the default data region;
@@ -60,8 +62,9 @@ the node's partitions. After `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, an error is log
 (persistent nodes recover from the WAL at the next start).
 
 * **Stopping a whole cluster:** the nodes would wait for each other, so deactivate it first
-  (`control.sh --set-state INACTIVE --yes`). The last server node does this itself, and the next start activates the
-  cluster again.
+  (`control.sh --set-state INACTIVE --yes`). The last server node does this itself. Then stop every node right away: the
+  next one that starts, also after a crash or for renewed SSL files, activates the cluster again. To keep a running
+  cluster inactive, set `RESTART_ON_SSL_FILE_CHANGE=false`, and start no node.
 * **Reactivating a persistent cluster by hand** while its nodes keep running: restart them afterward, one after another.
   Until then, Ignite (up to 2.19 at least) does not slow down writers that are faster than the disk, and a heavy load,
   such as a rebalance, can halt a node (exit code `130`).
@@ -98,8 +101,9 @@ Invalid settings are all reported at startup (exit code `1`).
   replaces the whole list, as for `SQL_SCHEMAS`.
 - `USE_TCP_DISCOVERY_STATIC_IP_FINDER` (default `true`): Use the local address (and `SPI_PORT`) as the static discovery
   endpoint when no cluster endpoints are given. Set it to `false` for Kubernetes discovery (with neither
-  `CLUSTER_ENDPOINTS` nor `SPI_PORT`), which needs `K8S_NAMESPACE` and `K8S_SERVICE_NAME`. With `false`, the server
-  refuses `SPI_PORT` without `CLUSTER_ENDPOINTS`: the discovery would fall back to multicast and find no other node.
+  `CLUSTER_ENDPOINTS` nor `SPI_PORT`), which needs `K8S_NAMESPACE` and `K8S_SERVICE_NAME`; with `true`, those two have
+  no effect, and the server warns about it. With `false`, the server refuses `SPI_PORT` without `CLUSTER_ENDPOINTS`: the
+  discovery would fall back to multicast and find no other node.
 - `DEFAULT_CONSISTENT_ID` (option `-ConsistentId`, default _(empty)_): Consistent id of the node. Must be **unique per
   node**; leave empty to let Ignite derive one.
 - `K8S_NAMESPACE` / `K8S_SERVICE_NAME` (default _(empty)_): Kubernetes IP finder settings, required with
@@ -124,8 +128,9 @@ Invalid settings are all reported at startup (exit code `1`).
 - `AUTO_RESET_LOST_PARTITIONS` (default `true`): Reset lost partitions automatically so caches stay usable: an in-memory
   cluster first drops the departed nodes from the baseline (**the lost data is not recovered**); a persistent one waits
   for a node that owns them to return, with the data its disk still has, which may be older than what was written last
-  ([Old values after several nodes failed](kubernetes.md#old-values-after-several-nodes-failed)). A loss is logged as an
-  error in any case.
+  ([Old values after several nodes failed](kubernetes.md#old-values-after-several-nodes-failed)). A loss that Ignite
+  reports is logged as an error in any case; one that the server finds later (from before the node joined, or during the
+  activation) as a warning.
 
 ### Spring configuration, SQL, REST and code loading
 
@@ -193,7 +198,7 @@ names ([example](#examples)). The user of the server (1001 in the image) must be
 - `METRICS_PER_CACHE` (default `true`): The `ignite_cache_*` metrics (one series per cache; turn off with many caches).
 - `METRICS_*` (default 24 h / 5 min / 60 s): Ignite metrics expire time, log and update frequency
   (`METRICS_EXPIRE_TIME_IN_HOURS`, `METRICS_LOG_FREQUENCY_IN_MINUTES`, `METRICS_UPDATE_FREQUENCY_IN_SECONDS`); the
-  expire time and the update frequency must be positive.
+  expire time (at most `256204778`) and the update frequency must be positive.
 - `OTEL_EXPORTER_OTLP_ENDPOINT` (default _(empty)_): With `MANAGEMENT_ENABLED`, also pushes the metrics of the meter
   `Ignite` (e.g., `node_ready`) to an OpenTelemetry collector. Other `OTEL_*` settings apply (e.g.,
   `OTEL_EXPORTER_OTLP_PROTOCOL`, or `OTEL_SERVICE_NAME`, by default `aspnetcore-ignite-server`), but not those for
@@ -345,11 +350,11 @@ with the renewed files.
   partitions without a copy elsewhere: while another node of the baseline is offline, or while this node is still
   catching up after its start (not with `READY_WHEN_REBALANCED=false`). The cluster's last server node does not wait: it
   deactivates the cluster, restarts at once, and activates it again.
-* **If the node does not stop** within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, the server exits with `1`, and its container
-  restarts with the renewed files.
+* **If the node does not stop** within `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` (for the last server node, counted again once
+  the cluster is deactivated), the server exits with `1`, and its container restarts with the renewed files.
 * **A file that does not open with its configured password** (e.g., it is cut off) does not restart the node, which
   could not start again: it keeps its previous certificates and logs an error, so alert on errors in the log. The
-  certificates themselves are not checked.
+  certificates themselves are not checked, nor is a store that only Java can open: a warning at the start names it.
 * **A new store password** is a new setting, so it needs a rolling restart (e.g., `kubectl rollout restart`).
 * **A new CA** must be trusted by every node and client before a node uses it, so renew the trust stores first
   (Upgrading Certificates in Ignite's [documentation](https://ignite.apache.org/docs/latest/security/ssl-tls)).

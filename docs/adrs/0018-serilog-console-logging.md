@@ -41,12 +41,15 @@ one logger covers both runtimes, and JSON lines parse without patterns.
 * Good, because Ignite's Debug and Trace stay off, as they make the Java side verbose
 * Bad, because Ignite debug logging needs configuration changes
 * Bad, because integration tests depend on log texts (guarded by `ServerLogTests`)
+* Good, because every node that joins, leaves or fails is logged with its addresses, also while a new cluster waits for
+  its server nodes, when any host that reaches the ports can join (`DiscoveryEventListener`)
 * Neutral, because the log does not show unhealthy probes, nor an exception inside a health check, which only answers
   503 then: ASP.NET Core would log each as an error (More Information)
 
 ### Confirmation
 
-`LoggerAdapterTests`; `ServerLogTests` with `tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs`.
+`LoggerAdapterTests`; `IgniteServerLifecycleTests.DiscoveryEvents_AreListenedToBeforeTheNodeStarts`; `ServerLogTests`
+with `tests/AspNetCore.Ignite.IntegrationTests/ServerLog.cs`.
 
 ## More Information
 
@@ -54,6 +57,10 @@ Fixed within this decision (Tier 3), in 2.19.0 on 2026-12-24, authorized by the 
 probes are not logged (a `MinimumLevel.Override` of `Fatal` for `Microsoft.Extensions.Diagnostics.HealthChecks` in
 `src/AspNetCore.IgniteServer/serilog.config.json`). Each was an error, so an alert on errors, the level at which the
 server logs lost data, fired at every rollout.
+
+Fixed in the same way on 2027-01-01: the server listens to the discovery events from the start of the node
+(`LocalEventListeners` in `IgniteServerRunner`), no longer only once its cluster is active, so joins before the
+activation were missing. Checked on two nodes that waited for a third one.
 
 ## Sources
 

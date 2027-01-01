@@ -11,7 +11,8 @@ public interface IIgniteManager
 {
     /// <summary>
     ///     The thin client, for SQL, compute, transactions, cluster state, etc., connecting if needed; all callers share
-    ///     one connection attempt, so waiting for it (e.g., with a timeout) does not tie up a thread per caller.
+    ///     one connection attempt, so waiting for it (e.g., with a timeout) does not tie up a thread per caller. All
+    ///     callers and caches also share the client, which this manager owns: do not dispose it.
     /// </summary>
     Task<IIgniteClient> GetClientAsync(CancellationToken cancellationToken = default);
 

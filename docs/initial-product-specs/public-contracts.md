@@ -90,7 +90,7 @@ Meter `Ignite` (`IgniteNodeMetrics`); prometheus-net prefixes the names with `ig
 | `data_region_off_heap_size_bytes`, `data_region_off_heap_used_bytes`, `data_region_physical_memory_bytes`, `data_region_total_allocated_bytes`, `data_region_checkpoint_buffer_used_bytes`, `data_region_dirty_pages`, `data_region_page_fill_factor_ratio`, `data_region_eviction_rate` | gauge, by `region` | `ENABLE_OFF_HEAP_METRICS` |
 | `cache_local_entries`, `cache_lost_partitions`, `cache_rebalancing` | gauge, by `cache` | `METRICS_PER_CACHE`, cluster active |
 
-The exposed name of `node_reported_lost_partitions` has no `_total` suffix
+The exposed name of `node_reported_lost_partitions` has no `_total` suffix, in the OpenMetrics format neither
 (`ClusterActivationTests.LostPartitions_AreReset_AndTheCacheIsUsableAgain`); inferred: nor have those of the other two
 counters. The .NET runtime metrics of prometheus-net are exposed too. OTLP pushes the same meter. `/metrics` repeats the
 last value of a series that is no longer measured (e.g., of a destroyed cache) for 5 minutes. The alert rules in

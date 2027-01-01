@@ -757,6 +757,8 @@ public sealed class IgniteServerSettingsTests
     [InlineData("DEFAULT_OFF_HEAP_MEMORY", "11", false)]
     [InlineData("SHUTDOWN_TIMEOUT_IN_SECONDS", "2147483", false)]
     [InlineData("SHUTDOWN_TIMEOUT_IN_SECONDS", "2147484", true)]
+    [InlineData("METRICS_EXPIRE_TIME_IN_HOURS", "256204778", false)]
+    [InlineData("METRICS_EXPIRE_TIME_IN_HOURS", "256204779", true)]
     public void ValuesThatIgniteOrDotNetRefuses_AreInvalid(string key, string value, bool invalid) => Assert.Equal(
         invalid,
         Load(
@@ -767,6 +769,13 @@ public sealed class IgniteServerSettingsTests
             )
             .Validate()
             .Any(error => error.StartsWith(key, StringComparison.Ordinal))
+    );
+
+    /// <summary>A relative path starts at the directory of the server, whatever the caller's is.</summary>
+    [Fact]
+    public void AMissingFile_IsReportedWithItsFullPath() => Assert.Contains(
+        Load(new Dictionary<string, string?> { ["CONFIG_FILE"] = "missing.xml", }).Validate(),
+        error => error == $"CONFIG_FILE ({Path.GetFullPath("missing.xml")}) does not exist."
     );
 
     [Theory]

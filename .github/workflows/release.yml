@@ -30,6 +30,9 @@ jobs:
     uses: ./.github/workflows/tests.yml
 
   version:
+    permissions:
+      contents: read # checkout repository
+      packages: read # to compare a package that is published already
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -51,6 +54,14 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name || inputs.version }}
           DRY_RUN: ${{ github.event_name != 'release' }}
+
+      # before the image: a tag that was moved after its package was published would move only the image
+      - name: Check Published Package
+        if: github.event_name == 'release'
+        run: scripts/ci/check-package-commit.sh "$GITHUB_REPOSITORY_OWNER" "$VERSION" "$GITHUB_SHA"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # the Apache Ignite version of the image, which the chart records
       - id: ignite
@@ -118,6 +129,10 @@ jobs:
           --api-key "$NUGET_API_KEY"
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
+
+      - name: Skip nuget.org without NUGET_API_KEY
+        if: github.event_name == 'release' && env.HAS_NUGET_API_KEY != 'true'
+        run: echo "::warning::NUGET_API_KEY is not set, so the package is on GitHub Packages only."
 
   # each platform is built natively (no emulation) and pushed by digest; the manifest job tags the multi-platform image
   image:

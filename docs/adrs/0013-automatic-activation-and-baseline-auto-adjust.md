@@ -52,8 +52,12 @@ deployment then needs no operator step to start, scale out or replace nodes.
   authentication, it needs the default password, which is still valid then (Authentication in `docs/configuration.md`)
 * Neutral, because an operator can still deactivate and activate a cluster by hand, but Ignite is not prepared for it:
   the nodes that kept running no longer slow down writers that are faster than the disk, and a heavy load can halt them
-  (exit code `130`) until they are restarted (Usage in `docs/configuration.md`). The server never does this itself: its
-  last node deactivates the cluster only to stop, and a new node activates it
+  (exit code `130`) until they are restarted (Usage in `docs/configuration.md`). The server's own stop of a cluster does
+  not lead there: its last node deactivates the cluster only to stop, and a new node activates it
+* Bad, because a node that starts (a new pod, a crash, renewed SSL files) also activates a cluster that an operator has
+  deactivated while the other nodes keep running: it cannot tell this from a cluster that was stopped. Seen on three
+  nodes of Ignite 2.18.0 (2027-01-01): 2 s after one of them was restarted, the cluster was active again. So stop all
+  nodes right after the deactivation (Stopping in `docs/configuration.md`)
 
 ### Confirmation
 
@@ -69,6 +73,9 @@ Fixed within this decision, in 2.19.0, authorized by the maintainer before accep
   in `docs/upgrading.md`).
 * `docs/kubernetes.md` (Tier 4): the `IgniteBaselineNodeOffline` example fires before the baseline changes, and the
   commands for a node that never returns were corrected and checked on a two-node cluster.
+* `docs/configuration.md` and `docs/kubernetes.md` (Tier 4, 2027-01-01) say that a node that starts ends a deactivation
+  by hand. A setting that keeps a cluster inactive was not added: it would be one more setting for a rare case, and
+  forgetting it after the maintenance would leave a cluster down.
 
 Why a cluster activated again by hand needs its nodes restarted: Ignite's `CheckpointTimeoutLock` keeps the
 `Checkpointer` of the first activation, so the limit on dirty pages no longer triggers a checkpoint. On Ignite 2.18.0

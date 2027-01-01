@@ -122,7 +122,7 @@ jobs:
           path: ${{ runner.temp }}/image.tar
           retention-days: 1
 
-  # the arm64 image, released next to the amd64 one that the other jobs test: built natively, started, stopped
+  # the arm64 image, released next to the amd64 one that the other jobs test: built natively, scanned, started, stopped
   image-arm64:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
@@ -142,6 +142,27 @@ jobs:
           load: true
           cache-from: type=gha,scope=linux/arm64
           cache-to: type=gha,mode=max,scope=linux/arm64,ignore-error=true
+
+      # as the amd64 image is (see the image job): its base layers and native libraries are others
+      - name: Scan Image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: aspnetcore.ignite-server:arm64
+          scanners: vuln
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+          trivyignores: .trivyignore
+          format: table
+          output: trivy.txt
+
+      - name: Scan Summary
+        run: |
+          cat trivy.txt
+          { echo '### arm64 image vulnerabilities with a fix (high, critical)'; echo '```'; cat trivy.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q -E 'CRITICAL: [1-9]' trivy.txt; then
+            echo "::error::The arm64 image has critical vulnerabilities with a fix (see the summary)."
+            exit 1
+          fi
 
       - name: Smoke Test
         run: |
@@ -388,6 +409,8 @@ jobs:
       - name: Upgrade
         run: |
           set -euo pipefail
+          # the control utility of the 2.18.0 image needs a directory that it can write to
+          kubectl exec "${FULLNAME}-cluster-0" -- sh -c 'IGNITE_WORK_DIR=/tmp $IGNITE_HOME/bin/control.sh --user ignite --password ignite --set-state INACTIVE --yes'
           kubectl scale statefulset "${FULLNAME}-cluster" --replicas=0
           kubectl wait --for=delete pod -l app.kubernetes.io/name=aspnetcore-ignite-server --timeout=300s
           kubectl delete statefulset "${FULLNAME}-cluster" --cascade=orphan

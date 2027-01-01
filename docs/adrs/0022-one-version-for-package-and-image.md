@@ -41,14 +41,20 @@ together, users match them by version, and a failed image push publishes no pack
   before the move (job `image-manifest`)
 * Good, because a tag that is not the built version is refused (`scripts/ci/release-version.sh`): a package on nuget.org
   can be unlisted, but not deleted
+* Good, because a version that is already published from another commit is refused before the image is built
+  (`scripts/ci/check-package-commit.sh`): the push of the package skips a version that exists, so the image would have
+  moved to the new commit without it. Running a release again from the same commit stays possible
+* Bad, because only GitHub Packages is asked, as every release goes there first; a package deleted there but not on
+  nuget.org is not noticed
 * Bad, because a client-only fix releases an image too, and the reverse
 * Bad, because installing from GitHub Packages needs a token, even for a public package (`docs/client.md`)
 
 ### Confirmation
 
-In every build, `scripts/ci/test-release-tags.sh`, `scripts/ci/test-scripts.sh` (every workflow fails when a part of a
-pipe fails) and `scripts/ci/check-docs.sh` (the package's readme has no relative links); the release dry run. The
-`tests` job packs the package too, so that a package that cannot be built fails before the image is public.
+In every build, `scripts/ci/test-release-tags.sh`, `scripts/ci/test-scripts.sh` (the refused versions; every workflow
+fails when a part of a pipe fails) and `scripts/ci/check-docs.sh` (the package's readme has no relative links); the
+release dry run. The `tests` job packs the package too, so that a package that cannot be built fails before the image is
+public.
 
 ## More Information
 
@@ -64,6 +70,8 @@ Fixed within this decision (Tier 3), in 2.19.0, authorized by the maintainer bef
 * A mistyped tag (e.g., `2.91.0`) fails the `version` job; the package is packed in the `tests` job; a re-run of an
   older release leaves the floating tags alone; and two unneeded grants are gone, the write access of the `image` job to
   Actions and the full history in `packages` (2026-12-31).
+* A version published from another commit is refused, tried with the published 2.18.0; and a release without a
+  `NUGET_API_KEY` warns that nuget.org did not get the package, which it had skipped in silence (2027-01-01).
 
 ## Sources
 
@@ -72,6 +80,7 @@ Fixed within this decision (Tier 3), in 2.19.0, authorized by the maintainer bef
 - `.github/workflows/release.yml`
 - `scripts/ci/release-tags.sh`
 - `scripts/ci/release-version.sh`
+- `scripts/ci/check-package-commit.sh`
 - `scripts/ci/test-scripts.sh`
 - `scripts/ci/check-docs.sh`
 - `src/AspNetCore.Ignite/AspNetCore.Ignite.csproj` (package metadata)

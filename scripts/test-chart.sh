@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the aspnetcore-ignite-server chart with a locally built server image as a two-node persistent cluster,
-# waits for the chart's probes, runs `helm test` and checks the NetworkPolicy. CI runs it in kind; run it by hand
-# against any cluster that has the image, e.g.:
+# waits for the chart's probes, runs `helm test`, checks the NetworkPolicy, and restarts the nodes one by one, which must
+# keep the data. CI runs it in kind; run it by hand against any cluster that has the image, e.g.:
 #   docker build -t ghcr.io/dradoaica/aspnetcore.ignite-server:e2e .
 #   # kind:      kind load docker-image ghcr.io/dradoaica/aspnetcore.ignite-server:e2e
 #   # microk8s:  docker save ghcr.io/dradoaica/aspnetcore.ignite-server:e2e -o image.tar && microk8s images import image.tar
@@ -41,6 +41,7 @@ helm "${helm_context[@]}" -n "$namespace" install "$release" "$chart_dir" \
   --set resources.requests.memory=3Gi --set resources.limits.memory=3Gi \
   --set memory.onHeapMB=512 --set memory.offHeapMB=256 --set memory.maxDirectMemorySizeMB=1024 \
   --set persistence.storageVolume.size=1Gi --set persistence.walVolume.size=1Gi \
+  --set rest.enabled=true \
   --wait --timeout 10m
 
 helm "${helm_context[@]}" -n "$namespace" test "$release" --logs
@@ -61,6 +62,31 @@ kubectl "${context[@]}" -n "$namespace" run "$release-outsider" --image="$image"
       ! reaches "$port" || { echo "A pod outside the release reaches port $port."; exit 1; }
     done
     echo "A pod outside the release reaches port 9464, and neither 47500 nor 47100."' "$node_ip"
+
+# A rolling restart (e.g., an upgrade) replaces the pods one by one and keeps the data, in a cache with one backup, as
+# the client library creates them. The next pod goes only once the last one is ready, i.e., holds its data.
+statefulset="$(kubectl "${context[@]}" -n "$namespace" get statefulset -l "$selector" -o name)"
+# control and rest run in the first pod; rest takes the parameters of the REST API
+control() { kubectl "${context[@]}" -n "$namespace" exec "$statefulset" -- control.sh "$@"; }
+rest() {
+  # shellcheck disable=SC2016 # expanded in the pod
+  kubectl "${context[@]}" -n "$namespace" exec "$statefulset" -- bash -c '
+    exec 3<> /dev/tcp/127.0.0.1/8080
+    printf "GET /ignite?ignite.login=ignite&ignite.password=%s&%s HTTP/1.0\r\nHost: localhost\r\n\r\n" \
+      "$IGNITE_USER_PASSWORD" "$0" >&3
+    cat <&3' "$1" | grep -o '"successStatus":0.*' | grep -o '"response":[^,}]*'
+}
+rest 'cmd=getorcreate&cacheName=restarted&backupsCount=1' > /dev/null
+for batch in 1 2 3 4 5; do
+  entries="$(for i in $(seq 100); do printf '&k%d=%d-%d&v%d=%d' "$i" "$batch" "$i" "$i" "$i"; done)"
+  rest "cmd=putall&cacheName=restarted$entries" > /dev/null
+done
+kubectl "${context[@]}" -n "$namespace" rollout restart "$statefulset"
+kubectl "${context[@]}" -n "$namespace" rollout status "$statefulset" --timeout=10m
+control --state | grep 'Cluster state: ACTIVE'
+size="$(rest 'cmd=size&cacheName=restarted')"
+[[ "$size" == '"response":500' ]] || { echo "After the rolling restart, the cache has $size of 500 entries."; exit 1; }
+echo "The rolling restart kept the 500 entries."
 
 if [[ "${KEEP:-}" != 1 ]]; then
   # deactivated first, so that the two nodes do not wait for each other's partitions while they stop

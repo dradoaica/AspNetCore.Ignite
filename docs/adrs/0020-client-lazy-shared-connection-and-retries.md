@@ -70,7 +70,10 @@ read, naming the key, as an invalid server setting does.
   inactive"): the text can change without notice, which the integration test notices; to recheck on an Ignite upgrade
 * Neutral, because a refused login is not retried, as most would fail again: while a new cluster waits for its server
   nodes, it accepts only the default password, and refuses a client with the configured one at once (Ignite 2.18.0,
-  2026-12-30). The next call connects anew
+  2026-12-30). The next call connects anew, but not within 2 seconds of the failure (`IgniteManager.FailurePause`), in
+  which calls get the same error
+* Bad, because `GetClientAsync` returns the one client that all callers and caches share, typed as `IDisposable`: a
+  caller that disposes it disconnects the whole application until it restarts. Its documentation says not to
 * Good, because one dependency less, and no exposure to Polly's API changes
 * Good, because callers of the blocking members get a compiler warning naming the async member to use
 * Good, because a mistyped true/false key fails at once, with the key named
@@ -108,7 +111,8 @@ read, naming the key, as an invalid server setting does.
 
 `IgniteManagerTests` (transient classification, delays, shared connection, cancellation,
 `Dispose_EndsTheConnectionRetries`, `AConnectionThatSucceedsAfterDispose_IsClosed`,
-`ConnectionRetries_AreLoggedBeforeTheyWait`, and the retry helper); `IgniteClientFactoryTests` (among them
+`ConnectionRetries_AreLoggedBeforeTheyWait`, `ConcurrentCallers_ShareOneConnectionAttempt`,
+`SslOptionsWithoutUseSsl_AreWarnedAbout`, and the retry helper); `IgniteClientFactoryTests` (among them
 `WithoutClusterDiscovery_ThereAreNoHeartbeats`, `RetryLimit_Zero_RetriesNothing` and
 `ObsoleteMembers_AreRemovedInTheNextMajorVersion`); `IgniteHealthCheckTests`; `IgniteClientOptionsTests`; the
 integration tests `IgniteManager_CreatesUsesAndDestroysCaches` and
@@ -135,6 +139,12 @@ Fixed within this decision (Tier 3):
 * `IgniteClientOptions.RetryLimit = 0` retries nothing: Ignite.NET takes 0 for no limit, so a read against a stopped
   server was still retrying after 20 s, with a processor core busy (Ignite 2.18.0, 2026-12-31).
 * The obsolete blocking members wait for their async versions instead of having a retry loop of their own (2026-12-31).
+* A failed connection attempt is kept for 2 seconds: with a wrong password, every request of an application had logged
+  in again at once, and each failed login costs the server a password check (2027-01-01).
+* A client without `UseSsl` warns when other `Ssl` options are set, as it then connects without TLS. An error instead
+  would stop applications that work today (2027-01-01).
+* `IIgniteManager.GetClientAsync` and `docs/client.md` say who owns the client (Tier 4, 2027-01-01). A wrapper that
+  ignores `Dispose` was rejected: it would have to follow every change of `IIgniteClient`.
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance: the retry helper, the deprecation and the refusal
 of invalid true/false keys on 2026-11-30, the fixes on the dates above.

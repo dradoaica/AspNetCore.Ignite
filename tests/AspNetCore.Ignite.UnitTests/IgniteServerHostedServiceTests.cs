@@ -171,6 +171,31 @@ public sealed class IgniteServerHostedServiceTests
         release.Set();
     }
 
+    [Fact]
+    public async Task StopWhileTheNodeStarts_WaitsNoLongerThanTheGracefulStopTimeout()
+    {
+        // Declared first, so disposed last: the start goes on after the stop.
+        using ManualResetEventSlim release = new();
+        using ManualResetEventSlim starting = new();
+        launcher.BeforeStarted = () =>
+        {
+            starting.Set();
+            release.Wait();
+        };
+        using var service = CreateService();
+        await service.StartAsync(CancellationToken.None);
+        Assert.True(starting.Wait(Timeout));
+        // SHUTDOWN_TIMEOUT_IN_SECONDS, far above GRACEFUL_STOP_TIMEOUT_IN_SECONDS (1)
+        using CancellationTokenSource hostTimeout = new(TimeSpan.FromSeconds(30));
+        var stopwatch = Stopwatch.StartNew();
+
+        await StopAsync(service, hostTimeout.Token).WaitAsync(Timeout);
+
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"took {stopwatch.Elapsed}");
+        Assert.Equal(ServerExit.NotGraceful, exit.Code);
+        release.Set();
+    }
+
     [Theory]
     [InlineData("<igniteConfiguration authenticationEnabled=\"true\" />", "IGNITE_USER_PASSWORD is not set", true)]
     [InlineData("<igniteConfiguration />", "IGNITE_USER_PASSWORD is not set", false)]

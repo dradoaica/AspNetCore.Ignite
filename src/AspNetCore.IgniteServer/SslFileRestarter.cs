@@ -74,6 +74,15 @@ internal sealed class SslFileRestarter : IDisposable
         this.isStopping = isStopping;
         this.fail = fail;
         readableFiles = [.. files.Where(file => SslStore.Opens(file.Path, file.Password)),];
+        if (readableFiles.Count < files.Count)
+        {
+            this.logger.Warning(
+                "{Files:l} cannot be opened by .NET with the configured password (Java may open it): once renewed, " +
+                "it is not checked before the Ignite node restarts with it.",
+                string.Join(", ", files.Except(readableFiles).Select(file => file.Path).Distinct())
+            );
+        }
+
         if (files.Count > 0)
         {
             watcher = new FileChangeWatcher(

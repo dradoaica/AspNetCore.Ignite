@@ -41,6 +41,9 @@ internal sealed class FakeNodeLauncher : INodeLauncher
     /// <summary>Runs when a cluster is activated, before it is active.</summary>
     public Action BeforeActivated { get; set; } = () => { };
 
+    /// <summary>Runs when a cluster is deactivated, before it is inactive.</summary>
+    public Action BeforeDeactivated { get; set; } = () => { };
+
     /// <summary>The server nodes of the cluster, this node included: with one, a stopping node deactivates it.</summary>
     public int ServerNodes { get; set; } = 2;
 
@@ -177,6 +180,7 @@ internal sealed class FakeNodeLauncher : INodeLauncher
         }
         else
         {
+            BeforeDeactivated();
             Interlocked.Increment(ref deactivations);
         }
 

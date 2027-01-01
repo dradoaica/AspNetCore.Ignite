@@ -52,6 +52,9 @@ set.
 * Bad, because it protects only clusters whose network plugin enforces NetworkPolicies (which plugins to support is
   unverified – please confirm); the server still warns when `USE_SSL` is off, and traffic between nodes stays
   unencrypted without it
+* Bad, because `networkPolicy.restrictEgress` with the default rules is no barrier against sending data out: they limit
+  the ports (53, 443, 6443, 16443), not the addresses, which differ per cluster. The chart's values say to set the CIDRs
+  of the DNS and API servers (2027-01-01); defaults that fit no cluster would break the discovery
 * Bad, because thick clients outside the release (client nodes, e.g., `IgniteClientFactory.ConnectAsClient` with an
   `IgniteConfiguration`) also join through 47500 and 47100, so they need a `networkPolicy.ingress` rule; the example is
   in `docs/kubernetes.md`, and the chart's values and `docs/client.md` point to it

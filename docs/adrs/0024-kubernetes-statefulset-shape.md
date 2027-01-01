@@ -49,6 +49,13 @@ utilization says nothing for a pre-touched heap.
 * Good, because an autoscaler cannot remove data-holding nodes
 * Good, because `helm upgrade` keeps the pods that the autoscaler added, and an autoscaled cluster has a
   PodDisruptionBudget whatever `replicaCount` is
+* Good, because an upgrade that would remove more than one pod at once is refused (e.g., with the autoscaler turned off,
+  or `replicaCount` mistyped), as together they may hold every copy of some partitions; bad, because a cluster without
+  data must then also shrink one pod at a time, or be scaled to 0 first
+* Bad, because the pods that the autoscaler added are forgotten once the StatefulSet is scaled to 0, as a move to
+  another Ignite minor version needs: `replicaCount` has to be raised by hand (the chart's message names the number)
+* Good, because `env` refuses what the chart sets itself: a second variable of the same name had won in silence (e.g., a
+  password as plain text in the pod, or the same consistent id for every pod). `extraEnvVars` stays unchecked
 * Bad, because upgrading from chart 2.18.x recreates the StatefulSet (documented steps)
 * Bad, because deleting all pods needs a cluster deactivation first
 * Bad, because scale-down is manual, one node at a time
@@ -61,8 +68,9 @@ utilization says nothing for a pre-touched heap.
 
 ### Confirmation
 
-The chart job (two-node persistent cluster, probes, `helm test`), the on-demand `chart-upgrade` job, and the
-render-time guards of the autoscaler template.
+The chart job (two-node persistent cluster, probes, `helm test`, and since 2027-01-01 a rolling restart after which the
+500 entries of a cache with one backup are still there), the on-demand `chart-upgrade` job, and the render-time guards
+of the chart's templates.
 
 ## More Information
 
@@ -85,6 +93,19 @@ chart 2.19.4:
   with its own configuration file may listen on other ones.
 * `scripts/test-chart.sh` selects the pods and volume claims of its own release only; it used to delete those of every
   release of the chart in the namespace. Checked on MicroK8s beside another release.
+
+Fixed in the same way on 2027-01-01, checked on MicroK8s:
+
+* The steps from chart 2.18.x in `docs/upgrading.md` deactivate the cluster and wait until the pods are gone before they
+  delete the StatefulSet: `--cascade=orphan` would have left pods running that still stop, and the new ones would have
+  waited for their volumes. They also set `env.ACTIVATION_MIN_SERVER_NODES`: with its default of 1, one of two migrated
+  nodes activated the cluster alone, and the other was not ready after 8 minutes; with 2, both were ready after 22 s.
+* The guards above, also in the `ignite` chart where they apply. Further ones of this chart refuse
+  `env.GRACEFUL_STOP_TIMEOUT_IN_SECONDS` not below `env.SHUTDOWN_TIMEOUT_IN_SECONDS`, with which the server does not
+  start, and `env.MANAGEMENT_ENABLED=false` with probes, which would restart the pods again and again.
+* Template lines without an effect are gone from both charts: the `creds/*` annotations (another Secret name changes the
+  pod's variables anyway), and the label exclusions of the PodDisruptionBudget (the test and activation pods do not have
+  the nodes' labels).
 
 ## Sources
 

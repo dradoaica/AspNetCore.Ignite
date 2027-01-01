@@ -58,9 +58,10 @@ services.AddHealthChecks().AddIgnite();                       // healthy when th
 `IIgniteManager` connects on first use (with retries), not when the service is resolved; concurrent callers share one
 connection attempt, and `Dispose` ends it. It creates and destroys caches (`GetOrCreateCacheClientAsync`,
 `DestroyCacheAsync`) and gives the thin client (`GetClientAsync`) for SQL, compute, transactions, etc., without blocking
-a thread while it connects. The blocking `GetOrCreateCacheClient` and `DestroyCache` are obsolete, and will be removed
-in the next major version. The client logs through `Microsoft.Extensions.Logging` (category `Apache.Ignite`). For LINQ
-queries, add the `Apache.Ignite.Linq` package.
+a thread while it connects. That client is the manager's own, and every cache uses it: do not dispose it. The blocking
+`GetOrCreateCacheClient` and `DestroyCache` are obsolete, and will be removed in the next major version. The client logs
+through `Microsoft.Extensions.Logging` (category `Apache.Ignite`). For LINQ queries, add the `Apache.Ignite.Linq`
+package.
 
 Keep the cache that `GetOrCreateCacheClientAsync` returns, which threads can share: each call asks the server again and
 blocks the calling thread, which made a read take 1.5 to 1.8 times as long in a test.
@@ -104,7 +105,7 @@ first read:
 - `UserName` / `Password` (setting `ASPNETCORE_IGNITE_USER_NAME` / `ASPNETCORE_IGNITE_PASSWORD`, default _(empty)_):
   Credentials.
 - `UseSsl` (setting `ASPNETCORE_IGNITE_USE_SSL`, default `false`): Enables SSL (the OS chooses the protocol, TLS 1.3
-  included).
+  included). Without it, the other `Ssl...` options have no effect, and the client logs a warning about them.
 - `SslCertificatePath` / `SslCertificatePassword` (setting `ASPNETCORE_IGNITE_SSL_CERTIFICATE_PATH` /
   `ASPNETCORE_IGNITE_SSL_CERTIFICATE_PASSWORD`, default _(empty)_): Client certificate.
 - `SslSkipServerCertificateValidation` (setting `ASPNETCORE_IGNITE_SSL_SKIP_SERVER_CERTIFICATE_VALIDATION`, default
@@ -122,10 +123,11 @@ first read:
   waits without a limit.
 - `ConnectRetryCount`, `OperationRetryCount` (default `6`, `3`): Retries of connecting (about 90 seconds in all) and,
   once connected, of transient failures (lost connection, cluster not active) of the calls of `IIgniteManager`, after
-  waits of 2, 4, 8, 16, then 30 seconds. Each wait is logged as a warning with its reason, so a wrong address shows at
-  once. Lower `ConnectRetryCount`, or pass a `CancellationToken`, where a web request must not wait that long. The
-  obsolete blocking members block their thread meanwhile. A write to a cache that fails (e.g., while its node restarts)
-  is not retried, and may have been stored: retry it in your code.
+  waits of 2, 4, 8, 16, then 30 seconds. Once connecting has failed (at once with a wrong password), calls in the next 2
+  seconds get the same error instead of connecting anew. Each wait is logged as a warning with its reason, so a wrong
+  address shows at once. Lower `ConnectRetryCount`, or pass a `CancellationToken`, where a web request must not wait
+  that long. The obsolete blocking members block their thread meanwhile. A write to a cache that fails (e.g., while its
+  node restarts) is not retried, and may have been stored: retry it in your code.
 - `Cache.Backups` (default `1`): Backups of created caches. A write returns once the primary copy has it, and nodes that
   fail in the next moment may lose it. For caches that must not, set `WriteSynchronizationMode` to `FullSync` in the
   `extendConfigurationAction` that creates them: writes then wait for the backups. Reads use the primary copy, so that
@@ -167,6 +169,8 @@ without emoji, caches survive restarts and their snapshots can be restored. Othe
   244 for a group.
 - A cache in a group whose name contains a `/` or has more than 237 bytes works, but is missing after a restart of the
   whole cluster, and in a restored snapshot, until an application creates it again, which brings its entries back.
+- A cache without a group whose name has 233 to 249 bytes, or a group of 228 to 244 bytes, works, but its snapshots
+  cannot be restored.
 
 Ignite.NET garbles text with characters outside the Basic Multilingual Plane, e.g., emoji: each adds two NUL characters
 at the end, so `😀` is read back as `😀\0\0` (Ignite 2.18 and 2.19). Trim them after reading (`TrimEnd('\0')`). .NET

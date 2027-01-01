@@ -4,14 +4,10 @@
 .vs
 .vscode
 **/*.*proj.user
-**/azds.yaml
 **/bin
 **/charts
 **/Dockerfile
-**/Dockerfile.develop
 **/obj
-**/secrets.dev.yaml
-**/values.dev.yaml
 **/tests
 # data and logs of local nodes, and what scripts/ssl/ssl.sh generates (private keys)
 **/work

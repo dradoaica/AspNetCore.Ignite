@@ -248,7 +248,10 @@ public sealed class SslFileRestarterTests : IDisposable
         try
         {
             File.WriteAllBytes(store, [1, 2, 3,]);
-            using var restarter = CreateRestarter([(store, "123456"),]);
+            CollectingSink logs = new();
+            await using var logger = logs.CreateLogger();
+            using var restarter = CreateRestarter([(store, "123456"), (SampleKeyStore, "123456"),], logger);
+            Assert.True(logs.Logged($"{store} cannot be opened by .NET"));
             await FakeNodeLauncher.Eventually(() => runner.Node != null);
 
             restarter.OnFilesChanged();

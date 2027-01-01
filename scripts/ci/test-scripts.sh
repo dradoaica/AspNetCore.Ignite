@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The cases of scripts/ci/resolve-chart-ref.sh and bump-chart.sh, whose wrong answer would test or release the wrong
-# chart, of check-paired-versions.sh, check-coverage.sh and check-docs.sh (with check-citations.py), and of
-# scripts/ssl/ssl.sh (without keytool, the latter only in CI). It also checks that every workflow fails when a part of a
-# pipe fails.
+# chart, of release-version.sh and check-package-commit.sh, of check-paired-versions.sh, check-coverage.sh and
+# check-docs.sh (with check-citations.py), and of scripts/ssl/ssl.sh (without keytool, the latter only in CI). It also
+# checks that every workflow fails when a part of a pipe fails.
 #   scripts/ci/test-scripts.sh
 set -euo pipefail
 
@@ -71,6 +71,34 @@ check "a prerelease of it" "$server-rc.1" 0 "$release" "$server-rc.1"
 check "a mistyped tag is an error" "" 1 "$release" 0.91.0
 check "but not in a dry run" 0.0.0-dryrun 0 env DRY_RUN=true "$release" 0.0.0-dryrun
 check "a tag that is no version is an error" "" 1 env DRY_RUN=true "$release" '1.0.0$(id)'
+
+# check-package-commit.sh with a curl that answers from files: published <HTTP status> <commit of the package>
+mkdir "$work/bin"
+cat > "$work/bin/curl" << EOF
+#!/usr/bin/env bash
+while [[ \$# -gt 0 ]]; do [[ "\$1" != --output ]] || cp "$work/package.nupkg" "\$2"; shift; done
+cat "$work/status"
+EOF
+chmod +x "$work/bin/curl"
+published() {
+  printf '%s' "$1" > "$work/status"
+  python3 -I -c 'import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as package:
+    package.writestr("AspNetCore.Ignite.nuspec", sys.argv[2])' "$work/package.nupkg" \
+    "<metadata><repository type=\"git\" url=\"https://example.com\" commit=\"$2\" /></metadata>"
+}
+package_commit() {
+  PATH="$work/bin:$PATH" GITHUB_PACKAGES_TOKEN=x "$scripts/check-package-commit.sh" Owner 2.19.0 "$1"
+}
+published 404 ""
+check "a version that is not published yet" "2.19.0 is not published yet." 0 package_commit aaa1
+published 200 aaa1
+check "a release that is run again" "2.19.0 is published already, from the same commit." 0 package_commit aaa1
+check "a published version from another commit is an error" "" 1 package_commit bbb2
+published 200 ""
+check "a published version without its commit is an error" "" 1 package_commit aaa1
+published 500 ""
+check "another answer of GitHub Packages is an error" "" 1 package_commit aaa1
 
 paired="$scripts/check-paired-versions.sh"
 write_chart "$server" 2.19.0

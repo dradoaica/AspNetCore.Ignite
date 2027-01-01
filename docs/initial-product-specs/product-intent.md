@@ -85,7 +85,7 @@ No targets exist in the repository. Candidates (Inferred – confirm and fill in
 
 | Quality | Candidate target | Today |
 |---------|------------------|-------|
-| Durability | No data loss in a rolling restart or a drain, with the default of 1 backup | Designed for (readiness, GRACEFUL stop, PDB), tested in the chart job |
+| Durability | No data loss in a rolling restart or a drain, with the default of 1 backup | Designed for (readiness, GRACEFUL stop, PDB); the chart job restarts two nodes one by one and counts the entries; a drain is not tested |
 | Availability | Clients keep working during a rolling restart | Not measured |
 | Startup | A node is ready within N seconds (without data to rebalance) | Startup probe allows 305 s |
 | Rebalance | A restarted node catches up within N minutes for D GB | Capped at 600 s for readiness |

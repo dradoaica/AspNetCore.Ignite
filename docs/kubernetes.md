@@ -32,8 +32,9 @@ alerts to you. In any deployment:
   the same time, and received its data.
 * Before stopping all pods at once (`helm uninstall`, scaling to 0), deactivate the cluster:
   `kubectl exec <pod> -- control.sh --set-state INACTIVE --yes`. Otherwise its last nodes wait for each other until the
-  timeout and stop uncleanly (a single node deactivates it by itself). If you activate it again instead, run
-  `kubectl rollout restart` afterward ([why](configuration.md#stopping)).
+  timeout and stop uncleanly (a single node deactivates it by itself). Scale to 0 right away: a pod that restarts
+  activates the cluster again. If you activate it again instead, run `kubectl rollout restart` afterward
+  ([why](configuration.md#stopping)).
 
 **Failures and security**
 

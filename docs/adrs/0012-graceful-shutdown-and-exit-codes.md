@@ -58,18 +58,23 @@ orchestrator what happened.
 
 Integration tests `GracefulStop_ExitsWithZero`, `InvalidSettings_ExitWithOne`,
 `LastServerNode_DeactivatesTheCluster_AndStopsAtOnce`; `IgniteServerHostedServiceTests` (among them
-`SslFilesThatCannotBeWatched_StopTheServerWithExitCodeOne` and `StopThatThrows_HasExitCodeTwo`);
+`SslFilesThatCannotBeWatched_StopTheServerWithExitCodeOne`, `StopThatThrows_HasExitCodeTwo` and
+`StopWhileTheNodeStarts_WaitsNoLongerThanTheGracefulStopTimeout`);
 `IgniteServerLifecycleTests.Restart_StartsTheNodeAgain_AndStopEndsTheRun` (a node with peers does not deactivate the
 cluster).
 
 ## More Information
 
-Fixed within this decision (Tier 3), in 2.19.0 on 2026-12-21, authorized by the maintainer before acceptance:
+Fixed within this decision (Tier 3), in 2.19.0 on 2026-12-21 and the dates below, authorized by the maintainer before
+acceptance:
 
 * An exception while the `SslFileRestarter` is created (e.g., a key store in a missing directory) ends the server with
   `1`, no longer with `0`.
 * A stop of the node that throws ends with `2`, and is no longer logged as a failed start; after a failed certificate
   restart the exit code stays `1`.
+* A stop during a long start (e.g., a WAL recovery) ends after `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`, as documented, no
+  longer after `SHUTDOWN_TIMEOUT_IN_SECONDS`: the host had also waited for `IgniteServerRunner.Run`, which returns its
+  task only once the node has started (`IgniteServerHostedService.RunAsync`, 2027-01-01).
 
 Docker's own stop limit (Stopping in `docs/configuration.md`) is shorter than `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` by
 default: Docker 29.9 killed a node that was waiting for copies of its partitions (exit code 137).

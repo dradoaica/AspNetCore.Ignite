@@ -60,8 +60,11 @@ monitoring stacks consume, probes and scrapers expect the port open, and the cha
 * Bad, because `/metrics` repeats the last value of a series for 5 minutes once it is no longer measured (the default of
   prometheus-net's `MeterAdapterOptions.MetricsExpireAfter`), so an alert on it ends that much later
 * Good, because the port still answers while a node stops: the host stops the node before Kestrel
-  (`IgniteServerHostedService.StoppingAsync`), so a node that waits for copies of its partitions reports `503` and its
-  metrics, for as long as `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`
+  (`IgniteServerHostedService.StoppingAsync`), so a node that waits for copies of its partitions reports `503`, for as
+  long as `GRACEFUL_STOP_TIMEOUT_IN_SECONDS`. Of its metrics, only those of the server itself stay current:
+  `ignite_node_ready` (0), the caches it rebalances and the reported losses. Those read from Ignite (heap, cluster,
+  regions, caches) repeat their last values, as `IgniteServerRunner.Node` is null once a stop is requested: reading them
+  from a node that is stopping can fail or wait
 * Bad, because an alert on a value needs a node that reports it: when all nodes crash again and again, only the absence
   of the metric shows (`IgniteNoNodeReady` in `docs/kubernetes.md`, Alerts)
 

@@ -42,7 +42,8 @@ a lifecycle cannot be timed by integration tests; the model found a real race th
 
 * Good, because in every modeled interleaving two nodes never run at once, a requested stop is never undone, and a
   restart that timed out or whose stop threw starts no node (`FailedRestartStartsNoNode`)
-* Good, because the documented state diagram cannot drift from the code
+* Good, because the documented state diagram cannot drift from the code; bad, because the table of calls beside it can,
+  as no test reads it: until 2027-01-01, it left out that `Stop` in `Stopped` stops a node that a failed `Run` left up
 * Bad, because a lifecycle change must update the code, the diagram, the spec and a test together (Node lifecycle in
   `CONTRIBUTING.md`)
 * Bad, because TLA+ is a skill few contributors have

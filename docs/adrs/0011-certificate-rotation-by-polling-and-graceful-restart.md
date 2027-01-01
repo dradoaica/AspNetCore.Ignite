@@ -61,7 +61,7 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 * Bad, because a renewal that also changes the password of a store needs a rolling restart
 * Neutral, because only the store and its password are checked, not its certificates (e.g., an expired one), and only
   for files that opened when the watch began: in a format that only Java reads, a renewed file restarts the node
-  unchecked
+  unchecked. A warning at the start names such files
 * Bad, because a renewal that also changes the CA breaks up a cluster with `USE_SSL`: the restarted node trusts only the
   new CA, so the others and it refuse each other until they have restarted too (More Information)
 * Bad, because files that cannot be watched (e.g., in a missing directory) stop the server before its node starts
@@ -71,9 +71,11 @@ a restart is unsafe, spreads the restarts of nodes renewed together.
 `SslFileRestarterTests` (among them `OfflineBaselineNode_DelaysTheRestart_AtMostTheMaxDelay`,
 `LastServerNode_IsNotDelayed_ByTheOfflineBaselineNodes`, `LastServerNode_IsNotDelayed_ByItsCatchUp`,
 `NodeCatchingUp_DelaysTheRestart`, `ADelayedRestart_IsTriedAgainByTheWatcher`,
-`FilesThatChangeWhileTheNodeStarts_RestartItOnceItRuns` and
-`AStoreThatDoesNotOpen_KeepsTheNodeRunning_UntilItIsRepaired`), `SslStoreTests`, `FileChangeWatcherTests` (including
-Kubernetes symlink swaps); the integration tests of `SslScenarioTests` (a key store that is cut off, among them).
+`FilesThatChangeWhileTheNodeStarts_RestartItOnceItRuns`, `AStoreThatDoesNotOpen_KeepsTheNodeRunning_UntilItIsRepaired`
+and `AStoreThatOnlyJavaReads_DoesNotKeepTheNodeFromItsRestart`),
+`IgniteServerLifecycleTests.RestartOfTheLastServerNode_GivesItsStopTheWholeTimeout_AfterTheDeactivation`,
+`SslStoreTests`, `FileChangeWatcherTests` (including Kubernetes symlink swaps); the integration tests of
+`SslScenarioTests` (a key store that is cut off, among them).
 
 ## More Information
 
@@ -98,6 +100,12 @@ Fixed within this decision (Tier 3):
   store that no node could open had stopped a whole test cluster (2026-12-25).
 * The last server node does not wait for its catch-up either: no other node could send it partitions, so it had only
   waited for the time limit (2026-12-31).
+* The stop of the last server node gets the whole `GRACEFUL_STOP_TIMEOUT_IN_SECONDS` once the cluster is deactivated
+  (`IgniteServerRunner.Restart`, 2027-01-01). Both had shared it: after a slow deactivation (its checkpoint), the server
+  gave up and exited with `1`, and the new process, which does not know that the cluster was active, waited for
+  `ACTIVATION_MIN_SERVER_NODES` nodes. The TLA+ spec stays as it is: its timeouts may come at any point of a wait.
+* A store that .NET cannot open at the start is named in a warning; its renewals had gone unchecked without a word
+  (2027-01-01).
 
 Implemented in 2.19.0, authorized by the maintainer before acceptance: the wait on 2026-12-05, the fixes on the dates
 above.

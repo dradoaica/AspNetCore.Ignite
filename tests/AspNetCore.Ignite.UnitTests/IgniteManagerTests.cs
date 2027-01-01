@@ -1,6 +1,7 @@
 using Apache.Ignite.Core.Client;
 using AspNetCore.Ignite.Options;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using System.Diagnostics;
 using System.Net.Sockets;
 using Xunit;
@@ -83,6 +84,7 @@ public sealed class IgniteManagerTests
     public async Task ConcurrentCallers_ShareOneConnectionAttempt()
     {
         // nothing listens on port 1: each attempt fails fast, and no retries are configured
+        FakeTimeProvider time = new();
         using IgniteManager igniteManager = new(
             new IgniteClientOptions
             {
@@ -90,13 +92,20 @@ public sealed class IgniteManagerTests
                 ConnectRetryCount = 0,
                 SocketTimeout = TimeSpan.FromSeconds(1),
             }
-        );
+        )
+        {
+            Clock = time,
+        };
 
         var attempts = Enumerable.Range(0, 10).Select(_ => igniteManager.GetClientAsync()).ToList();
 
         _ = Assert.Single(attempts.Distinct());
         await Assert.ThrowsAnyAsync<Exception>(() => attempts[0]);
-        // a failed attempt is not cached: the next call starts a new one
+        // not a new attempt at once, as every request of a busy application would start one
+        time.Advance(TimeSpan.FromSeconds(1.9));
+        Assert.Same(attempts[0], igniteManager.GetClientAsync());
+        // a failed attempt is not kept longer: the next call starts a new one
+        time.Advance(TimeSpan.FromSeconds(0.1));
         var nextAttempt = igniteManager.GetClientAsync();
         Assert.NotSame(attempts[0], nextAttempt);
         await Assert.ThrowsAnyAsync<Exception>(() => nextAttempt);
@@ -254,6 +263,39 @@ public sealed class IgniteManagerTests
         Assert.Equal(LogLevel.Warning, level);
         Assert.StartsWith("Could not connect to Ignite; trying again in 2 s (retries left: 6): ", message);
         Assert.EndsWith(new SocketException(111).Message, message);
+    }
+
+    [Theory]
+    [InlineData(false, "client.pfx", null, false, true)]
+    [InlineData(false, null, "secret", false, true)]
+    [InlineData(false, null, null, true, true)]
+    [InlineData(false, null, null, false, false)]
+    [InlineData(true, "client.pfx", "secret", true, false)]
+    public void SslOptionsWithoutUseSsl_AreWarnedAbout(
+        bool useSsl,
+        string? certificate,
+        string? password,
+        bool skipValidation,
+        bool expected
+    )
+    {
+        CollectingLogger logger = new();
+        using IgniteManager igniteManager = new(
+            new IgniteClientOptions
+            {
+                UseSsl = useSsl,
+                SslCertificatePath = certificate,
+                SslCertificatePassword = password,
+                SslSkipServerCertificateValidation = skipValidation,
+            },
+            logger
+        );
+
+        Assert.Equal(
+            expected,
+            logger.Entries.Any(entry => entry.Message.Contains("connects without TLS", StringComparison.Ordinal))
+        );
+        Assert.DoesNotContain(logger.Entries, entry => entry.Message.Contains("secret", StringComparison.Ordinal));
     }
 
     [Fact]

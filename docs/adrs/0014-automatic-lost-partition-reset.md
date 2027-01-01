@@ -43,8 +43,8 @@ an operator, and data loss is logged and reported as a metric for alerting.
 * Good, because partitions that were lost before the node listened to Ignite's events are reset too: those found while
   it activated the cluster (`IgniteServerRunner.RunOnce` registers the listener after that), and those from before it
   joined
-* Neutral, because such a loss is logged as a warning (with its reset, or the wait for it), not as an error like the
-  losses that Ignite reports: alerting on it needs the metric
+* Neutral, because such a loss (found by the server, not reported by Ignite) is logged as a warning (with its reset, or
+  the wait for it), not as an error like the losses that Ignite reports: alerting on it needs the metric
 * Bad, because a node counts as returned by its consistent id, not by its data: with an empty disk (e.g., a pod whose
   volume was replaced), it has the partitions reset at once, without their data
 * Bad, because the node that returns first may hold an older copy, whose values the reset then brings back; once the
@@ -110,7 +110,12 @@ maintainer before acceptance): in memory, the reset follows the loss after about
 keeps its count when the node restarts in the process. It is exported from 0, as Prometheus sees no increase in a series
 that starts with the loss, and every node counts every loss, so the alert takes the maximum (`IgnitePartitionsLost` in
 `docs/kubernetes.md`, Alerts). The strongest argument against a second metric is that the log already has the loss; but
-an alert on the log needs a log pipeline, which not every operator has.
+an alert on the log needs a log pipeline, which not every operator has. The name is the same in the OpenMetrics format,
+which Prometheus asks for and which could add `_total` to a counter: prometheus-net exposes it as a gauge in both
+formats (asserted in `LostPartitions_AreReset_AndTheCacheIsUsableAgain` since 2027-01-01).
+
+`docs/configuration.md` (`AUTO_RESET_LOST_PARTITIONS`) no longer says that every loss is logged as an error (Tier 4,
+2027-01-01).
 
 ## Sources
 

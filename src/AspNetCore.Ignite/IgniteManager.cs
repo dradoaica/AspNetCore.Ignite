@@ -29,6 +29,12 @@ public partial class IgniteManager : IIgniteManager, IDisposable
     /// <summary>The longest wait between two retries.</summary>
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    ///     How long the failure of a connection attempt is returned to later calls too, before one connects again: a
+    ///     refused login fails at once, and every request of a busy application would try another.
+    /// </summary>
+    private static readonly TimeSpan FailurePause = TimeSpan.FromSeconds(2);
+
     // Cancelled by Dispose: ends the connection retries in progress.
     private readonly CancellationTokenSource disposeCancellation = new();
     private readonly IgniteClientConfiguration igniteClientConfiguration;
@@ -37,6 +43,7 @@ public partial class IgniteManager : IIgniteManager, IDisposable
     private readonly Lock syncRoot = new();
     private Task<IIgniteClient>? connecting;
     private bool disposed;
+    private long failedAt;
     private IIgniteClient? igniteClient;
 
     /// <summary>Configured by the flat <c>ASPNETCORE_IGNITE_*</c> keys.</summary>
@@ -64,7 +71,16 @@ public partial class IgniteManager : IIgniteManager, IDisposable
             options,
             loggerFactory == null ? null : new IgniteLoggerAdapter(loggerFactory)
         );
+        if (logger != null && options is { UseSsl: false, } &&
+            (!string.IsNullOrWhiteSpace(options.SslCertificatePath) ||
+             !string.IsNullOrWhiteSpace(options.SslCertificatePassword) || options.SslSkipServerCertificateValidation))
+        {
+            LogUnusedSslOptions(logger);
+        }
     }
+
+    /// <summary>The clock of <see cref="FailurePause" />; the unit tests replace it.</summary>
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
 
     /// <summary>Connects the client; the unit tests replace it.</summary>
     internal Func<IgniteClientConfiguration, IIgniteClient> Connect { get; init; } =
@@ -174,7 +190,7 @@ public partial class IgniteManager : IIgniteManager, IDisposable
 
     /// <summary>
     ///     Connects on first use (not during DI resolution); concurrent callers share one connection attempt, and a
-    ///     failed attempt is retried by the next call.
+    ///     failed attempt is retried by the next call after <see cref="FailurePause" />.
     /// </summary>
     private Task<IIgniteClient> GetOrStartConnecting()
     {
@@ -187,7 +203,8 @@ public partial class IgniteManager : IIgniteManager, IDisposable
                 return Task.FromResult(igniteClient);
             }
 
-            if (connecting is not { IsFaulted: false, IsCanceled: false, })
+            // no attempt yet, or one that failed a while ago (it has set failedAt under this lock before it ended)
+            if (connecting == null || (connecting.IsCompleted && Clock.GetElapsedTime(failedAt) >= FailurePause))
             {
                 // One attempt runs the connection retries, however many callers wait for the result; no thread
                 // waits between the retries.
@@ -216,6 +233,15 @@ public partial class IgniteManager : IIgniteManager, IDisposable
         {
             // only Dispose cancels the retries
             throw new ObjectDisposedException(nameof(IgniteManager), ex);
+        }
+        catch
+        {
+            lock (syncRoot)
+            {
+                failedAt = Clock.GetTimestamp();
+            }
+
+            throw;
         }
 
         lock (syncRoot)
@@ -255,6 +281,12 @@ public partial class IgniteManager : IIgniteManager, IDisposable
             retriesLeft,
             ex.GetBaseException().Message
         );
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "UseSsl (ASPNETCORE_IGNITE_USE_SSL) is off: the client connects without TLS and ignores its other Ssl options."
+    )]
+    private static partial void LogUnusedSslOptions(ILogger logger);
 
     [LoggerMessage(
         LogLevel.Warning,

@@ -33,8 +33,8 @@ The server stops with exit code `1` on:
   `SPI_PORT` is refused with it too, unless a `-ConfigFile` is given. The node used to fall back to multicast discovery
   or to fail in Java;
 * values that Ignite refuses, or that did not work: an `SPI_PORT` outside `1024` to `65435`, a `DEFAULT_OFF_HEAP_MEMORY`
-  of `10` or less, a `SHUTDOWN_TIMEOUT_IN_SECONDS` above `2147483`, and a `CLUSTER_ENDPOINTS` or `SQL_SCHEMAS` of
-  separators only (e.g., `$A,$B` without these variables);
+  of `10` or less, a `SHUTDOWN_TIMEOUT_IN_SECONDS` above `2147483`, a `METRICS_EXPIRE_TIME_IN_HOURS` above `256204778`,
+  and a `CLUSTER_ENDPOINTS` or `SQL_SCHEMAS` of separators only (e.g., `$A,$B` without these variables);
 * `USE_CLIENT_SSL` with a `-ConfigFile` that sets a `clientConnectorConfiguration`, which replaced the connector with
   SSL, so that the thin client port served plaintext: remove the element from the file.
 
@@ -114,21 +114,28 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
 
 1. Set `authentication.igniteUserPassword`, which is empty by default. A new password applies to the whole cluster as
    soon as the first restarted node sets it, so change the clients' password together with the rollout.
-2. Stop the cluster cleanly, so that the WAL is checkpointed, and delete the StatefulSet (its pods are already gone):
+2. Stop the cluster cleanly, so that the WAL is checkpointed: deactivate it (so that no node waits for the others), and
+   wait until the pods are gone. Only then delete the StatefulSet: pods that still run would stay, and keep the volumes.
 
    ```
+   kubectl exec <fullname>-cluster-0 -- sh -c 'IGNITE_WORK_DIR=/tmp $IGNITE_HOME/bin/control.sh --user ignite --password <password> --set-state INACTIVE --yes'
    kubectl scale statefulset <fullname>-cluster --replicas=0
+   kubectl wait --for=delete pod -l app.kubernetes.io/instance=<release>,app.kubernetes.io/name=aspnetcore-ignite-server --timeout=10m
    kubectl delete statefulset <fullname>-cluster --cascade=orphan
    ```
 
 3. Upgrade with `persistence.storageVolume.claimName=persistence`, so that the existing data volumes are reused, and
    `persistence.walVolume.enabled=false`, so that their WAL stays in them (a node whose data volume is mounted without
    its WAL does not recover, even after a clean stop). Use `--reset-then-reuse-values`, not `--reuse-values`, which
-   keeps the old defaults and misses the new settings (the chart then fails with a message). If your values set
-   `image.tag`, which this keeps too, clear it with `--set image.tag=`: the new chart would run the old image:
+   keeps the old defaults and misses the new settings (the chart then fails with a message). Set
+   `env.ACTIVATION_MIN_SERVER_NODES` to the number of nodes (`replicaCount`; with the autoscaler, also those it added):
+   the pods now start together, and the first one would otherwise activate the cluster without the data of the others.
+   If your values set `image.tag`, which this keeps too, clear it with `--set image.tag=`: the new chart would run the
+   old image:
 
    ```
    helm upgrade <release> <chart> --reset-then-reuse-values \
+     --set replicaCount=<nodes> --set env.ACTIVATION_MIN_SERVER_NODES=<nodes> \
      --set persistence.storageVolume.claimName=persistence --set persistence.walVolume.enabled=false ...
    ```
 
@@ -155,7 +162,12 @@ job of the Tests workflow (`upgrade-test` input) runs these steps with data.
   egress rules sets `restrictEgress: true`.
 * The default `networkPolicy.egress` allows the Kubernetes API server on port 16443 too (MicroK8s).
 * The autoscaler (`autoscaling.create`) only scales up, on CPU only (`autoscaling.targetMemoryUtilizationPercentage` is
-  refused), with `autoscaling.minReplicas` not below `replicaCount`. `helm upgrade` keeps the pods that it added.
+  refused), with `autoscaling.minReplicas` not below `replicaCount`. `helm upgrade` keeps the pods that it added, but
+  not after a stop (scaled to 0): set `replicaCount` to the number of nodes before it. An upgrade that would remove more
+  than one pod at once is refused.
+* `env` no longer takes what the chart sets itself: the passwords (use `authentication` and `ssl`),
+  `DEFAULT_CONSISTENT_ID` and the discovery settings. The chart also refuses `env.GRACEFUL_STOP_TIMEOUT_IN_SECONDS` not
+  below `env.SHUTDOWN_TIMEOUT_IN_SECONDS`, and `env.MANAGEMENT_ENABLED=false` while a probe is enabled.
 
 ## Moving to Apache Ignite 2.19.0
 

@@ -216,6 +216,11 @@ public sealed class ClusterActivationTests(IgniteClusterFixture fixture)
             "(?m)^ignite_node_reported_lost_partitions [1-9]",
             await http.GetStringAsync(IgniteServerFixture.GetManagementUri(nodeX, "/metrics"))
         );
+        // under the same name in the OpenMetrics format, which Prometheus asks for (it could add _total to a counter)
+        http.DefaultRequestHeaders.Accept.ParseAdd("application/openmetrics-text; version=1.0.0");
+        var openMetrics = await http.GetStringAsync(IgniteServerFixture.GetManagementUri(nodeX, "/metrics"));
+        Assert.EndsWith("# EOF", openMetrics.TrimEnd(), StringComparison.Ordinal);
+        Assert.Matches("(?m)^ignite_node_reported_lost_partitions [1-9]", openMetrics);
     }
 
     /// <summary>

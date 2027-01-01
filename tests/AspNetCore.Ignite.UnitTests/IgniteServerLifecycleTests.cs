@@ -1,6 +1,8 @@
 using Apache.Ignite.Core.Configuration;
+using Apache.Ignite.Core.Events;
 using Apache.Ignite.Core.Lifecycle;
 using AspNetCore.IgniteServer;
+using AspNetCore.IgniteServer.Listeners;
 using Serilog;
 using Serilog.Core;
 using Xunit;
@@ -507,6 +509,43 @@ public sealed class IgniteServerLifecycleTests
         await run.WaitAsync(Timeout);
         Assert.Equal(["node-1",], launcher.ActivatedNodes);
         Assert.Equal(1, launcher.Deactivations);
+    }
+
+    [Fact]
+    public async Task RestartOfTheLastServerNode_GivesItsStopTheWholeTimeout_AfterTheDeactivation()
+    {
+        // both within the timeout, but not together
+        FakeNodeLauncher launcher = new()
+        {
+            ServerNodes = 1,
+            BeforeDeactivated = () => Thread.Sleep(1000),
+            BeforeStopped = () => Thread.Sleep(2000),
+        };
+        using var runner = CreateRunner(launcher);
+        var run = runner.Run();
+        await FakeNodeLauncher.Eventually(() => launcher.ActivatedNodes.Count == 1 && runner.Node != null);
+
+        Assert.Equal(RestartResult.Restarting, runner.Restart(TimeSpan.FromSeconds(2.5)));
+
+        // the cluster is activated again
+        await FakeNodeLauncher.Eventually(() => launcher.ActivatedNodes.Count == 2);
+        Assert.Equal(1, launcher.Deactivations);
+        launcher.BeforeDeactivated = launcher.BeforeStopped = () => { };
+        Assert.True(runner.Stop(Timeout));
+        Assert.True(await run.WaitAsync(Timeout));
+    }
+
+    [Fact]
+    public void DiscoveryEvents_AreListenedToBeforeTheNodeStarts()
+    {
+        // so that the nodes that join while a new cluster waits for its server nodes are logged too
+        using var runner = CreateRunner(new FakeNodeLauncher());
+
+        Assert.Contains(
+            runner.Configuration.LocalEventListeners,
+            listener => listener is LocalEventListener<DiscoveryEvent> { Listener: DiscoveryEventListener, } joins &&
+                        joins.EventTypes.Contains(EventType.NodeJoined)
+        );
     }
 
     /// <summary>

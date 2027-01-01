@@ -285,8 +285,17 @@ public sealed class IgniteConfigurationFactoryTests
             {
                 JvmMaxMetaspaceMb = 512,
                 JvmMaxDirectMemoryMb = 2960,
+                JvmReservedCodeCacheMb = 300,
+                JvmG1HeapRegionMb = 8,
                 ExtraJvmOpts = "-Dfoo=bar -Xrs",
+                ExtraClasspath = "/extra/module.jar",
+                FailureDetectionTimeoutMs = 7000,
+                ClientFailureDetectionTimeoutMs = 45000,
                 NetworkTimeoutMs = 5000,
+                MetricsExpireTimeInHours = 12,
+                MetricsLogFrequencyInMinutes = 3,
+                MetricsUpdateFrequencyInSeconds = 30,
+                EnableOffHeapMetrics = false,
                 PublicThreadPoolSize = 11,
                 SystemThreadPoolSize = 12,
                 QueryThreadPoolSize = 13,
@@ -306,7 +315,15 @@ public sealed class IgniteConfigurationFactoryTests
         Assert.Contains("-XX:MaxMetaspaceSize=512m", configuration.JvmOptions);
         Assert.DoesNotContain("-XX:MaxMetaspaceSize=256m", configuration.JvmOptions);
         Assert.Contains("-XX:MaxDirectMemorySize=2960m", configuration.JvmOptions);
+        Assert.Contains("-XX:ReservedCodeCacheSize=300m", configuration.JvmOptions);
+        Assert.Contains("-XX:G1HeapRegionSize=8m", configuration.JvmOptions);
         Assert.Contains("-Dfoo=bar", configuration.JvmOptions);
+        Assert.EndsWith("/extra/module.jar", configuration.JvmClasspath, StringComparison.Ordinal);
+        Assert.Equal(TimeSpan.FromSeconds(7), configuration.FailureDetectionTimeout);
+        Assert.Equal(TimeSpan.FromSeconds(45), configuration.ClientFailureDetectionTimeout);
+        Assert.Equal(TimeSpan.FromHours(12), configuration.MetricsExpireTime);
+        Assert.Equal(TimeSpan.FromMinutes(3), configuration.MetricsLogFrequency);
+        Assert.Equal(TimeSpan.FromSeconds(30), configuration.MetricsUpdateFrequency);
         Assert.Single(configuration.JvmOptions, option => option == "-Xrs");
         Assert.Equal(TimeSpan.FromSeconds(5), configuration.NetworkTimeout);
         Assert.Equal(11, configuration.PublicThreadPoolSize);
@@ -321,6 +338,38 @@ public sealed class IgniteConfigurationFactoryTests
         Assert.Equal("/wal/archive", dataStorage.WalArchivePath);
         Assert.True(dataStorage.WalCompactionEnabled);
         Assert.Equal(WalMode.LogOnly, dataStorage.WalMode);
+        Assert.False(dataStorage.MetricsEnabled);
+        Assert.False(dataStorage.DefaultDataRegionConfiguration.MetricsEnabled);
+    }
+
+    [Theory]
+    [InlineData("ns", null, true, true)]
+    [InlineData(null, "ignite", true, true)]
+    [InlineData(null, null, true, false)]
+    // Kubernetes discovery, which uses them
+    [InlineData("ns", "ignite", false, false)]
+    public void KubernetesSettings_ThatTheStaticDiscoveryIgnores_AreWarnedAbout(
+        string? k8sNamespace,
+        string? k8sServiceName,
+        bool staticIpFinder,
+        bool expected
+    )
+    {
+        CollectingSink logs = new();
+        using var logger = logs.CreateLogger();
+
+        IgniteConfigurationFactory.Create(
+            new IgniteServerSettings
+            {
+                K8sNamespace = k8sNamespace,
+                K8sServiceName = k8sServiceName,
+                UseTcpDiscoveryStaticIpFinder = staticIpFinder,
+            },
+            logger,
+            LocalAddress.Resolve
+        );
+
+        Assert.Equal(expected, logs.Logged("K8S_NAMESPACE or K8S_SERVICE_NAME is set"));
     }
 
     /// <summary>The sample stores of the other tests have the same password and type, so they do not see a mix-up.</summary>

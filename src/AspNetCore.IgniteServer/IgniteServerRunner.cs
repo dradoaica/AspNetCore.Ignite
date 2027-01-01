@@ -117,6 +117,15 @@ internal sealed class IgniteServerRunner : IDisposable
                 EventTypes = [EventType.CacheRebalancePartDataLost,],
                 Listener = LostPartitionsCounter,
             },
+            // also while the cluster waits for its server nodes, which any host that reaches the ports can join
+            new LocalEventListener<DiscoveryEvent>
+            {
+                EventTypes =
+                [
+                    EventType.NodeJoined, EventType.NodeLeft, EventType.NodeFailed, EventType.NodeSegmented,
+                ],
+                Listener = new DiscoveryEventListener(logger),
+            },
         ];
         Configuration.LifecycleHandlers = [.. Configuration.LifecycleHandlers ?? [], new NodeStopHandler(this),];
     }
@@ -423,7 +432,7 @@ internal sealed class IgniteServerRunner : IDisposable
         logger.Information("'{IgniteInstance}' stopped.", node.Name);
     }
 
-    private void ListenToEvents(IIgnite node, LostPartitionsListener lostPartitions)
+    private static void ListenToEvents(IIgnite node, LostPartitionsListener lostPartitions)
     {
         var events = node.GetEvents();
         events.LocalListen<CacheRebalancingEvent>(lostPartitions, EventType.CacheRebalancePartDataLost);
@@ -432,13 +441,6 @@ internal sealed class IgniteServerRunner : IDisposable
             EventType.NodeJoined,
             EventType.NodeLeft,
             EventType.NodeFailed
-        );
-        events.LocalListen(
-            new DiscoveryEventListener(logger),
-            EventType.NodeJoined,
-            EventType.NodeLeft,
-            EventType.NodeFailed,
-            EventType.NodeSegmented
         );
     }
 
@@ -467,6 +469,12 @@ internal sealed class IgniteServerRunner : IDisposable
         try
         {
             stopped = run.StopWithin(timeout, (node, timeLeft) => StopGracefully(node, timeLeft, true));
+            // The last server node has deactivated its cluster, which may have taken most of the time. Its stop, still
+            // in progress, gets the whole timeout: a server that exits instead forgets to activate the cluster at once.
+            if (!stopped && IsDeactivatedToRestart())
+            {
+                stopped = run.StopWithin(timeout, (_, _) => { });
+            }
         }
         catch (Exception ex)
         {
@@ -600,6 +608,14 @@ internal sealed class IgniteServerRunner : IDisposable
             }
 
             run.OnStopped(onItsOwn);
+        }
+    }
+
+    private bool IsDeactivatedToRestart()
+    {
+        lock (gate)
+        {
+            return deactivatedToRestart;
         }
     }
 

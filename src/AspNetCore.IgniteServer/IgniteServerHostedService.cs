@@ -85,7 +85,8 @@ internal sealed class IgniteServerHostedService : BackgroundService, IHostedLife
 
     /// <summary>
     ///     Stops the node. Here rather than in StopAsync, because the host calls this one before it stops any service: the
-    ///     management endpoints answer (not ready, and the metrics) while the node waits for copies of its partitions.
+    ///     management endpoints answer (not ready, and the metrics that need no running node) while the node waits for
+    ///     copies of its partitions.
     /// </summary>
     public async Task StoppingAsync(CancellationToken cancellationToken)
     {
@@ -133,8 +134,11 @@ internal sealed class IgniteServerHostedService : BackgroundService, IHostedLife
         try
         {
             sslFileRestarter = SslFileRestarter.Create(settings, logger, runner, () => IsStopping, Fail);
-            // WaitAsync lets the host stop even when the node itself cannot.
-            var stopRequested = await runner.Run().WaitAsync(stoppingToken).ConfigureAwait(false);
+            // WaitAsync lets the host stop even when the node itself cannot. On another thread, because Run returns its
+            // task only once the node has started, which can take longer than the stop may.
+            var stopRequested = await Task.Run(runner.Run, CancellationToken.None)
+                .WaitAsync(stoppingToken)
+                .ConfigureAwait(false);
             if (!stopRequested && !IsStopping)
             {
                 logger.Error("The Ignite node stopped unexpectedly, stopping the server.");

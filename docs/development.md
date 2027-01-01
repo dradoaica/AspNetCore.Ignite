@@ -59,12 +59,12 @@ The logic of the workflows lives in scripts that also run locally:
 
 | Script                                                       | What it does                                                                             |
 |--------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| `scripts/test-chart.sh`                                      | The chart test, its NetworkPolicy included, against any cluster that has the image (its header shows how to load it) |
+| `scripts/test-chart.sh`                                      | The chart test, its NetworkPolicy and a rolling restart with data included, against any cluster that has the image (its header shows how to load it) |
 | `scripts/ci/check-docs.sh`                                   | Checks the "Where to change what" table of [Architecture](architecture.md), that [Client library](client.md) (the readme of the NuGet package) has no relative links and, with `--diagrams`, the Mermaid diagrams |
 | `scripts/ci/check-citations.py`                              | Part of `check-docs.sh`: what the guides and specs cite (symbols, tests, links, headings) exists |
 | `scripts/ci/check-tla.sh`                                    | Model-checks the [TLA+ spec](tlaplus/README.md) of the node lifecycle                    |
 | `scripts/ci/check-coverage.sh`                               | The coverage gate                                                                        |
-| `scripts/ci/{resolve-chart-ref,check-paired-versions,bump-chart,release-tags,release-version}.sh` | Which chart revision is tested, whether the versions match, the chart update of a release, the floating tags it moves, and whether its tag is the built version |
+| `scripts/ci/{resolve-chart-ref,check-paired-versions,bump-chart,release-tags,release-version,check-package-commit}.sh` | Which chart revision is tested, whether the versions match, the chart update of a release, the floating tags it moves, whether its tag is the built version, and whether that version was published from another commit |
 | `scripts/ci/test-release-tags.sh`, `scripts/ci/test-scripts.sh` | Tests of these scripts, and of the certificates that `scripts/ssl/ssl.sh` generates  |
 | `scripts/govern_check.py`                                    | The governance checker: e.g., approved records change only their status                  |
 
@@ -78,7 +78,8 @@ install the chart with its image.
 
 1. Merge the release branch of this repository into `main`.
 2. Publish a GitHub release whose tag is the version (e.g., `2.19.0`, or `2.19.0-rc.1`). The Release workflow tests once
-   more, publishes the image, then the package (to GitHub Packages, and to nuget.org with a `NUGET_API_KEY` secret).
+   more, publishes the image, then the package (to GitHub Packages, and to nuget.org with a `NUGET_API_KEY` secret;
+   without it, the workflow only warns).
     * The image is also tagged `2.19`, `2` and `latest`, each only when the release is the highest of its line: `2.18.3`
       after `2.19.0` moves only the tags of its own line, and a prerelease none.
     * For a patch release (not a prerelease), it also opens a pull request that moves the chart to the image (with a

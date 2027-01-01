@@ -225,7 +225,7 @@ are rated apart where they differ.
 - Threat: data is read, changed or destroyed, and nobody can tell by whom.
 - Affected flow/asset: all cache data.
 - Mitigations: joins, departures and failures of nodes are logged with their addresses (`DiscoveryEventListener`,
-  ADR-0018).
+  ADR-0018), also while a new cluster waits for its server nodes.
 - Gaps: the server records no logins, SQL or administrative commands, and the applications normally share the `ignite`
   user. SQL history is off on purpose, as it would show passwords (ADR-0019).
 - Risk: **Medium** – it does not enable an attack, but hides one.
@@ -270,7 +270,9 @@ are rated apart where they differ.
 - Mitigations: non-root user, application files read-only (ADR-0026); in the chart also a read-only root file system, no
   capabilities, `RuntimeDefault` seccomp, and a Role that only reads `endpoints`; a reduced Java runtime (ADR-0004).
   H2's two known vulnerabilities need inputs that Ignite does not accept (`.trivyignore`, until 2027-05-01).
-- Gaps: egress is open by default (`networkPolicy.restrictEgress` is off), so data can be sent anywhere.
+- Gaps: egress is open by default (`networkPolicy.restrictEgress` is off), so data can be sent anywhere. With it on,
+  the default rules still admit the ports 53, 443, 6443 and 16443 of every address, as the addresses of the DNS and API
+  servers differ per cluster: only `networkPolicy.egress` rules with their CIDRs close that way out.
 - Risk: **Low** – needs code execution first.
 
 ## Controls mapping

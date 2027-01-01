@@ -83,6 +83,9 @@ Changed within this decision (Tier 3), in 2.19.0, authorized by the maintainer b
 * What the documentation cites is checked (2026-12-30; `scripts/ci/test-scripts.sh` has the cases). The strongest
   argument against is one more script to maintain; but nearly 400 citations were kept right by hand until then.
 * Helm has a fixed version in CI, 4.3.3, instead of the latest at each run (2026-12-31).
+* The arm64 image is scanned as the amd64 one is, in its job `image-arm64` (2027-01-01): its base layers and native
+  libraries are others, and it was published unscanned.
+* `.dockerignore` no longer lists four patterns of files that the repository does not have (2027-01-01).
 
 The specs in `docs/initial-product-specs` cite symbols, test names and headings since 2026-12-30, as the decision
 records do, instead of line numbers, which every added line made wrong without failing a check. The framework's command

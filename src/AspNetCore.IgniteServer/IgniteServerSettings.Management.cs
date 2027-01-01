@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using System;
 using System.Collections.Generic;
 
 namespace AspNetCore.IgniteServer;
@@ -55,6 +56,12 @@ internal sealed partial class IgniteServerSettings
                 "GRACEFUL_STOP_TIMEOUT_IN_SECONDS must be positive and less than SHUTDOWN_TIMEOUT_IN_SECONDS (the " +
                 "host waits for the stop)."
             );
+        }
+
+        // the longest time span of .NET
+        if (MetricsExpireTimeInHours > (int)TimeSpan.MaxValue.TotalHours)
+        {
+            errors.Add($"METRICS_EXPIRE_TIME_IN_HOURS must not be more than {(int)TimeSpan.MaxValue.TotalHours}.");
         }
 
         // the longest wait of .NET in milliseconds: a longer one throws, and nothing would be waited for

@@ -396,9 +396,11 @@ internal sealed partial class IgniteServerSettings
             return;
         }
 
+        // the full path, because a relative one starts at the directory of the server, not at the caller's
+        var fullPath = Path.GetFullPath(path);
         if (!File.Exists(path))
         {
-            errors.Add($"{key} ({path}) does not exist.");
+            errors.Add($"{key} ({fullPath}) does not exist.");
             return;
         }
 
@@ -409,12 +411,13 @@ internal sealed partial class IgniteServerSettings
         catch (UnauthorizedAccessException)
         {
             errors.Add(
-                $"{key} ({path}) cannot be read: the user that runs the server (1001 in the image) needs permission."
+                $"{key} ({fullPath}) cannot be read: the user that runs the server (1001 in the image) needs " +
+                "permission."
             );
         }
         catch (IOException ex)
         {
-            errors.Add($"{key} ({path}) cannot be read: {ex.Message}");
+            errors.Add($"{key} ({fullPath}) cannot be read: {ex.Message}");
         }
     }
 }

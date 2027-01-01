@@ -550,6 +550,15 @@ internal static class IgniteConfigurationFactory
                     "USE_TCP_DISCOVERY_STATIC_IP_FINDER=false to use the file's, or CLUSTER_ENDPOINTS."
                 );
             }
+
+            if (!string.IsNullOrWhiteSpace(settings.K8sNamespace) ||
+                !string.IsNullOrWhiteSpace(settings.K8sServiceName))
+            {
+                logger.Warning(
+                    "K8S_NAMESPACE or K8S_SERVICE_NAME is set, but this node uses its own address only, as a cluster " +
+                    "of its own: set USE_TCP_DISCOVERY_STATIC_IP_FINDER=false to find the other pods."
+                );
+            }
         }
 
         if (endpoints.Count > 0)

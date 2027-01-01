@@ -63,11 +63,13 @@ into one clear exit code, and a list setting comes from one source only, so sour
 ### Confirmation
 
 `DocumentationTests.ServerSettings_AreInTheConfigurationDocs`; `IgniteServerSettingsTests` (among them
-`GivenNames_AreTheKnownSettingsThatAreSet`);
-`IgniteConfigurationFactoryTests` (among them `SslSettings_EachReachTheirOwnProperty_OfTheNodeAndOfTheClientConnector`
-and `Options_SetJvmOptionsTimeoutsPoolsAndStorage`, with a value of its own for each setting); `ServerCommandLineTests`;
-the integration test `Metrics_ArePushedToAnOpenTelemetryCollector` (with an empty `OTEL_SERVICE_NAME`). New settings
-must be environment-configurable with safe, backward-compatible defaults (Configuration in `CONTRIBUTING.md`).
+`GivenNames_AreTheKnownSettingsThatAreSet`); `IgniteConfigurationFactoryTests` (among them
+`SslSettings_EachReachTheirOwnProperty_OfTheNodeAndOfTheClientConnector` and
+`Options_SetJvmOptionsTimeoutsPoolsAndStorage`, with a value of its own for each setting, since 2027-01-01 also for the
+metrics times, the failure detection timeouts, the code cache, the G1 region size and the classpath);
+`ServerCommandLineTests`; the integration test `Metrics_ArePushedToAnOpenTelemetryCollector` (with an empty
+`OTEL_SERVICE_NAME`). New settings must be environment-configurable with safe, backward-compatible defaults
+(Configuration in `CONTRIBUTING.md`).
 
 ## More Information
 
@@ -75,7 +77,7 @@ On 2026-11-27 the maintainer decided to keep all 71 settings, including those th
 could replace (thread pools, `JVM_*` sizes, metrics frequencies): the chart passes `env` through, so removing one would
 break chart users. That decision is recorded only here; accepting this record confirms it.
 
-Fixed within this decision (Tier 3), in 2.19.0 between 2026-12-21 and 2026-12-31, authorized by the maintainer before
+Fixed within this decision (Tier 3), in 2.19.0 between 2026-12-21 and 2027-01-01, authorized by the maintainer before
 acceptance:
 
 * Listed as errors before the start: metrics times of `0`, values of the wrong type, missing SSL files, and numbers for
@@ -95,7 +97,8 @@ acceptance:
   variables), which ended in the same way, is an error (`AnEmptyList_LeavesTheLowerSource_AndSeparatorsOnlyAreAnError`,
   2026-12-31).
 * Values that Ignite or .NET refuses are listed before the start (`ValuesThatIgniteOrDotNetRefuses_AreInvalid`,
-  2026-12-31, tried on Ignite 2.18.0): an `SPI_PORT` below 1024 or above 65435, as Ignite's range of 100 ports must fit;
+  2026-12-31, tried on Ignite 2.18.0; `METRICS_EXPIRE_TIME_IN_HOURS` above 256,204,778 h, the longest time span of .NET,
+  on 2027-01-01): an `SPI_PORT` below 1024 or above 65435, as Ignite's range of 100 ports must fit;
   an off-heap size of 10 MB or less; and a shutdown timeout above 2,147,483 s, the longest wait of .NET.
 * The server warns when `DEFAULT_OFF_HEAP_MEMORY` or `PAGE_EVICTION_MODE` replaces the `maxSize` or `pageEvictionMode`
   of a `-ConfigFile` (`ConfigurationFile_DataRegion_IsReplacedWithAWarning`, 2026-12-31). Ignite.NET fills in its
@@ -103,6 +106,8 @@ acceptance:
   GB and `pageEvictionMode` `Disabled`, without persistence, gives a region of 2 GB with `Random2Lru`. Keeping the
   file's values instead would change the documented precedence (Tier 1). The strongest argument against is that the
   guide already says so; but nothing at run time showed it, and evicted entries are gone.
+* A file that is missing or unreadable is reported with its full path (`AMissingFile_IsReportedWithItsFullPath`,
+  2027-01-01): relative paths start at the directory of the server, which the message and the guide did not say.
 
 ## Sources
 

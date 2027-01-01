@@ -68,6 +68,10 @@ read returns the last write.
   missing, for SQL and `control.sh` too, until an application asks this library for it again, which brings all its
   entries back. The library accepts such names, as a refusal would cut applications off from caches that work (Names and
   text in `docs/client.md`)
+* Bad, because it also accepts names whose snapshots cannot be restored, for the same reason: Ignite's prefix of 17
+  bytes (More Information) makes the directory name too long for a group of more than 227 bytes, and for a cache without
+  a group of more than 232 (Ignite 2.18.0, 2027-01-01: the snapshot of a name of 232 bytes was restored, of 233 not).
+  `docs/client.md` gives the limits
 
 ### Confirmation
 
